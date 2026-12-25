@@ -1138,7 +1138,8 @@ function gearForm(g = null, { preset = null, file = null, onSaved = null, link =
     value: src[name] ?? (d.type === 'select' ? '' : undefined),
   }));
   const f = form([
-    { name: 'name', label: t('Назва'), value: src.name, placeholder: t('необов’язково') },
+    // Назва з'являється лише там, де вже вписана: картка й так складає її з бренду й моделі
+    src.name ? { name: 'name', label: t('Назва'), value: src.name, placeholder: t('необов’язково') } : null,
     { name: 'brand', label: t('Бренд'), value: src.brand, list: 'brand-list', placeholder: 'Boss' },
     { name: 'model', label: t('Модель'), value: src.model, placeholder: 'DS-1' },
     { name: 'cat', label: t('Що це'), type: 'select', options: catOptions(), value: src.cat ?? (g ? 'other' : lastCat), half: true },
@@ -1194,7 +1195,7 @@ function gearForm(g = null, { preset = null, file = null, onSaved = null, link =
   f.el.append(h('datalist', { id: 'color-list' }, used('color')), h('datalist', { id: 'brand-list' }, used('brand')),
     h('datalist', { id: 'shop-list' }, used('shop')),
     h('datalist', { id: 'tuning-list' }, tuningOptions()));
-  const lookup = () => [f.inputs.brand.value, f.inputs.model.value, f.inputs.name.value].map((x) => x.trim()).filter(Boolean)
+  const lookup = () => [f.inputs.brand.value, f.inputs.model.value, f.inputs.name?.value ?? ''].map((x) => x.trim()).filter(Boolean)
     .filter((x, i, a) => !a.slice(0, i).some((y) => y.toLowerCase().includes(x.toLowerCase()))).join(' ');
   const pick = photoPicker(findPhoto(g?.photoId), {
     file, query: lookup,
@@ -1218,7 +1219,7 @@ function gearForm(g = null, { preset = null, file = null, onSaved = null, link =
     if (invalidField(f)) return;
     const v = f.values();
     // Назва необов'язкова: без неї в списку стоять бренд і модель; порожньо все — річ нічим не відрізнити
-    if (!v.name && !v.brand && !v.model) { fieldError(f.inputs.name, t('Впишіть назву або бренд і модель')); return; }
+    if (!v.name && !v.brand && !v.model) { fieldError(f.inputs.brand, t('Впишіть бренд або модель')); return; }
     const c = catOf(v.cat);
     const keep = new Set(GROUP_FIELDS[c.group] ?? []);
     // Поле не цього виду: у новій речі — не пишемо, у старій — стираємо (інакше лишилося б з { ...g, ...v })

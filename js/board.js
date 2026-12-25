@@ -83,6 +83,78 @@ export function powerOf(items, num) {
   };
 }
 
+// Напруга виходу блока: «9/12» — перемикач, вихід дає будь-яку з них
+export const OUT_VOLTS = ['9', '12', '18', '9/12', '9/18', '9/12/18'];
+const voltsOf = (v) => String(v || '9').split('/').map(Number);
+// Педаль без записаного струму — рахуємо як звичайну цифрову, щоб не перевантажити вихід
+const GUESS_MA = 100;
+
+/**
+ * Розводка живлення: виходи блока outs [{ n, mA, v: '9/12' }] → кому який вихід.
+ * Не 9 В — на вихід із такою напругою; великі — кожна на свій; дрібні, коли виходів бракує, — разом через розгалужувач,
+ * так, щоб жоден вихід не був перевантажений. Педаль, якій замало будь-якого виходу, — на свій адаптер.
+ * → { slots: [{ mA, volts, set, items: [g], load }], own: [g] (свій адаптер), short: [g] (не вистачило виходів) }
+ */
+export function powerPlan(items, outs, num) {
+  const slots = (outs ?? []).flatMap((o) => Array.from({ length: Math.max(0, Math.round(num(o.n))) }, () => ({ mA: num(o.mA), volts: voltsOf(o.v), items: [], load: 0 })))
+    .filter((s) => s.mA > 0);
+  const need = (g) => (num(g.mA) > 0 ? num(g.mA) : GUESS_MA);
+  const volt = (g) => (num(g.volts) > 0 ? num(g.volts) : 9);
+  const own = [];
+  const free = () => slots.filter((s) => !s.items.length);
+  // Найменший вільний вихід, що витримає: потужні лишаються тим, кому вони справді треба
+  const bestFree = (mA, v) => free().filter((s) => s.mA >= mA && s.volts.includes(v)).sort((a, b) => a.mA - b.mA || a.volts.length - b.volts.length)[0];
+  const put = (s, list) => { s.items.push(...list); s.load += list.reduce((x, g) => x + need(g), 0); s.set = list.length ? volt(list[0]) : null; };
+  let rest = [...items].sort((a, b) => need(b) - need(a));
+  // 1) Не 9 В — свій вихід із потрібною напругою
+  for (const g of rest.filter((x) => volt(x) !== 9)) {
+    const s = bestFree(need(g), volt(g));
+    if (s) put(s, [g]); else own.push(g);
+  }
+  rest = rest.filter((x) => volt(x) === 9);
+  // 2) Кому замало будь-якого 9-вольтового виходу — свій адаптер
+  const max9 = Math.max(0, ...free().filter((s) => s.volts.includes(9)).map((s) => s.mA));
+  own.push(...rest.filter((g) => need(g) > max9));
+  rest = rest.filter((g) => need(g) <= max9);
+  // 3) Виходів вистачає — кожній свій; ні — k найдрібніших ділять m виходів, решта по одній
+  const tryPlan = (shared) => {
+    const groups = [];
+    const small = rest.slice(rest.length - shared.count);
+    // Дрібні розкладаються на shared.ways груп по черзі від найбільшої — групи виходять рівні за струмом
+    for (let i = 0; i < shared.ways; i++) groups.push([]);
+    for (const g of small) groups.sort((a, b) => a.reduce((x, y) => x + need(y), 0) - b.reduce((x, y) => x + need(y), 0))[0].push(g);
+    const units = [...rest.slice(0, rest.length - shared.count).map((g) => [g]), ...groups.filter((x) => x.length)]
+      .sort((a, b) => b.reduce((x, y) => x + need(y), 0) - a.reduce((x, y) => x + need(y), 0));
+    const pool = free().filter((s) => s.volts.includes(9)).map((s) => ({ s, used: null }));
+    for (const u of units) {
+      const mA = u.reduce((x, y) => x + need(y), 0);
+      const fit = pool.filter((p) => !p.used && p.s.mA >= mA).sort((a, b) => a.s.mA - b.s.mA)[0];
+      if (!fit) return null;
+      fit.used = u;
+    }
+    return pool.filter((p) => p.used);
+  };
+  const n9 = free().filter((s) => s.volts.includes(9)).length;
+  let plan = rest.length <= n9 ? tryPlan({ count: 0, ways: 0 }) : null;
+  for (let ways = 1; !plan && ways <= n9 && rest.length > n9; ways++) {
+    // ways виходів на розгалужувач: на них іде rest.length − (n9 − ways) найдрібніших
+    const count = rest.length - (n9 - ways);
+    if (count > rest.length) break;
+    plan = tryPlan({ count, ways });
+  }
+  if (plan) for (const p of plan) put(p.s, p.used);
+  else {
+    // Запасний хід: від найбільшої — на вихід із найменшим запасом, що ще витримає (дрібні підсаджуються й до потужної)
+    for (const g of rest) {
+      const s = slots.filter((x) => x.volts.includes(9) && (!x.items.length || x.set === 9) && x.mA - x.load >= need(g))
+        .sort((a, b) => (a.mA - a.load) - (b.mA - b.load))[0];
+      if (s) { s.items.push(g); s.load += need(g); s.set = 9; }
+    }
+  }
+  const placed = new Set(slots.flatMap((s) => s.items));
+  return { slots, own, short: rest.filter((g) => !placed.has(g)) };
+}
+
 /**
  * Малює дошку: педалі, кабелі, гнізда гітари й підсилювача. interactive — тягати й вибирати.
  * Повертає { el, redraw(rig), pedalEl(id) }.
@@ -555,11 +627,11 @@ export function boardScreen(boardId, api, { rebuild = null } = {}) {
       missing.length ? h('details', { class: 'pb-ma', open: missing.length <= 6 },
         h('summary', { class: 'small' }, t('Не записано струм: {n} — впишіть з наклейки чи інструкції', { n: missing.length })),
         ...missing.map(([g, isPsu]) => maRow(g, isPsu))) : null,
-      // Виходів у блока менше, ніж педалей: частину — від спільного виходу
-      api.num(psu?.outputs) > 0 && rig.length > api.num(psu.outputs) ? h('p', { class: 'small warn-text' },
-        t('Педалей {n}, виходів у блока {k}: {d} — від спільного виходу (розгалужувачем), краще ті, що їдять мало', { n: rig.length, k: fmt.num(psu.outputs), d: rig.length - api.num(psu.outputs) })) : null,
-      ...p.odd.map((g) => h('p', { class: 'small warn-text' }, t('{name} — {v} В, не 9 В: потрібен свій вихід', { name: g.model || api.gearTitle(g), v: fmt.num(g.volts) }))),
-      ...p.hungry.map((g) => h('p', { class: 'small warn-text' }, t('{name} — {mA} мА: на окремий потужний вихід', { name: g.model || api.gearTitle(g), mA: fmt.num(g.mA) }))),
+      // Виходи блока записані — розводка «вихід → педалі»; ні — поле, щоб їх вписати
+      ...(psu ? outsBlock(psu, items) : []),
+      ...(psu?.outs?.length ? [] : [
+        ...p.odd.map((g) => h('p', { class: 'small warn-text' }, t('{name} — {v} В, не 9 В: потрібен свій вихід', { name: g.model || api.gearTitle(g), v: fmt.num(g.volts) }))),
+        ...p.hungry.map((g) => h('p', { class: 'small warn-text' }, t('{name} — {mA} мА: на окремий потужний вихід', { name: g.model || api.gearTitle(g), mA: fmt.num(g.mA) })))]),
     ] : []));
 
     fill(tray, (rest.length && rig.length ? [
@@ -574,6 +646,59 @@ export function boardScreen(boardId, api, { rebuild = null } = {}) {
           thumb ? h('img', { src: thumb, alt: '' }) : h('span', { class: 'pb-blank' }, (g.brand ?? '?').slice(0, 3)), h('span', {}, short(g, api)));
       })),
     ].filter(Boolean) : []));
+  }
+
+  // Виходи блока: розводка «вихід → педалі» або правка просто в панелі (без вікна)
+  let outsEdit = false;
+  function outsBlock(psu, items) {
+    const outs = psu.outs ?? [];
+    if (outsEdit || !outs.length) return [outsEditor(psu)];
+    const plan = powerPlan(items, outs, api.num);
+    // Модель без дужок («Tube Screamer Mini (TSMINI)» → «Tube Screamer Mini»), до 24 знаків — рядок виходу вміщається в один
+    const clip = (x) => (x.length > 24 ? `${x.slice(0, 23).trim()}…` : x);
+    const name = (g) => `${clip(String(g.model || api.gearTitle(g)).replace(/\s*\([^)]*\)/g, ''))}${api.num(g.mA) > 0 ? '' : ' ?'}`;
+    // Вихід із перемикачем — напруга, на яку його поставити, кольором; пояснення — рядком під списком
+    const volts = (s) => (s.volts.length > 1 && s.set ? h('b', {}, ` · ${fmt.num(s.set)} ${t('В')}`) : ` · ${s.volts.join('/')} ${t('В')}`);
+    const switched = plan.slots.map((s, i) => [s, i + 1]).filter(([s]) => s.volts.length > 1 && s.set);
+    const guessed = items.some((g) => !(api.num(g.mA) > 0));
+    return [
+      h('p', { class: 'pb-outs-head small' }, h('b', {}, t('Хто від якого виходу'))),
+      h('ol', { class: 'pb-outs' }, plan.slots.map((s) => h('li', { class: s.load > s.mA ? 'warn' : '' },
+        h('span', { class: 'pb-out-l' }, `${fmt.num(s.mA)} ${t('мА')}`, volts(s)),
+        h('span', { class: 'pb-out-r' }, s.items.length ? s.items.map(name).join(', ') : h('span', { class: 'muted' }, t('вільний')),
+          s.items.length > 1 ? h('small', { class: 'muted' }, ` — ${t('розгалужувачем, {a} з {b} мА', { a: fmt.num(s.load), b: fmt.num(s.mA) })}`) : null)))),
+      switched.length ? h('p', { class: 'muted small' }, t('Перемикач напруги: {list}', { list: switched.map(([s, k]) => t('вихід {k} — {v} В', { k, v: fmt.num(s.set) })).join(', ') })) : null,
+      plan.own.length ? h('p', { class: 'small warn-text' }, t('Свій адаптер: {list} — жоден вихід блока не тягне', { list: plan.own.map((g) => short(g, api)).join(', ') })) : null,
+      plan.short.length ? h('p', { class: 'small warn-text' }, t('Не вистачило виходів: {list} — потрібен ще блок живлення', { list: plan.short.map((g) => short(g, api)).join(', ') })) : null,
+      guessed ? h('p', { class: 'muted small' }, t('? — струм не записано, рахую як {n} мА', { n: 100 })) : null,
+      h('p', { class: 'muted small' }, outs.map((o) => `${fmt.num(o.n)} × ${fmt.num(o.mA)} ${t('мА')} ${o.v || 9} ${t('В')}`).join(' · '), ' · ',
+        h('button', { type: 'button', class: 'linkish', onclick: () => { outsEdit = true; paint(); } }, t('Змінити виходи'))),
+    ].filter(Boolean);
+  }
+  function outsEditor(psu) {
+    let rows = (psu.outs?.length ? psu.outs : [{ n: api.num(psu.outputs) || '', mA: '', v: '9' }]).map((x) => ({ ...x }));
+    const el = h('div', { class: 'pb-outs-edit' });
+    const read = () => { rows = [...el.querySelectorAll('.pb-outs-row')].map((r) => ({ n: r.querySelector('[name=n]').value, mA: r.querySelector('[name=mA]').value, v: r.querySelector('[name=v]').value })); };
+    const draw = () => el.replaceChildren(
+      h('p', { class: 'small' }, h('b', {}, t('Виходи блока')), ' ', h('span', { class: 'muted' }, t('— з інструкції: розкладу педалі по них. Напр. 6 × 100 мА 9 В і 2 × 300 мА 9/12 В'))),
+      ...rows.map((r, i) => h('div', { class: 'pb-outs-row' },
+        h('input', { name: 'n', type: 'number', inputmode: 'numeric', min: '1', step: '1', value: r.n ?? '', placeholder: t('скільки'), 'aria-label': t('Скільки таких виходів') }),
+        h('span', {}, '×'),
+        h('input', { name: 'mA', type: 'number', inputmode: 'numeric', min: '1', step: '1', value: r.mA ?? '', placeholder: t('мА'), 'aria-label': t('Струм виходу, мА') }),
+        h('select', { name: 'v', 'aria-label': t('Напруга') }, OUT_VOLTS.map((v) => h('option', { value: v, selected: String(r.v || '9') === v }, `${v} ${t('В')}`))),
+        rows.length > 1 ? h('button', { type: 'button', class: 'icon-btn mini', 'aria-label': t('Прибрати рядок'), onclick: () => { read(); rows.splice(i, 1); draw(); } }, '×') : null)),
+      h('div', { class: 'btn-row' },
+        h('button', { type: 'button', class: 'btn mini', onclick: () => { read(); rows.push({ n: '', mA: '', v: '9' }); draw(); } }, t('+ Інші виходи')),
+        psu.outs?.length ? h('button', { type: 'button', class: 'btn mini', onclick: () => { outsEdit = false; paint(); } }, t('Скасувати')) : null,
+        h('button', { type: 'button', class: 'btn mini primary', onclick: async () => {
+          read();
+          const outs = rows.map((r) => ({ n: Math.round(api.num(r.n)), mA: Math.round(api.num(r.mA)), v: r.v || '9' })).filter((r) => r.n > 0 && r.mA > 0);
+          if (!outs.length) { toast(t('Впишіть, скільки виходів і скільки мА кожен')); return; }
+          outsEdit = false;
+          await api.save({ gear: { put: [{ ...api.findGear(psu.id), outs, outputs: outs.reduce((s, o) => s + o.n, 0) }] } });
+        } }, t('Розкласти'))));
+    draw();
+    return el;
   }
 
   const sizeSheet = () => {

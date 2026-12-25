@@ -1474,3 +1474,17 @@ body:has(.pb-full) { overflow: hidden; }
 /* Мінімалізм картки: вид речі — тихий підпис одразу під назвою */
 .gear-kind { margin: -6px 0 2px; color: var(--muted); font-size: .86rem; }
 .photo-menu-btn .caret { margin-left: 2px; opacity: .7; }
+
+/* Розводка живлення: вихід блока → педалі */
+.pb-outs-head { margin-top: 8px !important; }
+.pb-outs { margin: 2px 0 4px; padding: 0; list-style: none; display: grid; gap: 4px; counter-reset: out; }
+.pb-outs li { display: grid; grid-template-columns: 1em 92px 1fr; gap: 0 8px; align-items: baseline; font-size: 14px; line-height: 1.3; counter-increment: out; }
+.pb-outs li::before { content: counter(out); color: var(--muted); font-size: 12px; }
+.pb-out-l { color: var(--muted); font-size: 12px; white-space: nowrap; }
+.pb-out-l b { color: var(--accent); font-weight: 600; }
+.pb-out-r { grid-column: 3; }
+.pb-outs li.warn .pb-out-r { color: var(--warn, #e0a050); }
+.pb-outs-edit { display: grid; gap: 6px; margin-top: 8px; }
+.pb-outs-edit p { margin: 0; }
+.pb-outs-row { display: grid; grid-template-columns: 64px auto 80px 1fr auto; gap: 6px; align-items: center; }
+.pb-outs-row input, .pb-outs-row select { min-width: 0; }
