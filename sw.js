@@ -12,6 +12,7 @@ const ASSETS = [
   './js/ask.js',
   './js/studio.js',
   './js/board.js',
+  './js/power.js',
   './js/presets.js',
   './js/device.js',
   './data/ampero2.json',

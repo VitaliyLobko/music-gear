@@ -8,7 +8,7 @@ import * as nfc from './nfc.js';
 import { t, lang, collate, plural, applyStatic } from './i18n.js';
 import { prepare as preparePhoto } from './photos.js';
 import { h, svgClone, fmt, sheet, refreshSheets, toast, form, chips, confirmSheet, toolBtn, toolIcon, icon, popMenu, goTab, confirmed, fieldError, setUndo, swipeStep, swipeable, pickStrip, closeSheets } from './ui.js';
-import { renderAsk, askAbout, gearForBot } from './ask.js';
+import { renderAsk, askAbout, gearForBot, boardText } from './ask.js';
 
 // Префікс ключів на пристрої: на vitaliylobko.github.io поруч живуть інші застосунки автора
 const P = 'music-gear';
@@ -1647,7 +1647,7 @@ const presetApi = () => ({
   save, uid: db.uid,
   suggest: async (g, style, knobs) => {
     if (!bot.botConfig()) { botSheet(); throw new Error('no-bot-ui'); }
-    return bot.presetFor({ style, knobs, pedal: { title: gearTitle(g), cat: catOf(g.cat).name, spec: specFull(g) }, chain: chainText(g), gear: gearForBot(askCtx) });
+    return bot.presetFor({ style, knobs, pedal: { title: gearTitle(g), cat: catOf(g.cat).name, spec: specFull(g) }, chain: chainText(g), gear: gearForBot(askCtx), board: boardText(askCtx) });
   },
   errorText: (code) => t(code === 'old-bot' ? 'Бот ще не вміє підбирати ручки — його треба оновити' : BOT_ERRORS[code] ?? 'ШІ не відповів — спробуйте ще раз'),
 });

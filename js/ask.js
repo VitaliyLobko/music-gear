@@ -3,6 +3,7 @@
 import * as bot from './bot.js';
 import { t, plural } from './i18n.js';
 import { h, fmt, toast, goTab, icon, confirmSheet, svgClone, closeSheets } from './ui.js';
+import { powerPlan } from './power.js';
 
 // Про яку річ питаємо (з картки речі «Спитати ШІ»); живе до відправки чи ✕
 let focusId = null;
@@ -39,6 +40,45 @@ function boardSpots(ctx) {
   return spots;
 }
 
+const num = (v) => { const n = parseFloat(String(v ?? '').replace(',', '.')); return Number.isFinite(n) ? n : 0; };
+
+/**
+ * Педалборд для бота одним текстом: порядок сигналу з петлею, блок і його виходи, хто від якого виходу.
+ * У списку техніки на це немає місця (бот ріже опис речі), а без цього ШІ не бачить, звідки фон і чи влізе нова педаль.
+ */
+export function boardText(ctx) {
+  const name = (g) => ctx.gearTitle(g);
+  const out = [];
+  for (const b of ctx.state().gear.filter((x) => ctx.active(x) && x.cat === 'board' && x.rig?.length)) {
+    const rig = b.rig.filter((r) => ctx.findGear(r.id));
+    const host = rig.some((r) => r.id === b.loopHost) && rig.some((r) => r.loop && r.id !== b.loopHost) ? b.loopHost : null;
+    const loop = host ? rig.filter((r) => r.loop && r.id !== host) : [];
+    const main = rig.filter((r) => !loop.includes(r));
+    const size = Array.isArray(b.boardSize) && b.boardSize[0] > 0 ? `, ${b.boardSize[0]} × ${b.boardSize[1]} см` : '';
+    out.push(`${t('Педалборд')} «${name(b)}»${size}.`);
+    out.push(`${t('Порядок сигналу')}: ${[t('гітара'), ...main.map((r) => name(ctx.findGear(r.id))), t('підсилювач')].join(' → ')}.`);
+    if (host) out.push(`${t('Петля ефектів через')} ${name(ctx.findGear(host))}: ${loop.map((r) => name(ctx.findGear(r.id))).join(' → ')}.`);
+    const items = rig.map((r) => ctx.findGear(r.id));
+    const total = items.reduce((s, g) => s + num(g.mA), 0);
+    const psu = ctx.state().gear.find((x) => ctx.active(x) && x.cat === 'psu');
+    if (psu) {
+      const outs = psu.outs ?? [];
+      out.push(`${t('Блок живлення')}: ${name(psu)}${num(psu.mA) > 0 ? `, ${num(psu.mA)} мА` : ''}`
+        + (outs.length ? `, ${t('виходи')}: ${outs.map((o) => `${o.n} × ${o.mA} мА ${o.v || 9} В`).join(', ')}` : '')
+        + `. ${t('Педалі разом')}: ${total} мА.`);
+      if (outs.length) {
+        const plan = powerPlan(items, outs, num);
+        out.push(`${t('Розводка')}: ${plan.slots.map((s, i) => `${i + 1}) ${s.mA} мА ${s.set ?? s.volts.join('/')} В — ${s.items.length ? s.items.map(name).join(', ') + (s.items.length > 1 ? ` (${t('розгалужувачем')})` : '') : t('вільний')}`).join('; ')}.`);
+        if (plan.own.length) out.push(`${t('Свій адаптер')}: ${plan.own.map(name).join(', ')}.`);
+        if (plan.short.length) out.push(`${t('Не вистачило виходів')}: ${plan.short.map(name).join(', ')}.`);
+      }
+    }
+    const unknown = items.filter((g) => !(num(g.mA) > 0));
+    if (unknown.length) out.push(`${t('Струм не записано')}: ${unknown.map(name).join(', ')}.`);
+  }
+  return out.join('\n').slice(0, 2000);
+}
+
 /** Техніка для бота: id, назва, вид, характеристики. Ціни, серійники й місця не йдуть. Місце на дошці — першим: бот ріже опис. */
 export function gearForBot(ctx) {
   const spots = boardSpots(ctx);
@@ -69,7 +109,7 @@ async function send(ctx, question) {
   ctx.render();
   try {
     const res = await bot.ask({
-      question: q, gear: gearForBot(ctx), history,
+      question: q, gear: gearForBot(ctx), history, board: boardText(ctx),
       focus: focus ? { title: ctx.gearTitle(focus), cat: ctx.catOf(focus.cat).name, spec: ctx.specFull(focus) } : null,
     });
     const rec = { id: ctx.uid(), created: pending.created, date: ctx.today(), q, a: res.answer, gear: res.gear ?? [], focusId: pending.focusId, source: res.source };
