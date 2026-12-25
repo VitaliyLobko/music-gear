@@ -1509,7 +1509,51 @@ const boardApi = () => ({
   findGear, gearTitle, findPhoto, save, gearDetail, num,
   pedals: () => state.gear.filter((x) => active(x) && groupOf(x) === 'pedals' && !['board', 'psu'].includes(x.cat)),
   psus: () => state.gear.filter((x) => active(x) && x.cat === 'psu'),
+  ask: (b) => askAbout(b, t('Як підключити й скомутувати мій педалборд: порядок, петля ефектів, живлення і які патч-кабелі потрібні?')),
 });
+
+const BOARD_PICK = `${P}:board`;
+const boardsAll = () => state.gear.filter((x) => active(x) && x.cat === 'board');
+// Екран схеми живе між перемальовуваннями: після збереження лише sync(), щоб не губити вибір і прокрутку
+let boardMod = null;
+let boardLive = null;
+
+/** Вкладка «Педалборд»: схема дошки; кілька дошок — перемикач; немає — що це дає і як почати. */
+function renderBoard() {
+  const boards = boardsAll();
+  if (!boards.length) {
+    boardLive = null;
+    return h('div', { class: 'pb-tab' },
+      h('div', { class: 'empty' },
+        h('h3', {}, t('Схема педалборда')),
+        h('p', { class: 'muted' }, t('Педалі на дошці, як згори: що влазить, у якому порядку йде звук, скільки патч-кабелів і чи вистачить блока живлення.')),
+        h('ul', { class: 'pb-why' },
+          h('li', {}, t('Перед покупкою дошки — чи влізе все, що є')),
+          h('li', {}, t('«Порадник» бачить порядок і радить, як підключити й скомутувати')),
+          h('li', {}, t('Ручки «Під стиль» підбираються з урахуванням сусідніх педалей'))),
+        h('div', { class: 'btn-row' }, btn(t('Додати педалборд'), () => gearForm(null, { preset: { cat: 'board' } }), 'primary add'))));
+  }
+  const cur = boards.find((b) => b.id === recall(BOARD_PICK)) ?? boards[0];
+  const host = h('div', { class: 'pb-tab' },
+    boards.length > 1 ? chips(boards.map((b) => [b.id, gearTitle(b)]), cur.id, (id) => { remember(BOARD_PICK, id); render(); }) : null);
+  const mount = () => {
+    if (boardLive?.id !== cur.id || !boardLive.screen.sync()) {
+      const rebuild = () => { boardLive = null; if (tab === 'board') render(); };
+      boardLive = { id: cur.id, screen: boardMod.boardScreen(cur.id, boardApi(), { rebuild }) };
+    }
+    host.append(boardLive.screen.el);
+  };
+  if (boardMod) mount();
+  else import('./board.js').then((m) => { boardMod = m; if (host.isConnected) mount(); });
+  return host;
+}
+
+/** З картки речі на вкладку схеми — саме цієї дошки. */
+function openBoardTab(id) {
+  remember(BOARD_PICK, id);
+  closeSheets();
+  if (location.hash === '#board') render(); else goTab('#board');
+}
 
 // ---------- догляд: строк заміни струн, нагадування через бота ----------
 
@@ -1584,7 +1628,7 @@ const hasPresets = (g) => ['pedals', 'amps'].includes(groupOf(g)) && !['board', 
 function boardBox(g) {
   if (g.cat !== 'board') return null;
   const host = h('div', { class: 'pb-host' });
-  import('./board.js').then((m) => host.replaceChildren(m.boardPreview(g, boardApi(), () => m.openBoard(g.id, boardApi()))));
+  import('./board.js').then((m) => host.replaceChildren(m.boardPreview(g, boardApi(), () => openBoardTab(g.id))));
   return box(t('Схема'), host);
 }
 
@@ -2385,6 +2429,14 @@ function settingsGroup(title, items) {
   return list.length ? h('fieldset', { class: 'box settings-group' }, h('legend', {}, title), list) : null;
 }
 
+/** «Місця» — не в нижньому меню: рядок налаштувань веде на їхній екран (назад — сюди ж). */
+function placesRow() {
+  const n = state.places.length;
+  return h('div', { class: 'set-row' }, h('button', { type: 'button', class: 'set-head', onclick: () => goTab('#places') },
+    toolIcon('pin'), h('span', { class: 'set-title' }, t('Місця зберігання')),
+    h('span', { class: 'set-val' }, n ? fmt.num(n) : ''), h('span', { class: 'set-chev', 'aria-hidden': 'true' }, '›')));
+}
+
 /** Рядок налаштувань: іконка, назва й поточне значення; тап розгортає керування. Відкритий — один. */
 function setRow(key, ico, title, value, body, { tone = '', danger = false } = {}) {
   const open = recall(SET_OPEN_KEY) === key;
@@ -2642,7 +2694,7 @@ function renderSettings() {
   return h('div', { class: 'settings' },
     settingsGroup(t('Про застосунок'), [aboutPanel()]),
     settingsGroup(t('Дані'), [syncRow(), backupRow(), wipeRow()]),
-    settingsGroup(t('Техніка'), [catsRow(), aiRow()]),
+    settingsGroup(t('Техніка'), [placesRow(), catsRow(), aiRow()]),
     settingsGroup(t('Вигляд'), [themeRow(), backdropRow()].filter(Boolean)));
 }
 
@@ -2658,6 +2710,7 @@ const VIEWS = {
   gear: { title: 'Техніка', render: renderGear, fab: () => gearForm() },
   places: { title: 'Місця', render: renderPlaces, fab: () => placeForm() },
   money: { title: 'Гроші', render: renderMoney, fab: () => wishForm() },
+  board: { title: 'Педалборд', render: renderBoard },
   ask: { title: 'Порадник', render: () => renderAsk(askCtx) },
   settings: { title: 'Налаштування', render: renderSettings },
 };
@@ -2674,14 +2727,16 @@ function render() {
   document.querySelectorAll('.tabs a').forEach((a) => a.classList.toggle('active', a.dataset.tab === tab));
   // Налаштування — не в нижньому меню, а шестернею вгорі (як у Shooter's Log); у них — «Назад» туди, звідки прийшли
   const gearBtn = $('settings-btn');
-  gearBtn.classList.toggle('active', tab === 'settings');
+  // «Місця» відкриваються з налаштувань — шестерня світиться й там, «Назад» веде в налаштування
+  const inSettings = tab === 'settings' || tab === 'places';
+  gearBtn.classList.toggle('active', inSettings);
   if (tab === 'settings' && !gearBtn.dataset.on) {
     gearBtn.classList.remove('play');
     requestAnimationFrame(() => requestAnimationFrame(() => gearBtn.classList.add('play')));
   }
   gearBtn.dataset.on = tab === 'settings' ? '1' : '';
-  $('back-btn').hidden = tab !== 'settings';
-  $('back-btn').href = `#${backTab}`;
+  $('back-btn').hidden = !inSettings;
+  $('back-btn').href = tab === 'places' ? '#settings' : `#${backTab}`;
 }
 
 function route() {
@@ -2706,7 +2761,7 @@ function route() {
   }
   const next = location.hash.slice(1);
   const to = VIEWS[next] ? next : 'gear';
-  if (to === 'settings' && tab !== 'settings' && VIEWS[tab]) backTab = tab;
+  if (to === 'settings' && !['settings', 'places'].includes(tab) && VIEWS[tab]) backTab = tab;
   tab = to;
   render();
   window.scrollTo(0, 0);

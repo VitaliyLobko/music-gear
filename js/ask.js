@@ -20,17 +20,38 @@ const EXAMPLES = [
   'Як часто міняти струни і які взяти до моєї гітари?',
 ];
 
-/** Техніка для бота: id, назва, вид, характеристики. Ціни, серійники й місця не йдуть. */
+/**
+ * Де педаль на педалборді: «на педалборді №3 з 9, у петлі ефектів». Номер — за ходом сигналу, як у ланцюжку
+ * на схемі (петля — одразу після педалі з SEND/RETURN, див. signalLinks у board.js).
+ */
+function boardSpots(ctx) {
+  const spots = new Map();
+  for (const b of ctx.state().gear.filter((x) => ctx.active(x) && x.cat === 'board')) {
+    const rig = (b.rig ?? []).filter((r) => ctx.findGear(r.id));
+    const host = rig.some((r) => r.id === b.loopHost) && rig.some((r) => r.loop && r.id !== b.loopHost) ? b.loopHost : null;
+    const loop = host ? rig.filter((r) => r.loop && r.id !== host) : [];
+    const order = rig.filter((r) => !loop.includes(r)).flatMap((r) => (r.id === host ? [r, ...loop] : [r]));
+    order.forEach((r, i) => spots.set(r.id, t('на педалборді №{n} з {m}', { n: i + 1, m: order.length })
+      + (loop.includes(r) ? `, ${t('у петлі ефектів')}` : r.id === host ? `, ${t('петля ефектів через неї')}` : '')));
+    const size = Array.isArray(b.boardSize) && b.boardSize[0] > 0 ? t('дошка {w} × {l} см', { w: b.boardSize[0], l: b.boardSize[1] }) : null;
+    spots.set(b.id, [size, rig.length ? t('педалей на дошці: {m}', { m: rig.length }) : null].filter(Boolean).join(', ') || null);
+  }
+  return spots;
+}
+
+/** Техніка для бота: id, назва, вид, характеристики. Ціни, серійники й місця не йдуть. Місце на дошці — першим: бот ріже опис. */
 export function gearForBot(ctx) {
+  const spots = boardSpots(ctx);
   return ctx.state().gear.filter(ctx.active).map((g) => ({
     id: g.id, title: ctx.gearTitle(g), cat: ctx.catOf(g.cat).name,
-    spec: [ctx.specFull(g), g.brand && !ctx.gearTitle(g).includes(g.brand) ? g.brand : null].filter(Boolean).join(' · '),
+    spec: [spots.get(g.id), ctx.specFull(g), g.brand && !ctx.gearTitle(g).includes(g.brand) ? g.brand : null].filter(Boolean).join(' · '),
   }));
 }
 
-/** З картки речі: питання саме про неї. */
-export function askAbout(g) {
+/** З картки речі: питання саме про неї; question — готове питання в полі (його можна поправити перед відправкою). */
+export function askAbout(g, question = '') {
   focusId = g.id;
+  if (question) draft = question;
   closeSheets();
   if (location.hash === '#ask') last?.render();
   else goTab('#ask');
