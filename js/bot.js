@@ -53,6 +53,9 @@ export const ask = async (body) => (await post('/api/music-ask', body)).json();
 /** Ручки педалі під стиль: { style, knobs, pedal, chain, gear } → { knobs: [[назва, 0..10]], answer, source }. */
 export const presetFor = async (body) => (await post('/api/music-preset', body)).json();
 
+/** Звук на всю дошку: { style, pedals: [{ n, title, cat, knobs }], gear, board } → { pedals: [{ n, on, knobs: [[назва, 0..10]], tip }], answer, source }. */
+export const boardSound = async (body) => (await post('/api/music-board-sound', body)).json();
+
 /** Строки догляду (струни тощо) — бот у свій день напише в Telegram: { items: [{ id, text, due }] }. */
 export const careSync = async (items) => (await post('/api/music-care', { items })).json();
 

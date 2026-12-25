@@ -3,6 +3,7 @@
 import { h, sheet, toast, fmt, vibrate, form, fieldError } from './ui.js';
 import { t } from './i18n.js';
 import { OUT_VOLTS, powerPlan } from './power.js';
+import { knobRow } from './presets.js';
 
 const NS = 'http://www.w3.org/2000/svg';
 const svg = (tag, attrs = {}) => {
@@ -352,6 +353,77 @@ export function boardScreen(boardId, api, { rebuild = null } = {}) {
   const intro = h('div', { class: 'pb-intro' });
   const summary = h('div', { class: 'pb-summary' });
   const chainHead = h('p', { class: 'pb-chain-head small muted' }, t('Порядок звуку — від гітари до підсилювача. Тягніть назву, щоб переставити'));
+
+  // Звук на всю дошку: ШІ каже, які педалі ввімкнути й як поставити ручки. Звуки живуть на записі дошки: sounds = [{ id, name, pedals: { id: { on, knobs, tip } }, note, source }]
+  let sound = null;
+  let soundBusy = false;
+  const soundBox = h('div', { class: 'pb-snd' });
+  const soundInput = h('input', { type: 'text', class: 'pb-snd-input', maxlength: 120, enterkeyhint: 'go', placeholder: t('Стиль чи пісня: блюз, AC/DC — Back in Black…'), 'aria-label': t('Звук на всю дошку') });
+  const soundBtn = h('button', { type: 'button', class: 'btn mini pb-snd-go', onclick: () => pickSound() }, '✨ ', t('Підібрати'));
+  soundInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); pickSound(); } });
+  const sounds = () => board.sounds ?? [];
+  const curSound = () => sounds().find((s) => s.id === sound) ?? null;
+  const ordered = () => {
+    const signal = signalLinks(rig, board.loopHost);
+    return { signal, list: signal.main.flatMap((r) => (r.id === signal.host ? [r, ...signal.loop] : [r])) };
+  };
+  async function pickSound() {
+    const style = soundInput.value.trim();
+    if (!style) { soundInput.focus(); return; }
+    if (soundBusy) return;
+    const list = ordered().list.map((r) => api.findGear(r.id)).filter(Boolean);
+    soundBusy = true;
+    paint();
+    try {
+      // Педалі нумеруються в порядку сигналу: бот відповідає номерами, назви ручок — лише відомі застосунку
+      const res = await api.boardSound(style, list.map((g, i) => ({ n: i + 1, title: api.gearTitle(g), cat: api.catName(g), knobs: api.knobsOf(g) })));
+      const pedals = {};
+      for (const p of Array.isArray(res?.pedals) ? res.pedals : []) {
+        const g = list[p.n - 1];
+        if (g) pedals[g.id] = { on: Boolean(p.on), ...(p.knobs?.length ? { knobs: p.knobs } : {}), ...(p.tip ? { tip: p.tip } : {}) };
+      }
+      if (!Object.keys(pedals).length) throw new Error('ai');
+      const s = { id: api.uid(), name: style.slice(0, 40), pedals, note: res.answer ?? '', source: res.source ?? null, created: Date.now() };
+      sound = s.id;
+      soundInput.value = '';
+      await persist({ sounds: [...sounds(), s].slice(-12) });
+    } catch (e) {
+      if (e.message !== 'no-bot-ui') toast(api.soundError(e.message));
+    } finally {
+      soundBusy = false;
+      paint();
+    }
+  }
+  const removeSound = async (id) => {
+    const before = sounds();
+    sound = null;
+    await persist({ sounds: before.filter((s) => s.id !== id) });
+    toast(t('Звук прибрано'), { action: t('Повернути'), onAction: () => { sound = id; persist({ sounds: before }); } });
+  };
+  const toggleInSound = (id, pedalId) => {
+    const next = sounds().map((s) => (s.id !== id ? s : { ...s, pedals: { ...s.pedals, [pedalId]: { ...s.pedals[pedalId], on: !s.pedals[pedalId]?.on } } }));
+    persist({ sounds: next });
+  };
+  const sndClass = (cur, id) => (!cur ? '' : !cur.pedals[id] ? 'snd-none' : cur.pedals[id].on ? 'snd-on' : 'snd-off');
+  const soundInfo = (s) => {
+    const ids = rig.map((r) => r.id);
+    const on = ids.filter((id) => s.pedals[id]?.on).length;
+    const miss = ids.filter((id) => !s.pedals[id]).map((id) => short(api.findGear(id), api));
+    return h('div', { class: 'pb-snd-info' },
+      h('p', { class: 'small' }, h('b', {}, t('Увімкнено {n} з {m}', { n: on, m: ids.length })), ' · ', t('дотик до педалі — її ручки'),
+        api.aiName(s.source) ? h('span', { class: 'muted' }, ` · ${api.aiName(s.source)}`) : null),
+      miss.length ? h('p', { class: 'small muted' }, t('Не підібрано: {list}', { list: miss.join(', ') })) : null,
+      s.note ? h('p', { class: 'pb-snd-note small' }, s.note) : null,
+      h('div', { class: 'pb-sel-acts' }, h('button', { type: 'button', class: 'btn mini quiet danger', onclick: () => removeSound(s.id) }, t('Прибрати звук'))));
+  };
+  const soundPedal = (s, g) => {
+    const st = s.pedals[g.id];
+    return h('div', { class: 'pb-snd-ped' },
+      h('span', { class: 'small' }, t('У звуці «{name}»:', { name: s.name }), ' ', h('b', {}, !st ? t('не підібрано') : st.on ? t('увімкнена') : t('вимкнена'))),
+      st?.on && st.knobs?.length ? knobRow(st.knobs, 26) : null,
+      st?.tip ? h('span', { class: 'muted small' }, st.tip) : null,
+      h('button', { type: 'button', class: 'btn mini', onclick: () => toggleInSound(s.id, g.id) }, st?.on ? t('Вимкнути в цьому звуці') : t('Увімкнути в цьому звуці')));
+  };
   const power = h('div', { class: 'pb-power' });
   const tray = h('div', { class: 'pb-tray' });
 
@@ -429,7 +501,7 @@ export function boardScreen(boardId, api, { rebuild = null } = {}) {
   const chainChip = (r, signal) => {
     const g = api.findGear(r.id);
     const chip = h('button', {
-      type: 'button', class: `pb-chip${signal.loop.includes(r) ? ' loop' : ''}${r.id === signal.host ? ' host' : ''}${r.id === selected ? ' on' : ''}`,
+      type: 'button', class: `pb-chip${signal.loop.includes(r) ? ' loop' : ''}${r.id === signal.host ? ' host' : ''}${r.id === selected ? ' on' : ''} ${sndClass(curSound(), r.id)}`,
       role: 'listitem', dataset: { id: r.id },
       onclick: () => { selected = selected === r.id ? null : r.id; paint(); },
     }, short(g, api));
@@ -476,17 +548,33 @@ export function boardScreen(boardId, api, { rebuild = null } = {}) {
   function paint() {
     view.setBoard(board);
     view.redraw(rig);
-    for (const [id, el] of view.els) el.classList.toggle('on', id === selected);
-    const signal = signalLinks(rig, board.loopHost);
+    const cur = curSound();
+    view.el.classList.toggle('has-snd', Boolean(cur));
+    for (const [id, el] of view.els) {
+      el.classList.toggle('on', id === selected);
+      for (const c of ['snd-on', 'snd-off', 'snd-none']) el.classList.toggle(c, sndClass(cur, id) === c);
+    }
     // Ланцюжок у порядку сигналу: петля — одразу після господаря
-    const ordered = signal.main.flatMap((r) => (r.id === signal.host ? [r, ...signal.loop] : [r]));
-    strip.replaceChildren(h('span', { class: 'pb-chip-end' }, '🎸'), ...ordered.map((r) => chainChip(r, signal)), h('span', { class: 'pb-chip-end' }, '🔊'));
+    const { signal, list: chain } = ordered();
+    strip.replaceChildren(h('span', { class: 'pb-chip-end' }, '🎸'), ...chain.map((r) => chainChip(r, signal)), h('span', { class: 'pb-chip-end' }, '🔊'));
+
+    soundBox.hidden = !rig.length;
+    soundBtn.disabled = soundBusy;
+    soundBtn.lastChild.textContent = soundBusy ? t('Підбираю…') : t('Підібрати');
+    fill(soundBox, rig.length ? [
+      h('div', { class: 'pb-snd-row' }, soundInput, soundBtn),
+      sounds().length ? h('div', { class: 'pb-snd-list' }, sounds().map((s) => h('button', {
+        type: 'button', class: `pb-snd-chip${s.id === sound ? ' on' : ''}`, 'aria-pressed': String(s.id === sound),
+        onclick: () => { sound = sound === s.id ? null : s.id; paint(); },
+      }, s.name))) : null,
+      cur ? soundInfo(cur) : null,
+    ] : []);
 
     const sel = selected && api.findGear(selected);
     const r = sel && rig.find((x) => x.id === selected);
     fill(selBar, (sel ? [
       h('b', { class: 'pb-sel-name' }, api.gearTitle(sel)),
-      api.presets?.(sel) ?? null,
+      cur ? soundPedal(cur, sel) : api.presets?.(sel) ?? null,
       h('div', { class: 'pb-sel-acts' },
         h('button', { type: 'button', class: 'btn mini', onclick: () => rotate(sel.id) }, '↻ ', t('Повернути')),
         board.loopHost !== sel.id ? h('button', { type: 'button', class: `btn mini${r.loop ? ' on' : ''}`, onclick: () => toggleLoop(sel.id) }, r.loop ? t('З петлі') : t('У петлю')) : null,
@@ -682,11 +770,12 @@ export function boardScreen(boardId, api, { rebuild = null } = {}) {
     board = b;
     rig = (b.rig ?? []).filter((r) => api.findGear(r.id)).map((r) => ({ ...r }));
     if (selected && !rig.some((r) => r.id === selected)) selected = null;
+    if (sound && !sounds().some((s) => s.id === sound)) sound = null;
     paint();
     return true;
   };
   paint();
-  const root = h('div', { class: 'pb-sheet' }, exitFull, intro, stageWrap, selBar, summary, tools, chainHead, strip, power, tray);
+  const root = h('div', { class: 'pb-sheet' }, exitFull, intro, stageWrap, selBar, soundBox, summary, tools, chainHead, strip, power, tray);
   return { el: root, sync };
 }
 

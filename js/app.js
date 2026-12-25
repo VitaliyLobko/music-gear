@@ -1,7 +1,7 @@
 // Мій сетап: музична техніка — що є, яка модель, скільки коштувала й де лежить. Каркас — з Fishing Log.
 import * as db from './db.js';
 import * as sync from './sync.js';
-import { presetsBox, presetsInline } from './presets.js';
+import { presetsBox, presetsInline, knobsFromNote } from './presets.js';
 import { firmwareBox, modelsBox } from './device.js';
 import * as bot from './bot.js';
 import * as nfc from './nfc.js';
@@ -1540,6 +1540,17 @@ const boardApi = () => ({
   pedals: () => state.gear.filter((x) => active(x) && groupOf(x) === 'pedals' && !['board', 'psu'].includes(x.cat)),
   psus: () => state.gear.filter((x) => active(x) && x.cat === 'psu'),
   presets: (g) => (hasPresets(g) ? presetsInline(g, presetApi()) : null),
+  uid: db.uid, aiName: bot.aiName,
+  catName: (g) => catOf(g.cat).name,
+  // Назви ручок — із записаного налаштування або рядка «Ручки:» в описі; тюнер і лупер — без ручок
+  knobsOf: (g) => (hasPresets(g) ? g.presets?.find((p) => p.knobs?.length)?.knobs.map(([n]) => n) ?? knobsFromNote(g.note) : []),
+  boardSound: async (style, pedals) => {
+    if (!bot.botConfig()) { botSheet(); throw new Error('no-bot-ui'); }
+    // Педалі бот бачить у списку pedals — з техніки лишаємо те, що до й після дошки
+    const gear = gearForBot(askCtx).filter((x) => ['guitars', 'basses', 'amps', 'cabs'].includes(groupOf(findGear(x.id))));
+    return bot.boardSound({ style, pedals, gear, board: boardText(askCtx) });
+  },
+  soundError: (code) => t(code === 'old-bot' ? 'Бот ще не вміє підбирати звук на всю дошку — його треба оновити' : BOT_ERRORS[code] ?? 'ШІ не відповів — спробуйте ще раз'),
   ask: (b) => askAbout(b, t('Як підключити й скомутувати мій педалборд: порядок, петля ефектів, живлення і які патч-кабелі потрібні?')),
 });
 
@@ -1749,7 +1760,7 @@ function historyList(g) {
 
 /** Та сама модель ще раз (друга педаль, інший колір): копія без фото-зв’язку, історії, серійника й кольору. */
 async function copyGear(g) {
-  const { id, photoId, history, created, updated, status, statusDate, soldPrice, color, serial, buys, firstBuy, stringsDate, stringsSet, rig, loopHost, presets, ...rest } = g;
+  const { id, photoId, history, created, updated, status, statusDate, soldPrice, color, serial, buys, firstBuy, stringsDate, stringsSet, rig, loopHost, presets, sounds, ...rest } = g;
   gearForm(null, { preset: rest, file: await photoCopy(photoId) });
 }
 

@@ -42,7 +42,7 @@ export function knobsFromNote(note) {
 }
 
 /** Набір ручок одним рядком для картки: маленькі ручки з підписами. */
-function knobRow(knobs, size = 30) {
+export function knobRow(knobs, size = 30) {
   return h('span', { class: 'knob-row' }, knobs.map(([name, v]) => h('span', { class: 'knob-mini', title: `${name}: ${fmtV(v)}` },
     knobSvg(v, size), h('small', {}, name))));
 }
