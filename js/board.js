@@ -88,7 +88,7 @@ export function powerOf(items, num) {
 function boardView(board, api, { interactive = false, onTap = null, onMove = null, onDrop = null } = {}) {
   const [W, H] = sizeOf(board);
   let rig = board.rig ?? [];
-  const stage = h('div', { class: `pb-stage${interactive ? ' live' : ''}`, style: `aspect-ratio:${W} / ${H}` });
+  const stage = h('div', { class: `pb-stage${interactive ? ' live' : ''}`, style: `aspect-ratio:${W} / ${H};--ar:${W / H}` });
   const under = svg('svg', { class: 'pb-cables', viewBox: `0 0 ${W} ${H}`, preserveAspectRatio: 'none' });
   const over = svg('svg', { class: 'pb-plugs', viewBox: `0 0 ${W} ${H}`, preserveAspectRatio: 'none' });
   const pedals = h('div', { class: 'pb-pedals' });
@@ -396,6 +396,7 @@ export function boardScreen(boardId, api, { rebuild = null } = {}) {
     const r = sel && rig.find((x) => x.id === selected);
     selBar.replaceChildren(...(sel ? [
       h('b', { class: 'pb-sel-name' }, api.gearTitle(sel)),
+      api.presets?.(sel) ?? null,
       h('div', { class: 'pb-sel-acts' },
         h('button', { type: 'button', class: 'btn mini', onclick: () => rotate(sel.id) }, '↻ ', t('Повернути')),
         board.loopHost !== sel.id ? h('button', { type: 'button', class: `btn mini${r.loop ? ' on' : ''}`, onclick: () => toggleLoop(sel.id) }, r.loop ? t('З петлі') : t('У петлю')) : null,
@@ -501,9 +502,29 @@ export function boardScreen(boardId, api, { rebuild = null } = {}) {
     });
   };
 
+  // На весь екран: уся сторінка в повноекранний режим і альбомна орієнтація (Android); схема — шаром поверх застосунку,
+  // тож шторки й тости лишаються видимими. Не вийшло (iPhone, комп'ютер) — просто шар на все вікно.
+  let full = false;
+  const setFull = async (on) => {
+    full = on;
+    root.classList.toggle('pb-full', on);
+    if (on) {
+      try {
+        await document.documentElement.requestFullscreen?.({ navigationUI: 'hide' });
+        await screen.orientation?.lock?.('landscape');
+      } catch { /* без повного екрана чи повороту — шар у тій орієнтації, що є */ }
+    } else {
+      try { screen.orientation?.unlock?.(); } catch { /* нема що відпускати */ }
+      if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    }
+  };
+  // «Назад» на телефоні виходить із повного екрана — разом із ним і з цього вигляду
+  document.addEventListener('fullscreenchange', () => { if (full && !document.fullscreenElement) setFull(false); });
+  const exitFull = h('button', { type: 'button', class: 'btn mini pb-full-exit', onclick: () => setFull(false) }, '✕ ', t('Звичайний вигляд'));
   const tools = h('div', { class: 'pb-tools' },
     h('button', { type: 'button', class: 'btn mini quiet', onclick: sizeSheet, 'aria-label': t('Розмір дошки') }, `${fmt.num(view.size[0])} × ${fmt.num(view.size[1])} ${t('см')}`),
     h('button', { type: 'button', class: 'btn mini quiet pb-when-rig', onclick: byLayout }, t('Порядок як на дошці')),
+    h('button', { type: 'button', class: 'btn mini quiet pb-when-rig', onclick: () => setFull(true) }, '⤢ ', t('На весь екран')),
     api.ask ? h('button', { type: 'button', class: 'btn mini pb-ask pb-when-rig', onclick: () => api.ask(api.findGear(boardId)) }, '✨ ', t('Спитати ШІ про комутацію')) : null);
   const sync = () => {
     const b = api.findGear(boardId);
@@ -518,7 +539,8 @@ export function boardScreen(boardId, api, { rebuild = null } = {}) {
     return true;
   };
   paint();
-  return { el: h('div', { class: 'pb-sheet' }, intro, stageWrap, selBar, summary, tools, chainHead, strip, power, tray), sync };
+  const root = h('div', { class: 'pb-sheet' }, exitFull, intro, stageWrap, selBar, summary, tools, chainHead, strip, power, tray);
+  return { el: root, sync };
 }
 
 /** Схема окремим вікном (з картки педалборда, якщо вкладки замало). */

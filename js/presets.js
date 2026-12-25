@@ -50,16 +50,29 @@ const isDigital = (g) => ['multi', 'modeler'].includes(g.cat);
 
 /** Блок «Налаштування» в картці педалі чи підсилювача. api: { save, uid, suggest, errorText }. */
 export function presetsBox(g, api, box) {
-  const list = g.presets ?? [];
-  const rows = list.map((p, i) => h('button', { type: 'button', class: 'preset-row', onclick: () => presetSheet(g, api, i) },
-    h('span', { class: 'preset-head' }, h('b', {}, p.name), p.patch ? h('span', { class: 'preset-patch' }, p.patch) : null),
-    p.knobs?.length ? knobRow(p.knobs) : null,
-    p.note ? h('span', { class: 'muted small preset-note' }, p.note) : null));
+  const rows = (g.presets ?? []).map((p, i) => presetRow(g, api, p, i));
   return box(t('Налаштування'), h('div', { class: 'presets' },
     rows.length ? rows : h('p', { class: 'muted small' }, isDigital(g)
       ? t('Запишіть, який пресет приладу для чого: «P01-1 — чистий, рітм»')
       : t('Запишіть, як стоять ручки для різного звуку — «Рітм», «Соло»')),
     h('div', { class: 'box-act' }, h('button', { type: 'button', class: 'btn quiet mini', onclick: () => presetSheet(g, api, null) }, t('+ Налаштування')))));
+}
+
+/** Набір рядком: назва, пресет приладу, ручки, примітка; тап — правка. */
+function presetRow(g, api, p, i, { size = 30, note = true } = {}) {
+  return h('button', { type: 'button', class: 'preset-row', onclick: () => presetSheet(g, api, i) },
+    h('span', { class: 'preset-head' }, h('b', {}, p.name), p.patch ? h('span', { class: 'preset-patch' }, p.patch) : null),
+    p.knobs?.length ? knobRow(p.knobs, size) : null,
+    note && p.note ? h('span', { class: 'muted small preset-note' }, p.note) : null);
+}
+
+/** Налаштування коротко — для педалі, вибраної на схемі педалборда. */
+export function presetsInline(g, api) {
+  const list = g.presets ?? [];
+  return h('div', { class: 'presets presets-inline' },
+    list.length ? list.map((p, i) => presetRow(g, api, p, i, { size: 26, note: false }))
+      : h('span', { class: 'muted small' }, t('Як стоять ручки, ще не записано')),
+    h('button', { type: 'button', class: 'btn quiet mini', onclick: () => presetSheet(g, api, null) }, t('+ Налаштування')));
 }
 
 /** Правка набору: назва, ручки (крутити пальцем угору-вниз), пресет приладу, примітка. */

@@ -1,7 +1,7 @@
 // Мій сетап: музична техніка — що є, яка модель, скільки коштувала й де лежить. Каркас — з Fishing Log.
 import * as db from './db.js';
 import * as sync from './sync.js';
-import { presetsBox } from './presets.js';
+import { presetsBox, presetsInline } from './presets.js';
 import { firmwareBox, modelsBox } from './device.js';
 import * as bot from './bot.js';
 import * as nfc from './nfc.js';
@@ -1509,6 +1509,7 @@ const boardApi = () => ({
   findGear, gearTitle, findPhoto, save, gearDetail, num,
   pedals: () => state.gear.filter((x) => active(x) && groupOf(x) === 'pedals' && !['board', 'psu'].includes(x.cat)),
   psus: () => state.gear.filter((x) => active(x) && x.cat === 'psu'),
+  presets: (g) => (hasPresets(g) ? presetsInline(g, presetApi()) : null),
   ask: (b) => askAbout(b, t('Як підключити й скомутувати мій педалборд: порядок, петля ефектів, живлення і які патч-кабелі потрібні?')),
 });
 
@@ -2717,6 +2718,11 @@ const VIEWS = {
 
 function render() {
   const view = VIEWS[tab];
+  // Повний екран вмикає лише схема педалборда; пішли з вкладки — повертаємо звичайний вигляд
+  if (tab !== 'board' && document.fullscreenElement) {
+    try { screen.orientation?.unlock?.(); } catch { /* нема що відпускати */ }
+    document.exitFullscreen().catch(() => {});
+  }
   $('title').textContent = t(view.title);
   $('subtitle').textContent = '';
   $('view').replaceChildren(view.render());
