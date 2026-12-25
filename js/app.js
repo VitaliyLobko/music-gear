@@ -45,6 +45,22 @@ function box(title, content, tools = null) {
   return h('fieldset', { class: 'box' }, h('legend', {}, title, tools), content);
 }
 
+/** Блок форми, що згортається: у заголовку — підсумок заповненого (оновлюється під час введення). */
+function formSection(title, content, summary, open = false) {
+  const sum = h('span', { class: 'form-sec-sum' });
+  const paint = () => {
+    const text = summary();
+    sum.textContent = text || t('не заповнено');
+    sum.classList.toggle('blank', !text);
+  };
+  const el = h('details', { class: 'form-sec', open },
+    h('summary', {}, h('span', { class: 'form-sec-title' }, title), sum), h('div', { class: 'form-sec-body' }, content));
+  el.addEventListener('input', paint);
+  el.addEventListener('change', paint);
+  paint();
+  return el;
+}
+
 /**
  * Група, що згортається; розгорнуту пам'ятає між запусками. body-функція будує вміст лише при першому розгортанні;
  * has — id записів усередині: щоб «збережено» підсвітило заголовок згорнутої групи, коли рядків ще немає.
@@ -365,16 +381,52 @@ const label = (list, k) => (k ? t(list.find(([x]) => x === k)?.[1] ?? '') : '');
 
 const AMP_TYPES = [['', '—'], ['tube', 'Лампа'], ['solid', 'Транзистор'], ['hybrid', 'Гібрид'], ['digital', 'Цифровий / моделювання']];
 const POLARITY = [['', '—'], ['neg', 'Центр −'], ['pos', 'Центр +']];
+/** Поля характеристик: підпис, підказка, тип; unit — одиниця в підсумку розділу форми, wide — на всю ширину. */
+const FIELD_DEFS = {
+  body: { label: 'Корпус', placeholder: 'вільха, ясен' },
+  neck: { label: 'Гриф', placeholder: 'клен, на болтах' },
+  fretboard: { label: 'Накладка', placeholder: 'палісандр, ебен' },
+  frets: { label: 'Лади', placeholder: '22 медіум' },
+  scale: { label: 'Мензура', placeholder: '25,5"' },
+  bridge: { label: 'Бридж', placeholder: 'Tune-o-matic' },
+  tuners: { label: 'Кілки', placeholder: 'Gotoh, локові', wide: true },
+  pickups: { label: 'Схема', placeholder: 'HH, HSS, SS' },
+  pickupNeck: { label: 'Нековий', placeholder: "Seymour Duncan '59", wide: true },
+  pickupMid: { label: 'Середній', wide: true },
+  pickupBridge: { label: 'Бриджевий', placeholder: 'Seymour Duncan JB', wide: true },
+  gauge: { label: 'Калібр', placeholder: '10–46' },
+  tuning: { label: 'Стрій', placeholder: 'E standard', list: 'tuning-list' },
+  volts: { label: 'Напруга, В', type: 'number', placeholder: '9', unit: 'В' },
+  mA: { label: 'Струм, мА', type: 'number', placeholder: '100', unit: 'мА' },
+  polarity: { label: 'Полярність', type: 'select', options: POLARITY },
+  ampType: { label: 'Тип', type: 'select', options: AMP_TYPES },
+  watts: { label: 'Потужність, Вт', type: 'number', unit: 'Вт' },
+  ohms: { label: 'Опір, Ом', type: 'number', placeholder: '8', unit: 'Ом' },
+  speakers: { label: 'Динаміки', placeholder: '1×12"' },
+  cableLen: { label: 'Довжина, м', type: 'number', unit: 'м' },
+  plugs: { label: 'Роз’єми', placeholder: 'jack — кутовий jack' },
+};
+const GUITAR_SECTIONS = [
+  ['build', 'Будова', ['body', 'neck', 'fretboard', 'frets', 'scale', 'bridge', 'tuners']],
+  ['pickups', 'Звукознімачі', ['pickups', 'pickupNeck', 'pickupMid', 'pickupBridge']],
+  ['strings', 'Струни', ['gauge', 'tuning']],
+];
 /**
- * Поля лише свого розділу. Гітари: калібр струн, стрій, мензура, звукознімачі. Педалі: живлення й струм —
+ * Характеристики свого розділу, згруповані так, як їх показує форма. Педалі: живлення й струм —
  * без них не порахувати блок живлення. Підсилювачі й колонки: потужність, опір, динаміки.
  */
-const GROUP_FIELDS = {
-  guitars: ['gauge', 'tuning', 'scale', 'pickups'], basses: ['gauge', 'tuning', 'scale', 'pickups'],
-  pedals: ['volts', 'mA', 'polarity'], amps: ['ampType', 'watts', 'ohms', 'speakers'], cabs: ['watts', 'ohms', 'speakers'],
-  cables: ['cableLen', 'plugs'], strings: ['gauge'],
+const SPEC_SECTIONS = {
+  guitars: GUITAR_SECTIONS, basses: GUITAR_SECTIONS,
+  pedals: [['power', 'Живлення', ['volts', 'mA', 'polarity']]],
+  amps: [['amp', 'Підсилювач', ['ampType', 'watts', 'ohms', 'speakers']]],
+  cabs: [['cab', 'Кабінет', ['watts', 'ohms', 'speakers']]],
+  cables: [['cable', 'Кабель', ['cableLen', 'plugs']]],
+  strings: [['set', 'Комплект', ['gauge']]],
 };
-const SPEC_FIELDS = [...new Set(Object.values(GROUP_FIELDS).flat())];
+const GROUP_FIELDS = Object.fromEntries(Object.entries(SPEC_SECTIONS).map(([k, secs]) => [k, secs.flatMap(([, , names]) => names)]));
+const SPEC_FIELDS = Object.keys(FIELD_DEFS);
+/** Схема з двох звукознімачів (HH, SS, HS) — середнього нема. */
+const twoPickups = (scheme) => /^[a-zа-яі]{2}$/i.test(String(scheme ?? '').trim());
 /** Головне про річ одним рядком: «10–46 · E standard», «9 В · 100 мА», «50 Вт · 8 Ом · 1×12"». */
 function specLine(g) {
   const gr = groupOf(g);
@@ -384,6 +436,14 @@ function specLine(g) {
   if (gr === 'cables') return [g.plugs, num(g.cableLen) ? `${fmt.num(g.cableLen)} ${t('м')}` : null].filter(Boolean).join(' · ');
   if (gr === 'strings') return g.gauge || '';
   return '';
+}
+
+/** Для порадника — повніше: у гітари ще дерево й звукознімачі по позиціях («нек: …, бридж: …»). */
+function specFull(g) {
+  if (!['guitars', 'basses'].includes(groupOf(g))) return specLine(g);
+  const pick = [['нек', g.pickupNeck], ['мідл', g.pickupMid], ['бридж', g.pickupBridge]].filter(([, v]) => v).map(([k, v]) => `${k}: ${v}`).join(', ');
+  return [g.pickups, pick, [g.body, g.neck, g.fretboard].filter(Boolean).join(' / '), g.gauge, g.tuning,
+    g.stringsDate ? `струни від ${g.stringsDate}` : null].filter(Boolean).join(' · ');
 }
 
 const active = (g) => (g.status ?? 'have') === 'have';
@@ -445,7 +505,42 @@ function photoPicker(current, { file: preset = null, query = () => '', onSearch 
     paint();
     return true;
   };
-  const input = h('input', { type: 'file', accept: 'image/*', hidden: true, onchange: (e) => { take(e.target.files[0]); e.target.value = ''; } });
+  let toStudio = false; // вибір з галереї саме для студії — одразу після вибору відкрити її
+  const input = h('input', {
+    type: 'file', accept: 'image/*', hidden: true,
+    onchange: (e) => {
+      const f = e.target.files[0];
+      e.target.value = '';
+      if (take(f) && toStudio) runStudio(f);
+      toStudio = false;
+    },
+    oncancel: () => { toStudio = false; },
+  });
+  // Звичайний вибір фото не повинен успадкувати прапорець студії від скасованого вибору
+  const pickPlain = () => { toStudio = false; input.click(); };
+  let studioBusy = false; // подвійний дотик не запускає два вирізання (кожне — з ліміту)
+  // «✨ Студія»: модуль вантажиться лише тут; результат стає новим фото форми (запишеться з «Зберегти»)
+  async function runStudio(blob) {
+    if (studioBusy) return;
+    studioBusy = true;
+    try {
+      const { studioPhoto } = await import('./studio.js');
+      const c = await studioPhoto(blob, { onError: (err) => toast(err.message) });
+      if (!c) return;
+      const out = await new Promise((resolve) => { c.toBlob(resolve, 'image/jpeg', 0.9); });
+      if (out) take(new File([out], 'studio.jpg', { type: 'image/jpeg' }));
+    } finally {
+      studioBusy = false;
+    }
+  }
+  const studio = async () => {
+    const blob = file ?? (current && !removed ? await db.getBlob(current.id) : null);
+    if (blob) { runStudio(blob); return; }
+    // Є лише мініатюра (імпорт, копія) — з неї студія вийде мутною: потрібне повне фото
+    if (current && !removed) toast(t('Для студії потрібне повне фото — виберіть його з галереї'));
+    toStudio = true;
+    input.click();
+  };
   const search = () => {
     const q = query();
     if (!q) { toast(t('Спершу впишіть назву')); return; }
@@ -482,16 +577,17 @@ function photoPicker(current, { file: preset = null, query = () => '', onSearch 
     el.replaceChildren(
       h('button', {
         type: 'button', class: `photo-pick-thumb ${src ? '' : 'empty'}`, 'aria-label': t('Фото'),
-        onclick: () => (src ? view() : input.click()),
+        onclick: () => (src ? view() : pickPlain()),
         ondragover: (e) => e.preventDefault(),
         ondrop: (e) => { e.preventDefault(); take(e.dataTransfer?.files?.[0]); },
       }, src ? h('img', { src, alt: '' }) : h('span', {}, '+ ', t('Фото'))),
       // Кожна дія підписана: голі значки без підпису доводилось пояснювати рядком-інструкцією
       h('div', { class: 'photo-pick-acts' },
-        btn([icon('search'), t('Знайти в Google')], search, 'mini with-ico'),
-        navigator.clipboard?.read ? btn([icon('paste'), t('Вставити скопійоване')], paste, 'mini with-ico') : null,
-        btn([icon('gallery'), t('З галереї')], () => input.click(), 'mini with-ico'),
-        src ? btn([icon('delete'), t('Прибрати фото')], () => { file = null; removed = true; paint(); }, 'mini with-ico quiet danger') : null),
+        btn([icon('spark'), t('Студія')], studio, 'mini with-ico studio-btn'),
+        btn([icon('gallery'), t('Галерея')], pickPlain, 'mini with-ico'),
+        btn([icon('search'), t('Google')], search, 'mini with-ico'),
+        navigator.clipboard?.read ? btn([icon('paste'), t('Вставити')], paste, 'mini with-ico') : null,
+        src ? btn([icon('delete'), t('Прибрати')], () => { file = null; removed = true; paint(); }, 'mini with-ico quiet danger') : null),
       input);
   }
   paint();
@@ -792,7 +888,7 @@ function quickAction(g) {
 }
 
 const norm = (s) => String(s ?? '').toLowerCase().replace(/[’ʼ`']/g, "'");
-const haystack = (g) => norm([g.name, g.brand, g.model, g.color, g.serial, g.note, g.shop, catOf(g.cat).name, specLine(g), whereText(g)].join(' '));
+const haystack = (g) => norm([g.name, g.brand, g.model, g.color, g.serial, g.note, g.shop, catOf(g.cat).name, specFull(g), whereText(g)].join(' '));
 const sectionIndex = (key) => catsCache().secIndex.get(key) ?? 999;
 const byGroup = (a, b) => sectionIndex(groupOf(a)) - sectionIndex(groupOf(b)) || collate(gearTitle(a), gearTitle(b));
 
@@ -1019,51 +1115,58 @@ function placePicker(title, onPick) {
 function gearForm(g = null, { preset = null, file = null, onSaved = null, link = '', filled = null, autoFill = false } = {}) {
   const src = g ?? preset ?? {};
   const lastCat = recall(`${P}:last-cat`) || 'electric';
+  const specDefs = Object.entries(FIELD_DEFS).map(([name, d]) => ({
+    name, label: t(d.label), type: d.type, list: d.list, half: !d.wide,
+    placeholder: d.placeholder ? t(d.placeholder) : undefined,
+    options: d.options?.map(([k, l]) => [k, k ? t(l) : l]),
+    value: src[name] ?? (d.type === 'select' ? '' : undefined),
+  }));
   const f = form([
-    { name: 'name', label: t('Назва'), value: src.name, placeholder: t('напр. «Чорний страт» або порожньо — буде бренд і модель') },
+    { name: 'name', label: t('Назва'), value: src.name, placeholder: t('необов’язково') },
+    { name: 'brand', label: t('Бренд'), value: src.brand, list: 'brand-list', placeholder: 'Boss' },
+    { name: 'model', label: t('Модель'), value: src.model, placeholder: 'DS-1' },
     { name: 'cat', label: t('Що це'), type: 'select', options: catOptions(), value: src.cat ?? (g ? 'other' : lastCat), half: true },
     { name: 'placeId', label: t('Де лежить'), type: 'select', options: placeOptions(), value: src.placeId ?? (g ? '' : recall(`${P}:last-place`) || ''), half: true },
-    { name: 'brand', label: t('Бренд'), value: src.brand, half: true, list: 'brand-list', placeholder: 'Boss' },
-    { name: 'model', label: t('Модель'), value: src.model, half: true, placeholder: 'DS-1' },
-    { name: 'serial', label: t('Серійний номер'), value: src.serial, half: true },
     { name: 'color', label: t('Колір'), value: src.color, half: true, list: 'color-list' },
+    { name: 'serial', label: t('Серійний номер'), value: src.serial, half: true },
     { name: 'qty', label: t('Кількість'), type: 'number', value: src.qty ?? 1, half: true },
     { name: 'unit', label: t('Одиниця'), type: 'select', options: UNITS.map(([k, l]) => [k, t(l)]), value: src.unit ?? 'pcs', half: true },
     { name: 'low', label: t('Поріг «мало»'), type: 'number', value: src.low ?? 0, half: true },
-    { name: 'gauge', label: t('Струни, калібр'), value: src.gauge, half: true, placeholder: '10–46' },
-    { name: 'tuning', label: t('Стрій'), value: src.tuning, half: true, placeholder: 'E standard', list: 'tuning-list' },
-    { name: 'scale', label: t('Мензура'), value: src.scale, half: true, placeholder: '25.5"' },
-    { name: 'pickups', label: t('Звукознімачі'), value: src.pickups, half: true, placeholder: 'HSS' },
-    { name: 'volts', label: t('Живлення, В'), type: 'number', value: src.volts, half: true, placeholder: '9' },
-    { name: 'mA', label: t('Струм, мА'), type: 'number', value: src.mA, half: true, placeholder: '100' },
-    { name: 'polarity', label: t('Полярність'), type: 'select', options: POLARITY.map(([k, l]) => [k, k ? t(l) : l]), value: src.polarity ?? '', half: true },
-    { name: 'ampType', label: t('Тип'), type: 'select', options: AMP_TYPES.map(([k, l]) => [k, k ? t(l) : l]), value: src.ampType ?? '', half: true },
-    { name: 'watts', label: t('Потужність, Вт'), type: 'number', value: src.watts, half: true },
-    { name: 'ohms', label: t('Опір, Ом'), type: 'number', value: src.ohms, half: true, placeholder: '8' },
-    { name: 'speakers', label: t('Динаміки'), value: src.speakers, half: true, placeholder: '1×12"' },
-    { name: 'cableLen', label: t('Довжина, м'), type: 'number', value: src.cableLen, half: true },
-    { name: 'plugs', label: t('Роз’єми'), value: src.plugs, half: true, placeholder: t('jack — кутовий jack') },
+    ...specDefs,
     { name: 'price', label: t('Ціна, грн'), type: 'number', value: src.price, half: true },
     { name: 'buyDate', label: t('Куплено'), type: 'dmy', value: src.buyDate, half: true },
     { name: 'shop', label: t('Де куплено'), value: src.shop, half: true, list: 'shop-list', placeholder: t('магазин, OLX, з рук') },
     { name: 'warranty', label: t('Гарантія до'), type: 'dmy', value: src.warranty, half: true },
     { name: 'link', label: t('Посилання на товар'), value: src.link, placeholder: 'https://' },
-    { name: 'note', label: t('Опис і нотатки'), type: 'textarea', rows: 3, value: src.note, placeholder: t('стан, що міняли, як звучить') },
-    { name: 'specs', label: t('Характеристики'), type: 'textarea', rows: 3, value: src.specs, placeholder: t('Скопіюйте з сайту виробника чи магазину') },
+    { name: 'note', label: t('Опис і нотатки'), type: 'textarea', rows: 7, value: src.note, placeholder: t('стан, що міняли, як звучить') },
+    { name: 'specs', label: t('Характеристики з сайту'), type: 'textarea', rows: 4, value: src.specs, placeholder: t('Скопіюйте з сайту виробника чи магазину') },
   ]);
   const field = (name) => f.inputs[name].closest('.field');
   const grid = (...names) => h('div', { class: 'form' }, names.map(field));
-  // Головне — назва, що це, де лежить, бренд і модель; кількість — окремим блоком лише в струн і кабелів
+  // Підсумок розділу в згорнутому заголовку: заповнені поля через « · », число — з одиницею
+  const shown = (name) => {
+    const input = f.inputs[name];
+    if (field(name).hidden) return '';
+    if (input.tagName === 'SELECT') return input.value ? input.selectedOptions[0]?.textContent ?? '' : '';
+    const v = input.value.trim();
+    const unit = FIELD_DEFS[name]?.unit;
+    return v && unit ? `${v} ${t(unit)}` : v;
+  };
+  const sumOf = (names) => names.map(shown).filter(Boolean).join(' · ');
+  const buySum = () => [num(f.inputs.price.value.replace(',', '.')) ? fmt.money(num(f.inputs.price.value.replace(',', '.'))) : '',
+    f.inputs.buyDate.value.trim(), f.inputs.shop.value.trim()].filter(Boolean).join(' · ');
+  const noteSum = () => f.inputs.note.value.trim().split('\n')[0];
   const lowNote = h('p', { class: 'muted small form-note' }, t('Поріг «мало»: стільки й менше — у «Гроші» → «Докупити»'));
   const qtyBox = box(t('Скільки'), h('div', {}, grid('qty', 'unit', 'low'), lowNote));
-  const specBox = box(t('Характеристики'), grid(...SPEC_FIELDS));
-  const buyBox = box(t('Покупка'), grid('price', 'buyDate', 'shop', 'warranty', 'link'));
-  // Поля, що стосуються виду: у гітари — струни й стрій, у педалі — живлення, у комбіка — потужність і опір
+  const buySec = formSection(t('Покупка'), grid('price', 'buyDate', 'shop', 'warranty', 'link'), buySum, !g || Boolean(filled));
+  // Характеристики — розділами свого виду (у гітари будова, звукознімачі, струни); поле переїжджає в розділ нового виду
+  const specHost = h('div', { class: 'form-secs' });
+  const fitPickups = () => { field('pickupMid').hidden = twoPickups(f.inputs.pickups.value); };
+  f.inputs.pickups.addEventListener('input', fitPickups);
   const fit = () => {
     const c = catOf(f.inputs.cat.value);
-    const own = new Set(GROUP_FIELDS[c.group] ?? []);
-    for (const n of SPEC_FIELDS) field(n).hidden = !own.has(n);
-    specBox.hidden = !own.size;
+    fitPickups();
+    specHost.replaceChildren(...(SPEC_SECTIONS[c.group] ?? []).map(([, title, names], i) => formSection(t(title), grid(...names), () => sumOf(names), Boolean(filled) || (!g && i === 0))));
     qtyBox.hidden = !qtyCat(c);
     field('serial').hidden = qtyCat(c);
     field('price').querySelector('.field-label').textContent = qtyCat(c) ? t('Ціна за одиницю, грн') : t('Ціна, грн');
@@ -1073,24 +1176,21 @@ function gearForm(g = null, { preset = null, file = null, onSaved = null, link =
   const used = (k) => [...new Set(state.gear.map((x) => x[k]).filter(Boolean))].sort(collate).map((v) => h('option', { value: v }));
   f.el.append(h('datalist', { id: 'color-list' }, used('color')), h('datalist', { id: 'brand-list' }, used('brand')),
     h('datalist', { id: 'shop-list' }, used('shop')),
-    h('datalist', { id: 'tuning-list' }, ['E standard', 'Eb standard', 'Drop D', 'Drop C', 'D standard', 'Open G', 'DADGAD', ...state.gear.map((x) => x.tuning).filter(Boolean)]
-      .filter((x, i, a) => a.indexOf(x) === i).map((v) => h('option', { value: v }))));
+    h('datalist', { id: 'tuning-list' }, tuningOptions()));
   const lookup = () => [f.inputs.brand.value, f.inputs.model.value, f.inputs.name.value].map((x) => x.trim()).filter(Boolean)
     .filter((x, i, a) => !a.slice(0, i).some((y) => y.toLowerCase().includes(x.toLowerCase()))).join(' ');
   const pick = photoPicker(findPhoto(g?.photoId), {
     file, query: lookup,
     onSearch: () => remember(PHOTO_FOR, JSON.stringify({ gearId: g?.id ?? null, draft: g ? null : f.values() })),
   });
-  // Опис і характеристики — згорнуто: довгі, заповнюються рідко; заповнене ШІ — розгорнуто для перевірки
-  const moreBody = h('div', { class: 'form' }, field('note'), field('specs'));
-  const more = h('details', { class: 'ex-more form-more form-fold', open: Boolean(filled) || Boolean(src.note) || recall(`${P}:open:gear-form-more`) === '1' },
-    h('summary', {}, t('Опис, характеристики з сайту')), moreBody);
-  more.addEventListener('toggle', () => { if (!filled) remember(`${P}:open:gear-form-more`, more.open ? '1' : ''); });
-  moreBody.append(h('div', { class: 'specs-find' }, btn([icon('search'), t('Знайти характеристики')], () => {
+  // Опис — згорнуто з першим рядком у заголовку; заповнене ШІ — розгорнуто для перевірки
+  const noteBody = h('div', { class: 'form' }, field('note'), field('specs'), h('div', { class: 'specs-find' }, btn([icon('search'), t('Знайти характеристики')], () => {
     const q = lookup();
     if (!q) { toast(t('Спершу впишіть назву')); return; }
     window.open(`https://www.google.com/search?q=${encodeURIComponent(`${q} ${t('характеристики')}`)}`, '_blank', 'noopener');
   }, 'mini')));
+  const noteSec = formSection(t('Опис'), noteBody, noteSum, Boolean(filled));
+  const hero = h('div', { class: 'form-hero' }, pick.el, grid('name', 'brand', 'model'));
   let busy = false; // фото обробляється, форма ще відкрита — другий тап по «Зберегти» не запише вдруге
   const store = async (again) => {
     // Помилка в згорнутому полі — розгорнути, інакше її не видно
@@ -1137,8 +1237,9 @@ function gearForm(g = null, { preset = null, file = null, onSaved = null, link =
     h('span', {}, t('Заповнено зі сторінки магазину — перевірте поля перед збереженням.'), filled.note ? ` ${filled.note}` : '')) : null;
   const linkBox = linkEl ? box([icon('spark'), t('Заповнити з посилання')], linkEl) : null;
   linkBox?.classList.add('link-box');
-  const close = sheet(g ? t('Змінити річ') : t('Нова річ'), h('div', { class: 'blocks-form' },
-    linkBox, filledNote, f.el, qtyBox, specBox, buyBox, box(t('Фото'), pick.el), more), {
+  f.el.hidden = true; // поля розійшлися по блоках — лишились підказки datalist
+  const close = sheet(g ? t('Змінити річ') : t('Нова річ'), h('div', { class: 'blocks-form gear-form' },
+    linkBox, filledNote, hero, box(t('Основне'), grid('cat', 'placeId', 'color', 'serial')), qtyBox, specHost, buySec, noteSec, f.el), {
     actions: g ? [btn(t('Скасувати'), () => close()), btn(t('Зберегти'), () => store(false), 'primary')]
       : [btn(t('Зберегти й ще'), () => store(true)), btn(t('Зберегти'), () => store(false), 'primary')],
   });
@@ -1260,7 +1361,7 @@ function specTiles(g) {
   const tile = (name, value, sub = null) => (value ? h('div', { class: 'spec-tile' }, h('small', {}, name), h('b', {}, value), sub ? h('span', {}, sub) : null) : null);
   const gr = groupOf(g);
   const tiles = ['guitars', 'basses'].includes(gr) ? [
-    tile(t('Струни'), g.gauge), tile(t('Стрій'), g.tuning), tile(t('Мензура'), g.scale), tile(t('Звукознімачі'), g.pickups),
+    tile(t('Звукознімачі'), g.pickups), tile(t('Мензура'), g.scale), tile(t('Струни'), g.gauge, g.stringsDate ? agoText(g.stringsDate) : null), tile(t('Стрій'), g.tuning),
   ] : gr === 'pedals' ? [
     tile(t('Живлення'), num(g.volts) ? `${fmt.num(g.volts)} ${t('В')}` : null, label(POLARITY, g.polarity) || null),
     tile(t('Струм'), num(g.mA) ? `${fmt.num(g.mA)} ${t('мА')}` : null),
@@ -1272,6 +1373,130 @@ function specTiles(g) {
   ] : gr === 'strings' ? [tile(t('Калібр'), g.gauge)] : [];
   const list = tiles.filter(Boolean);
   return list.length ? h('div', { class: 'spec-tiles' }, list) : null;
+}
+
+const isGuitar = (g) => ['guitars', 'basses'].includes(groupOf(g));
+/** Місця звукознімачів гітари: при схемі з двох (SS, HH, HS) середнього немає. */
+const pickupSlots = (g) => (twoPickups(g.pickups) ? ['pickupNeck', 'pickupBridge'] : ['pickupNeck', 'pickupMid', 'pickupBridge']);
+const daysSince = (date) => Math.max(0, Math.round((Date.parse(today()) - Date.parse(date)) / 864e5));
+/** «сьогодні» / «74 дні тому» — скільки стоять струни. */
+function agoText(date) {
+  const d = daysSince(date);
+  return d === 0 ? t('сьогодні') : `${fmt.num(d)} ${plural(d, [t('день'), t('дні'), t('днів')])} ${t('тому')}`;
+}
+/** Підказки строю: поширені й ті, що вже стоять на своїх гітарах. */
+const tuningOptions = () => ['E standard', 'Eb standard', 'Drop D', 'Drop C', 'D standard', 'Open G', 'DADGAD', ...state.gear.map((x) => x.tuning).filter(Boolean)]
+  .filter((x, i, a) => a.indexOf(x) === i).map((v) => h('option', { value: v }));
+
+/** Гітара: з чого зроблена, струни й звукознімачі — блоками під кнопками картки; «Поміняв» — тут же, біля даних. */
+function guitarBoxes(g) {
+  if (!isGuitar(g)) return [];
+  const rows = (names) => facts(names.map((n) => [t(FIELD_DEFS[n].label), g[n] || null]));
+  const act = (label, fn) => (active(g) ? h('div', { class: 'box-act' }, btn(label, fn, 'quiet mini')) : null);
+  const hint = (text) => h('p', { class: 'muted small' }, text);
+  const build = rows(['body', 'neck', 'fretboard', 'frets', 'bridge', 'tuners']);
+  const strings = facts([[t('Калібр'), g.gauge || null], [t('Стрій'), g.tuning || null], [t('Комплект'), g.stringsSet || null],
+    [t('Поставлено'), g.stringsDate ? `${fmt.date(g.stringsDate)} · ${agoText(g.stringsDate)}` : null]]);
+  const pick = rows(pickupSlots(g));
+  return [
+    build ? box(t('Будова'), build) : null,
+    box(t('Струни'), h('div', {}, strings ?? hint(t('Ще не записано, які стоять')), act(t('Поміняв струни'), () => stringsSheet(g)))),
+    box(t('Звукознімачі'), h('div', {}, pick ?? hint(t('Ще не записано, які стоять')), act(t('Поміняв звукознімач'), () => pickupSheet(g)))),
+  ];
+}
+
+/**
+ * «Поміняв струни»: комплект із запасу (−1 там), калібр і стрій — у картку гітари, дата — для нагадування про заміну.
+ * Обидва записи — одним збереженням, зі «Скасувати».
+ */
+function stringsSheet(g) {
+  const sets = state.gear.filter((x) => x.cat === 'set' && active(x) && num(x.qty) > 0).sort((a, b) => collate(gearTitle(a), gearTitle(b)));
+  // Той самий калібр, що стоїть, — найімовірніший вибір; інакше перший комплект із запасу
+  let setId = (sets.find((x) => x.gauge && x.gauge === g.gauge) ?? sets[0])?.id ?? '';
+  const f = form([
+    { name: 'set', label: t('Комплект'), value: g.stringsSet, list: 'strings-set-list', placeholder: 'Ernie Ball Regular Slinky' },
+    { name: 'gauge', label: t('Калібр'), value: g.gauge, placeholder: '10–46', half: true },
+    { name: 'tuning', label: t('Стрій'), value: g.tuning, placeholder: 'E standard', list: 'tuning-list-str', half: true },
+    { name: 'date', label: t('Дата'), type: 'dmy', value: today(), required: true },
+  ]);
+  // Підказки комплекту: що є в запасі й що вже ставили на свої гітари
+  const setNames = [...sets.map(gearTitle), ...state.gear.map((x) => x.stringsSet).filter(Boolean)].filter((x, i, a) => a.indexOf(x) === i);
+  f.el.append(h('datalist', { id: 'tuning-list-str' }, tuningOptions()), h('datalist', { id: 'strings-set-list' }, setNames.map((v) => h('option', { value: v }))));
+  // Комплект із запасу заповнює назву й калібр; «Не з запасу» прибирає лише назву запасу — вписане вручну лишається
+  const fillFromSet = () => {
+    const s = findGear(setId);
+    if (s) { f.inputs.set.value = gearTitle(s); if (s.gauge) f.inputs.gauge.value = s.gauge; } else if (sets.some((x) => gearTitle(x) === f.inputs.set.value)) f.inputs.set.value = '';
+  };
+  if (setId) fillFromSet();
+  const setChips = sets.length
+    ? h('div', { class: 'field' }, h('span', { class: 'field-label' }, t('Комплект із запасу')),
+      chips([...sets.map((x) => [x.id, `${gearTitle(x)} · ${qtyText(x)}`]), ['', t('Не з запасу')]], setId, (v) => { setId = v; fillFromSet(); }))
+    : h('p', { class: 'muted small' }, t('Струн у запасі немає — поміняю без списання. Запас: розділ «Струни й витратне».'));
+  const close = sheet(t('Поміняв струни'), h('div', {}, h('p', { class: 'muted small' }, gearTitle(g)), setChips, f.el), {
+    actions: [btn(t('Скасувати'), () => close()), btn(t('Зберегти'), async () => {
+      if (invalidField(f)) return;
+      const v = f.values();
+      const set = findGear(setId);
+      close();
+      const what = [v.set, v.gauge].filter((x, i, a) => x && a.indexOf(x) === i).join(' · ');
+      const retuned = v.tuning && v.tuning !== (g.tuning ?? '') ? ` · ${t('стрій')} ${v.tuning}` : '';
+      const put = [logged({ ...g, gauge: v.gauge || null, tuning: v.tuning || null, stringsDate: v.date, stringsSet: v.set || null },
+        (what ? t('Поміняв струни: {what}', { what }) : t('Поміняв струни')) + retuned, v.date)];
+      if (set) put.push(logged({ ...set, qty: num(set.qty) - 1 }, t('Поставлено на «{name}»', { name: gearTitle(g) }), v.date));
+      await save({ gear: { put } }, put.map((x) => x.id));
+      const back = [{ ...findGear(g.id), gauge: g.gauge ?? null, tuning: g.tuning ?? null, stringsDate: g.stringsDate ?? null, stringsSet: g.stringsSet ?? null, history: g.history }];
+      if (set) back.push({ ...findGear(set.id), qty: num(set.qty), history: set.history });
+      setUndo(t('Поміняв струни'), () => save({ gear: { put: back } }, back.map((x) => x.id)));
+      const left = set ? findGear(set.id) : null;
+      toast(left ? t('Струни поміняно · у запасі {n}', { n: qtyText(left) }) : t('Струни поміняно'),
+        left && isLow(left) ? { action: t('У «Хочу»'), onAction: () => wishFromGear(findGear(set.id)) } : {});
+    }, 'primary')],
+  });
+}
+
+/**
+ * «Поміняв звукознімач»: що стоїть на місці — у картку гітари, було → стало — в історію.
+ * Поставив свій запасний — запис і в його історії; знятий — за бажанням окремою річчю «в запас».
+ */
+function pickupSheet(g) {
+  const slots = pickupSlots(g);
+  let slot = slots.at(-1);
+  const own = state.gear.filter((x) => active(x) && !isGuitar(x) && ['other', 'acc'].includes(groupOf(x)));
+  const f = form([
+    { name: 'value', label: t('Що поставив'), list: 'pickup-own', required: true, placeholder: 'Seymour Duncan SH-1 \u201959' },
+    { name: 'date', label: t('Дата'), type: 'dmy', value: today(), required: true },
+  ]);
+  f.el.append(h('datalist', { id: 'pickup-own' }, own.map((x) => h('option', { value: gearTitle(x) }))));
+  const now = h('p', { class: 'muted small' });
+  let keep = 'drop';
+  const keepRow = h('div', { class: 'field' }, h('span', { class: 'field-label' }, t('Знятий')),
+    chips([['drop', t('Не зберігаю')], ['keep', t('У запас окремою річчю')]], keep, (v) => { keep = v; }));
+  const paint = () => {
+    now.textContent = g[slot] ? t('Зараз стоїть: {v}', { v: g[slot] }) : t('Зараз: не записано');
+    keepRow.hidden = !g[slot];
+  };
+  paint();
+  const slotChips = chips(slots.map((n) => [n, t(FIELD_DEFS[n].label)]), slot, (v) => { slot = v; paint(); });
+  const close = sheet(t('Поміняв звукознімач'), h('div', {}, h('p', { class: 'muted small' }, gearTitle(g)), slotChips, now, f.el, keepRow), {
+    actions: [btn(t('Скасувати'), () => close()), btn(t('Зберегти'), async () => {
+      if (invalidField(f)) return;
+      const v = f.values();
+      const value = v.value.trim();
+      const old = g[slot] || '';
+      if (value === old) { fieldError(f.inputs.value, t('Це той самий, що й стоїть')); return; }
+      close();
+      const where = t(FIELD_DEFS[slot].label).toLowerCase();
+      const put = [logged({ ...g, [slot]: value }, t('Поміняв звукознімач ({where}): {old} → {value}', { where, old: old || '—', value }), v.date)];
+      const spare = own.find((x) => gearTitle(x) === value);
+      if (spare) put.push(logged(spare, t('Встановлено на «{name}» ({where})', { name: gearTitle(g), where }), v.date));
+      if (old && keep === 'keep') {
+        put.push({ id: db.uid(), created: Date.now(), status: 'have', cat: 'other', name: old, placeId: g.placeId ?? null,
+          history: [{ date: v.date, text: t('Знято з «{name}» ({where})', { name: gearTitle(g), where }) }] });
+      }
+      await save({ gear: { put } }, put.map((x) => x.id));
+      toast(t('Записано: {where} — {value}', { where, value }));
+    }, 'primary')],
+  });
 }
 
 /** Залишок струн, медіаторів, кабелів: велика цифра, «мало» — і дії з кількістю тут же. */
@@ -1337,6 +1562,7 @@ function gearBody(g) {
       active(g) ? null : [t('Стан'), [t(STATUS[g.status]), g.statusDate ? fmt.date(g.statusDate) : null, g.status === 'sold' && num(g.soldPrice) ? fmt.money(g.soldPrice) : null].filter(Boolean).join(' · ')],
     ]),
     h('div', { class: 'btn-row' }, actions.filter(Boolean)),
+    ...guitarBoxes(g),
     g.note ? box(t('Опис'), h('p', { class: 'pre note-text' }, g.note)) : null,
     g.specs ? fold('gear-specs', t('Характеристики з сайту'), h('p', { class: 'pre small' }, g.specs)) : null,
     fold('gear-history', g.history?.length ? `${t('Історія')} · ${fmt.num(g.history.length)}` : t('Історія'), historyList(g)));
@@ -2331,7 +2557,7 @@ function renderSettings() {
 
 // Що «Порадник» бере із застосунку: стан, назви й види техніки, запис, картка речі
 const askCtx = {
-  state: () => state, active, gearTitle, catOf, specLine, findGear, gearThumb, gearDetail, botSheet,
+  state: () => state, active, gearTitle, catOf, specFull, findGear, gearThumb, gearDetail, botSheet,
   botErrors: BOT_ERRORS, uid: () => db.uid(), today: () => today(), save: (changes) => save(changes), render: () => render(),
 };
 

@@ -10,6 +10,7 @@ const ASSETS = [
   './css/app.css',
   './js/app.js',
   './js/ask.js',
+  './js/studio.js',
   './js/config.js',
   './js/db.js',
   './js/sync.js',

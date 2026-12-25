@@ -24,7 +24,7 @@ const EXAMPLES = [
 function gearForBot(ctx) {
   return ctx.state().gear.filter(ctx.active).map((g) => ({
     id: g.id, title: ctx.gearTitle(g), cat: ctx.catOf(g.cat).name,
-    spec: [ctx.specLine(g), g.brand && !ctx.gearTitle(g).includes(g.brand) ? g.brand : null].filter(Boolean).join(' · '),
+    spec: [ctx.specFull(g), g.brand && !ctx.gearTitle(g).includes(g.brand) ? g.brand : null].filter(Boolean).join(' · '),
   }));
 }
 
@@ -49,7 +49,7 @@ async function send(ctx, question) {
   try {
     const res = await bot.ask({
       question: q, gear: gearForBot(ctx), history,
-      focus: focus ? { title: ctx.gearTitle(focus), cat: ctx.catOf(focus.cat).name, spec: ctx.specLine(focus) } : null,
+      focus: focus ? { title: ctx.gearTitle(focus), cat: ctx.catOf(focus.cat).name, spec: ctx.specFull(focus) } : null,
     });
     const rec = { id: ctx.uid(), created: pending.created, date: ctx.today(), q, a: res.answer, gear: res.gear ?? [], focusId: pending.focusId, source: res.source };
     pending = null;

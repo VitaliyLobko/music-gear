@@ -1236,3 +1236,59 @@ button.fact:focus-visible { outline: 2px solid var(--accent); outline-offset: 2p
 .ask-focus button { min-width: 32px; min-height: 32px; border: 0; border-radius: 50%; background: var(--surface-2); color: var(--muted); cursor: pointer; }
 body[data-tab="ask"] { padding-bottom: calc(var(--tabs-h) + env(safe-area-inset-bottom) + 16px); }
 @media (prefers-reduced-motion: reduce) { .ask-dots i { animation: none; opacity: .7; } }
+
+/* Форма речі: зверху фото й назва, далі блоки з рамкою; згорнутий блок показує підсумок заповненого */
+.photo-pick-acts { flex-direction: row; flex-wrap: wrap; align-items: center; }
+.photo-pick-acts .btn { flex: none; }
+.gear-form .form-hero { display: grid; grid-template-columns: 108px minmax(0, 1fr); gap: 10px 14px; align-items: start; margin: 6px 0 4px; }
+.form-hero > .photo-pick { display: contents; }
+.form-hero .photo-pick-thumb { grid-column: 1; grid-row: 1; width: 108px; height: 108px; border-radius: 16px; box-shadow: var(--shadow); }
+.form-hero > .form { grid-column: 2; grid-row: 1; gap: 8px; }
+.form-hero .photo-pick-acts { grid-column: 1 / -1; grid-row: 2; gap: 6px; }
+.form-hero .photo-pick-acts .btn.mini { min-height: 38px; padding: 4px 11px; border-radius: 999px; }
+.form-sec { position: relative; margin: 20px 0 10px; padding: 0 12px; border: 1px solid var(--line); border-radius: 12px; }
+.form-sec > summary { display: flex; align-items: center; gap: 10px; min-height: 46px; padding: 6px 0; list-style: none; cursor: pointer; }
+.form-sec > summary::-webkit-details-marker { display: none; }
+.form-sec-title { position: absolute; top: -10px; left: 8px; padding: 0 6px; background: var(--surface); font-size: 13px; font-weight: 800;
+  line-height: 20px; text-transform: uppercase; letter-spacing: .06em; color: var(--text); }
+.form-sec-sum { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 15px; }
+.form-sec-sum.blank { color: var(--muted); font-style: italic; }
+.form-sec > summary::after { content: ''; flex: none; width: 8px; height: 8px; margin-right: 4px; border: solid var(--muted); border-width: 0 2px 2px 0;
+  transform: rotate(45deg) translateY(-2px); transition: transform .15s; }
+.form-sec[open] > summary { min-height: 0; height: 14px; padding: 0; }
+.form-sec[open] > summary .form-sec-sum { visibility: hidden; height: 0; }
+.form-sec[open] > summary::after { position: absolute; top: -4px; right: 10px; padding: 3px; background: var(--surface); box-sizing: content-box; transform: rotate(-135deg); }
+.form-sec-body { padding: 10px 0 12px; }
+.form-sec .specs-find { margin: 0; }
+@media (prefers-reduced-motion: reduce) { .form-sec > summary::after { transition: none; } }
+.form-hero .photo-pick-thumb img { object-fit: contain; background: var(--surface-2); }
+
+/* --- «✨ Студія»: повноекранний редактор над шторками (.backdrop — 20), під тостом (30) --- */
+.viewer { position: fixed; inset: 0; z-index: 25; display: flex; flex-direction: column; background: #000; color: #fff;
+  padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); }
+.viewer-head { display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; }
+.viewer-head .icon-btn { background: rgb(255 255 255 / .12); color: #fff; }
+.viewer-actions { display: flex; flex-wrap: wrap; gap: 8px; padding: 10px 14px 14px; }
+.viewer-actions .btn { flex: 1 1 40%; background: rgb(255 255 255 / .1); border-color: rgb(255 255 255 / .15); color: #fff; }
+.viewer-actions .btn:disabled { opacity: .55; }
+.viewer-actions .btn.primary { background: linear-gradient(180deg, var(--accent-2), var(--accent)); border-color: var(--accent); color: #1a1208; }
+.editor-stage { flex: 1; min-height: 0; display: grid; place-items: center; padding: 8px 16px; overflow: hidden; }
+.editor-stage:has(.studio-canvas) { position: relative; container-type: size; }
+.editor-tools { display: flex; flex-direction: column; gap: 10px; padding: 6px 14px 0; }
+.editor-row { display: flex; align-items: center; justify-content: center; gap: 10px; }
+.editor-tool { width: 52px; height: 44px; border: 0; border-radius: 12px; background: rgb(255 255 255 / .1); color: #fff; font-size: 22px; cursor: pointer; }
+.editor-straighten { font-size: 13px; opacity: .9; }
+.editor-straighten input { flex: 1; max-width: 360px; accent-color: var(--accent); }
+.editor-angle { width: 48px; text-align: right; font-variant-numeric: tabular-nums; }
+.studio-status { color: #fff; opacity: .8; }
+.studio-swatches { gap: 12px; }
+.studio-swatch { width: 34px; height: 34px; padding: 0; border: 2px solid rgb(255 255 255 / .25); border-radius: 50%; background: var(--sw); cursor: pointer; }
+.studio-swatch[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 3px rgb(255 255 255 / .15); }
+/* Кадр 16:9 завжди цілком у полі: що видно, те й збережеться */
+.studio-canvas { display: block; border-radius: 10px; box-shadow: 0 6px 24px rgb(0 0 0 / .45); touch-action: none; cursor: grab;
+  aspect-ratio: 16 / 9; height: auto; width: min(100cqw - 32px, (100cqh - 40px) * 16 / 9); }
+.studio-hint { position: absolute; left: 0; right: 0; bottom: 2px; margin: 0; text-align: center; color: #fff; font-size: 12px; opacity: .55; pointer-events: none; }
+.studio-quota { margin: 0; text-align: center; color: #fff; font-size: 13px; opacity: .7; }
+.photo-pick-acts .studio-btn { color: var(--accent); }
+/* «Поміняв струни / звукознімач» — під даними блоку картки гітари */
+.box-act { display: flex; justify-content: flex-end; margin-top: 8px; }
