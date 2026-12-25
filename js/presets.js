@@ -2,6 +2,7 @@
 // Дані — на записі речі: presets = [{ id, name, knobs: [[назва, 0..10]], patch, note }].
 import { h, sheet, form, fieldError, confirmSheet, vibrate, toolBtn, toast } from './ui.js';
 import { t } from './i18n.js';
+import { aiName } from './bot.js';
 
 const NS = 'http://www.w3.org/2000/svg';
 const svg = (tag, attrs = {}) => {
@@ -148,7 +149,8 @@ function presetSheet(g, api, i) {
       const res = await api.suggest(g, style, names());
       for (const [n, v] of res.knobs ?? []) values.set(n, v);
       paintDials();
-      why.textContent = res.answer ?? '';
+      const model = aiName(res.source);
+      why.replaceChildren(res.answer ?? '', model ? h('span', { class: 'muted' }, ` · ${model}`) : '');
       if (!f.inputs.name.value.trim()) f.inputs.name.value = style;
     } catch (err) {
       if (err.message !== 'no-bot-ui') toast(api.errorText(err.message));

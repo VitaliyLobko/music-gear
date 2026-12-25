@@ -453,6 +453,13 @@ const active = (g) => (g.status ?? 'have') === 'have';
 const gearTitle = (g) => g?.name || [g?.brand, g?.model].filter(Boolean).join(' ') || catOf(g?.cat).name;
 /** Скільки коштує річ зараз: ціна × кількість (кількісні) чи просто ціна. */
 const worth = (g) => num(g.price) * (isQty(g) ? Math.max(0, num(g.qty)) : 1);
+// Скільки річ коштує зараз, $: nowUsd — вживана на ринку, nowNewUsd — нова (якщо ще випускають), nowDate — коли оцінено
+const usd = (n) => `$${fmt.num(Math.round(num(n)))}`;
+function nowText(g) {
+  if (!(num(g.nowUsd) > 0) && !(num(g.nowNewUsd) > 0)) return null;
+  return [num(g.nowUsd) > 0 ? `≈ ${usd(g.nowUsd)} ${t('вживана')}` : null, num(g.nowNewUsd) > 0 ? `${t('нова')} ${usd(g.nowNewUsd)}` : null,
+    g.nowDate ? t('оцінка {d}', { d: fmt.date(g.nowDate) }) : null].filter(Boolean).join(' · ');
+}
 // ---------- місця ----------
 
 /** Шлях місця: «Гараж → Шафа → Ящик №2». Захист від петлі — якщо дані зіпсовані синхронізацією. */
@@ -1690,6 +1697,7 @@ function gearBody(g) {
       g.serial ? [t('Серійний номер'), h('span', { class: 'mono-text' }, g.serial), () => copyText(g.serial, t('Серійний номер скопійовано'))] : null,
       g.color ? [t('Колір'), g.color, () => searchFor(g.color)] : null,
       [t('Ціна'), num(g.price) ? (qty ? `${fmt.money(g.price)} ${t('за {u}', { u: unitLabel(g) })}` : fmt.money(g.price)) : null],
+      [t('Зараз коштує'), nowText(g)],
       [t('Куплено'), bought || null],
       [t('Гарантія до'), warrantyText(g)],
       g.link ? [t('Сторінка товару'), h('span', { class: 'link-text' }, g.link.replace(/^https?:\/\/(www\.)?/, '').split('/')[0]), () => openUrl(g.link)] : null,
@@ -2132,21 +2140,30 @@ function moneyBox() {
   const maxYear = Math.max(0, ...years.values());
   const top = [...have].filter((g) => worth(g) > 0).sort((a, b) => worth(b) - worth(a)).slice(0, 5);
   const noPrice = have.filter((g) => !num(g.price)).length;
+  const valued = have.filter((g) => num(g.nowUsd) > 0);
+  const nowSum = valued.reduce((s, g) => s + num(g.nowUsd), 0);
   if (!have.length && !spent) return null;
+  // Цін покупки ще немає — головна цифра: скільки сетап коштує зараз; нульові плитки не показуємо
+  const byNow = !total && nowSum > 0;
   return h('div', { class: 'money' },
     h('div', { class: 'hero accent money-hero' },
-      h('div', { class: 'hero-label' }, t('Вартість сетапу')), h('div', { class: 'hero-value' }, fmt.money(total)),
-      h('div', { class: 'hero-sub' }, t('{items} за ціною покупки', { items: itemsText(have.length) }))),
-    h('div', { class: 'money-tiles' },
-      h('div', { class: 'spec-tile' }, h('small', {}, t('Витрачено')), h('b', {}, fmt.money(spent)), h('span', {}, t('усі покупки'))),
-      h('div', { class: 'spec-tile' }, h('small', {}, t('Продано на')), h('b', {}, fmt.money(sold)), h('span', {}, sold ? t('повернулось {p} %', { p: spent ? Math.round((sold / spent) * 100) : 0 }) : t('ще нічого')))),
+      h('div', { class: 'hero-label' }, t('Вартість сетапу')),
+      h('div', { class: 'hero-value' }, byNow ? `≈ ${usd(nowSum)}` : fmt.money(total)),
+      h('div', { class: 'hero-sub' }, byNow ? t('{items} — скільки коштує зараз, вживане', { items: itemsText(valued.length) })
+        : t('{items} за ціною покупки', { items: itemsText(have.length) }))),
+    spent || sold || (nowSum && !byNow) ? h('div', { class: 'money-tiles' },
+      spent || sold ? h('div', { class: 'spec-tile' }, h('small', {}, t('Витрачено')), h('b', {}, fmt.money(spent)), h('span', {}, t('усі покупки'))) : null,
+      spent || sold ? h('div', { class: 'spec-tile' }, h('small', {}, t('Продано на')), h('b', {}, fmt.money(sold)), h('span', {}, sold ? t('повернулось {p} %', { p: spent ? Math.round((sold / spent) * 100) : 0 }) : t('ще нічого'))) : null,
+      nowSum && !byNow ? h('div', { class: 'spec-tile' }, h('small', {}, t('Зараз коштує')), h('b', {}, `≈ ${usd(nowSum)}`), h('span', {}, t('вживане на ринку · {items}', { items: itemsText(valued.length) }))) : null) : null,
     bySec.length ? box(t('По розділах'), h('div', { class: 'share-rows' }, bySec.map(({ sec, n, sum }) => h('div', { class: 'share-row' },
       secIco(sec.icon, sectionColor(sec.color)), h('span', { class: 'share-name' }, sec.name, h('small', {}, ` · ${fmt.num(n)}`)),
       h('b', {}, fmt.money(sum)), shareBar(sum, bySec[0].sum, sectionColor(sec.color)))))) : null,
     yearList.length > 1 ? box(t('Покупки по роках'), h('div', { class: 'share-rows' }, yearList.map(([y, sum]) => h('div', { class: 'share-row' },
       h('span', { class: 'share-name' }, y), h('b', {}, fmt.money(sum)), shareBar(sum, maxYear))))) : null,
     top.length ? box(t('Найдорожче'), h('div', { class: 'rows' }, top.map((g) => row(gearTitle(g), catOf(g.cat).name, fmt.money(worth(g)), () => gearDetail(g.id), { thumb: gearThumb(g) })))) : null,
-    noPrice ? h('p', { class: 'muted small' }, t('Без ціни: {n} — їх немає в сумі. Ціну вписують у картці речі → «Змінити» → «Покупка».', { n: fmt.num(noPrice) })) : null);
+    noPrice ? h('p', { class: 'muted small' }, byNow
+      ? t('Скільки заплатив — не вписано ({n}). Ціну покупки вписують у картці речі → «Змінити» → «Покупка».', { n: fmt.num(noPrice) })
+      : t('Без ціни: {n} — їх немає в сумі. Ціну вписують у картці речі → «Змінити» → «Покупка».', { n: fmt.num(noPrice) })) : null);
 }
 
 // ---------- свої категорії ----------

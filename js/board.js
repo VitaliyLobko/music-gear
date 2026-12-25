@@ -18,6 +18,8 @@ const CAT_ORDER = ['tunerpedal', 'wah', 'comp', 'fuzz', 'drive', 'boost', 'pitch
 
 /** Габарит педалі в см: ширина × довжина (футсвіч до гравця). Приблизно — щоб на схемі міні була меншою за вау. */
 export function footprint(g) {
+  // Записаний розмір корпусу (з характеристик виробника) — точніший за прикидку
+  if (Array.isArray(g.size) && g.size[0] > 0 && g.size[1] > 0) return g.size;
   const name = `${g.brand ?? ''} ${g.model ?? ''} ${g.name ?? ''}`;
   if (/mooer/i.test(name) || (/\bmini\b/i.test(name) && !/big muff/i.test(name))) return [4.2, 9.4];
   if (/\bboss\b/i.test(name)) return [7.3, 12.9];
@@ -145,7 +147,8 @@ function boardView(board, api, { interactive = false, onTap = null, onMove = nul
       seen.add(r.id);
       let el = els.get(r.id);
       if (!el) {
-        const photo = api.findPhoto(g.photoId)?.thumb;
+        // Вид згори (вирізка з фото справжньої дошки) — для схеми; ні — фото з картки
+        const photo = g.topThumb || api.findPhoto(g.photoId)?.thumb;
         el = h(interactive ? 'button' : 'div', { type: interactive ? 'button' : null, class: 'pb-pedal', dataset: { id: r.id }, 'aria-label': api.gearTitle(g) },
           photo ? h('img', { src: photo, alt: '', draggable: 'false' }) : h('span', { class: 'pb-blank' }, (g.brand ?? '?').slice(0, 3)),
           h('i', { class: 'pb-led' }), h('span', { class: 'pb-name' }, short(g, api)));
@@ -209,19 +212,88 @@ function boardView(board, api, { interactive = false, onTap = null, onMove = nul
 }
 
 /** Вільне місце для нової педалі: рядами згори, справа наліво (сигнал іде від гітари справа); не влізла — пробуємо боком. */
-function freeSpot(rig, g, [W, H], api) {
+function freeSpot(rig, g, size, api, { rotate = true } = {}) {
   const boxes = rig.map((r) => { const [bw, bh] = boxOf(r, api.findGear(r.id)); return [r.x - bw / 2, r.y - bh / 2, r.x + bw / 2, r.y + bh / 2]; });
-  const gap = 0.4;
-  for (const rot of [0, 90]) {
-    const [w, l] = boxOf({ rot }, g);
-    for (let y = l / 2 + gap; y <= H - l / 2 - gap; y += 0.5) {
-      for (let x = W - w / 2 - gap; x >= w / 2 + gap; x -= 0.5) {
-        const a = [x - w / 2 - gap, y - l / 2 - gap, x + w / 2 + gap, y + l / 2 + gap];
-        if (boxes.every((b) => a[2] <= b[0] || a[0] >= b[2] || a[3] <= b[1] || a[1] >= b[3])) return { x, y, rot };
-      }
+  let best = null;
+  for (const rot of rotate ? [0, 90] : [0]) {
+    const s = spotFor(boxes, boxOf({ rot }, g), size);
+    // Вище — краще; на одній висоті — правіше (ближче до гітари). Поворот — лише якщо дає вищу точку
+    if (s && (!best || s.y < best.y - 0.01 || (Math.abs(s.y - best.y) <= 0.01 && s.x > best.x + 0.01))) best = { ...s, rot };
+  }
+  return best;
+}
+
+// Проміжки: збоку — під штекери патч-кабелів, спереду-ззаду — менше
+const GAP_X = 0.5;
+const GAP_Y = 0.25;
+
+/** Найвища, а тоді найправіша точка для корпусу w × l: кандидати — край дошки й краї вже поставлених педалей. */
+function spotFor(boxes, [w, l], [W, H]) {
+  const xs = [W - w / 2 - GAP_Y, ...boxes.flatMap((b) => [b[0] - GAP_X - w / 2, b[2] + GAP_X + w / 2])];
+  const ys = [l / 2 + GAP_Y, ...boxes.map((b) => b[3] + GAP_Y + l / 2)];
+  const fits = (x, y) => x - w / 2 >= GAP_Y - 1e-6 && x + w / 2 <= W - GAP_Y + 1e-6 && y + l / 2 <= H - GAP_Y + 1e-6
+    && boxes.every((b) => x + w / 2 + GAP_X <= b[0] + 1e-6 || x - w / 2 - GAP_X >= b[2] - 1e-6 || y + l / 2 + GAP_Y <= b[1] + 1e-6 || y - l / 2 - GAP_Y >= b[3] - 1e-6);
+  let best = null;
+  for (const y of ys) {
+    for (const x of xs) {
+      if (fits(x, y) && (!best || y < best.y - 0.01 || (Math.abs(y - best.y) <= 0.01 && x > best.x))) best = { x, y };
     }
   }
-  return null;
+  return best ? { x: +best.x.toFixed(2), y: +best.y.toFixed(2) } : null;
+}
+
+/**
+ * Щільна розкладка: кілька порядків (більші спершу, довші, ширші, звичний порядок звуку) — береться той, де влізло
+ * найбільше, далі — де менше педалей боком, далі — де зайнята смуга коротша.
+ */
+function pack(rig, items, size, api) {
+  const dims = (g) => footprint(g);
+  const orders = [
+    (a, b) => dims(b)[0] * dims(b)[1] - dims(a)[0] * dims(a)[1],
+    (a, b) => dims(b)[1] - dims(a)[1],
+    (a, b) => dims(b)[0] - dims(a)[0],
+    null,
+  ];
+  let best = null;
+  const consider = (placed, left) => {
+    const turned = placed.filter((r) => (r.rot ?? 0) % 180).length;
+    const depth = Math.max(0, ...placed.map((r) => r.y + boxOf(r, api.findGear(r.id))[1] / 2));
+    const score = [left.length, turned, depth];
+    if (!best || score[0] < best.score[0] || (score[0] === best.score[0] && (score[1] < best.score[1] || (score[1] === best.score[1] && score[2] < best.score[2] - 0.01)))) best = { placed, left, score };
+  };
+  // Рядами, як на справжній дошці: довші — у задній ряд, кожен ряд справа наліво
+  if (!rig.length) {
+    const placed = [];
+    const left = [];
+    let y0 = GAP_Y;
+    let rowL = 0;
+    let x = size[0] - GAP_Y;
+    for (const g of [...items].sort((a, b) => dims(b)[1] - dims(a)[1])) {
+      const [w, l] = dims(g);
+      if (x - w < GAP_Y - 1e-6) { y0 += rowL + GAP_Y; rowL = 0; x = size[0] - GAP_Y; }
+      if (x - w < GAP_Y - 1e-6 || y0 + l > size[1] - GAP_Y + 1e-6) { left.push(g); continue; }
+      placed.push({ id: g.id, x: +(x - w / 2).toFixed(2), y: +(y0 + l / 2).toFixed(2), rot: 0 });
+      x -= w + 2 * GAP_X;
+      rowL = Math.max(rowL, l);
+    }
+    consider(placed, left);
+  }
+  for (const cmp of orders) {
+    const placed = [...rig];
+    let left = [];
+    for (const g of cmp ? [...items].sort(cmp) : items) {
+      const spot = freeSpot(placed, g, size, api, { rotate: false });
+      if (spot) placed.push({ id: g.id, ...spot }); else left.push(g);
+    }
+    // Боком ставимо лише тих, кому прямо місця не знайшлось
+    left = left.filter((g) => {
+      const spot = freeSpot(placed, g, size, api);
+      if (spot) placed.push({ id: g.id, ...spot });
+      return !spot;
+    });
+    consider(placed, left);
+  }
+  return best;
 }
 
 /** Педалі, що налізають на сусідку чи вилазять за край дошки: Set id. */
@@ -290,7 +362,7 @@ export function boardScreen(boardId, api, { rebuild = null } = {}) {
     persist();
   };
   const add = (g) => {
-    const spot = freeSpot(rig, g, view.size, api);
+    const spot = freeSpot(rig, g, view.size, api, { rotate: false }) ?? freeSpot(rig, g, view.size, api);
     if (!spot) toast(t('Вільного місця немає — поклав посередині, посуньте або збільште дошку'));
     rig.push({ id: g.id, ...(spot ?? { x: view.size[0] / 2, y: view.size[1] / 2, rot: 0 }) });
     leftOut = Math.max(0, leftOut - 1);
@@ -323,15 +395,30 @@ export function boardScreen(boardId, api, { rebuild = null } = {}) {
     paint();
     toast(t('Порядок — як стоять на дошці: справа наліво'));
   };
-  const autoLayout = () => {
-    const rest = api.pedals().filter((g) => !rig.some((r) => r.id === g.id))
-      .sort((a, b) => (CAT_ORDER.indexOf(a.cat) + 99) % 99 - (CAT_ORDER.indexOf(b.cat) + 99) % 99);
-    const left = [];
-    for (const g of rest) {
-      const spot = freeSpot(rig, g, view.size, api);
-      if (spot) rig.push({ id: g.id, ...spot }); else left.push(g);
-    }
+  const byCat = (a, b) => (CAT_ORDER.indexOf(a.cat) + 99) % 99 - (CAT_ORDER.indexOf(b.cat) + 99) % 99;
+  /** Нові педалі — у вільні місця; порядок звуку для них — звичний (тюнер, вау, компресор… реверб). */
+  const place = (keep, items) => {
+    const { placed, left } = pack(keep, items, view.size, api);
+    const fresh = placed.slice(keep.length).sort((a, b) => byCat(api.findGear(a.id), api.findGear(b.id)));
+    rig = [...keep, ...fresh];
     leftOut = left.length;
+  };
+  const autoLayout = () => {
+    place(rig, api.pedals().filter((g) => !rig.some((r) => r.id === g.id)).sort(byCat));
+    afterLayout();
+  };
+  /** Переукласти все щільно з нуля, з можливістю скасувати. */
+  const repackAll = () => {
+    const back = rig.map((r) => ({ ...r }));
+    const order = rig.map((r) => r.id);
+    const items = [...rig.map((r) => api.findGear(r.id)), ...api.pedals().filter((g) => !rig.some((r) => r.id === g.id)).sort(byCat)];
+    place([], items);
+    // Ті, що вже були на дошці, лишаються в своєму порядку звуку
+    rig.sort((a, b) => ((order.indexOf(a.id) + 999) % 999) - ((order.indexOf(b.id) + 999) % 999));
+    afterLayout();
+    toast(t('Педалі переукладено щільно'), { action: t('Скасувати'), onAction: () => { rig = back; leftOut = 0; persist(); paint(); } });
+  };
+  const afterLayout = () => {
     persist();
     paint();
     // Кнопка могла бути внизу, під лотком — показуємо, що вийшло
@@ -383,6 +470,8 @@ export function boardScreen(boardId, api, { rebuild = null } = {}) {
     document.addEventListener('pointercancel', up);
   };
 
+  // replaceChildren пише null як текст «null» — порожні місця прибираємо
+  const fill = (el, items) => el.replaceChildren(...items.filter(Boolean));
   function paint() {
     view.setBoard(board);
     view.redraw(rig);
@@ -394,7 +483,7 @@ export function boardScreen(boardId, api, { rebuild = null } = {}) {
 
     const sel = selected && api.findGear(selected);
     const r = sel && rig.find((x) => x.id === selected);
-    selBar.replaceChildren(...(sel ? [
+    fill(selBar, (sel ? [
       h('b', { class: 'pb-sel-name' }, api.gearTitle(sel)),
       api.presets?.(sel) ?? null,
       h('div', { class: 'pb-sel-acts' },
@@ -408,7 +497,7 @@ export function boardScreen(boardId, api, { rebuild = null } = {}) {
     const rest = api.pedals().filter((g) => !rig.some((x) => x.id === g.id));
     // Порожня дошка: що це дає і одна головна кнопка замість смугастого прямокутника
     intro.hidden = rig.length > 0;
-    intro.replaceChildren(...(rig.length ? [] : [
+    fill(intro, (rig.length ? [] : [
       h('b', {}, t('Ваша дошка, як згори')),
       h('ul', {},
         h('li', {}, t('чи влазять усі педалі на дошку {w} × {l} см', { w: fmt.num(view.size[0]), l: fmt.num(view.size[1]) })),
@@ -459,28 +548,32 @@ export function boardScreen(boardId, api, { rebuild = null } = {}) {
     };
     const missing = [...(psu && !(psuMa > 0) ? [[psu, true]] : []), ...p.unknown.map((g) => [g, false])];
     power.hidden = !rig.length;
-    power.replaceChildren(...(rig.length ? [
+    fill(power, (rig.length ? [
       h('div', { class: `pb-power-head${over ? ' warn' : ''}` },
         h('b', {}, t('Живлення')),
         h('span', {}, psuMa > 0 ? t('{a} з {b} мА блока', { a: fmt.num(p.total), b: fmt.num(psuMa) }) : psu ? t('{a} мА з відомих', { a: fmt.num(p.total) }) : t('блок живлення не записано в «Техніці»'))),
       missing.length ? h('details', { class: 'pb-ma', open: missing.length <= 6 },
         h('summary', { class: 'small' }, t('Не записано струм: {n} — впишіть з наклейки чи інструкції', { n: missing.length })),
         ...missing.map(([g, isPsu]) => maRow(g, isPsu))) : null,
+      // Виходів у блока менше, ніж педалей: частину — від спільного виходу
+      api.num(psu?.outputs) > 0 && rig.length > api.num(psu.outputs) ? h('p', { class: 'small warn-text' },
+        t('Педалей {n}, виходів у блока {k}: {d} — від спільного виходу (розгалужувачем), краще ті, що їдять мало', { n: rig.length, k: fmt.num(psu.outputs), d: rig.length - api.num(psu.outputs) })) : null,
       ...p.odd.map((g) => h('p', { class: 'small warn-text' }, t('{name} — {v} В, не 9 В: потрібен свій вихід', { name: g.model || api.gearTitle(g), v: fmt.num(g.volts) }))),
       ...p.hungry.map((g) => h('p', { class: 'small warn-text' }, t('{name} — {mA} мА: на окремий потужний вихід', { name: g.model || api.gearTitle(g), mA: fmt.num(g.mA) }))),
     ] : []));
 
-    tray.replaceChildren(...(rest.length && rig.length ? [
+    fill(tray, (rest.length && rig.length ? [
       h('div', { class: 'pb-tray-head' }, h('span', {}, t('Не на дошці: {n}', { n: rest.length })),
         h('button', { type: 'button', class: 'btn mini', onclick: autoLayout }, t('Розкласти всі'))),
       leftOut ? h('p', { class: 'pb-left small warn-text' }, t('Не влізли на {w} × {l} см: {n}. ', { w: fmt.num(view.size[0]), l: fmt.num(view.size[1]), n: leftOut }),
+        h('button', { type: 'button', class: 'linkish', onclick: repackAll }, t('Укласти всі щільніше')), ' · ',
         h('button', { type: 'button', class: 'linkish', onclick: sizeSheet }, t('Змінити розмір дошки'))) : null,
       h('div', { class: 'pb-tray-row' }, rest.map((g) => {
-        const thumb = api.findPhoto(g.photoId)?.thumb;
+        const thumb = g.topThumb || api.findPhoto(g.photoId)?.thumb;
         return h('button', { type: 'button', class: 'pb-tray-item', onclick: () => add(g), 'aria-label': t('На дошку: {name}', { name: api.gearTitle(g) }) },
           thumb ? h('img', { src: thumb, alt: '' }) : h('span', { class: 'pb-blank' }, (g.brand ?? '?').slice(0, 3)), h('span', {}, short(g, api)));
       })),
-    ] : []));
+    ].filter(Boolean) : []));
   }
 
   const sizeSheet = () => {

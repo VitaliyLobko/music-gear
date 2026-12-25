@@ -97,7 +97,7 @@ function bubbleQ(ctx, x) {
 function bubbleA(ctx, x) {
   const refs = (x.gear ?? []).map(ctx.findGear).filter(Boolean);
   return h('div', { class: 'ask-a' },
-    h('div', { class: 'ask-a-head' }, icon('spark'), h('span', {}, t('Порадник')), h('small', {}, fmt.date(x.date))),
+    h('div', { class: 'ask-a-head' }, icon('spark'), h('span', {}, t('Порадник')), h('small', {}, [bot.aiName(x.source), fmt.date(x.date)].filter(Boolean).join(' · '))),
     h('p', { class: 'pre' }, x.a),
     refs.length ? h('div', { class: 'ask-refs' }, refs.map((g) => h('button', { type: 'button', class: 'ask-ref', onclick: () => ctx.gearDetail(g.id) },
       ctx.gearThumb(g), h('span', {}, ctx.gearTitle(g))))) : null);

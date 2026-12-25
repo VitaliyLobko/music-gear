@@ -44,6 +44,9 @@ async function post(path, body) {
 /** { url } або { text, url } + категорії → { item, image, note, source }. */
 export const gearFromPage = async (body) => (await post('/api/music-from-url', body)).json();
 
+/** Яка модель відповіла: бот присилає source ('claude' — Claude, 'workers-ai' — Llama 3.3 на Cloudflare). */
+export const aiName = (source) => ({ claude: 'Claude', 'workers-ai': 'Llama 3.3' })[source] ?? null;
+
 /** Питання порадникові: { question, gear, history, focus? } → { answer, gear: [id], source }. */
 export const ask = async (body) => (await post('/api/music-ask', body)).json();
 
