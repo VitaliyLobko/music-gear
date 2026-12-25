@@ -591,13 +591,18 @@ function photoPicker(current, { file: preset = null, query = () => '', onSearch 
         ondragover: (e) => e.preventDefault(),
         ondrop: (e) => { e.preventDefault(); take(e.dataTransfer?.files?.[0]); },
       }, src ? h('img', { src, alt: '' }) : h('span', {}, '+ ', t('Фото'))),
-      // Кожна дія підписана: голі значки без підпису доводилось пояснювати рядком-інструкцією
+      // Одна кнопка замість п'яти; у меню кожна дія підписана (голі значки доводилось пояснювати)
       h('div', { class: 'photo-pick-acts' },
-        btn([icon('spark'), t('Студія')], studio, 'mini with-ico studio-btn'),
-        btn([icon('gallery'), t('Галерея')], pickPlain, 'mini with-ico'),
-        btn([icon('search'), t('Google')], search, 'mini with-ico'),
-        navigator.clipboard?.read ? btn([icon('paste'), t('Вставити')], paste, 'mini with-ico') : null,
-        src ? btn([icon('delete'), t('Прибрати')], () => { file = null; removed = true; paint(); }, 'mini with-ico quiet danger') : null),
+        btn([icon('camera'), src ? t('Фото') : t('Додати фото'), h('span', { class: 'caret', 'aria-hidden': 'true' }, '▾')], (e) => {
+          const r = e.currentTarget.getBoundingClientRect();
+          popMenu(r.left, r.bottom + 4, [
+            ['spark', t('Студія'), studio],
+            ['gallery', t('Галерея'), pickPlain],
+            ['search', t('Знайти в Google'), search],
+            navigator.clipboard?.read ? ['paste', t('Вставити'), paste] : null,
+            src ? ['delete', t('Прибрати'), () => { file = null; removed = true; paint(); }, 'danger'] : null,
+          ]);
+        }, 'mini with-ico photo-menu-btn')),
       input);
   }
   paint();
@@ -871,7 +876,8 @@ function gearRow(g, opts) {
   const bm = [g.brand, g.model].filter(Boolean).join(' ');
   const specs = [bm && !norm(title).includes(norm(g.model || g.brand)) ? bm : null, specLine(g), g.color].filter(Boolean).join(' · ');
   const sub = [specs ? h('span', { class: 'row-line' }, specs) : null,
-    here ? null : h('span', { class: 'row-line row-place' }, active(g) ? icon('pin') : null, h('span', {}, active(g) ? whereText(g) : t(STATUS[g.status])))];
+    // Місце — лише задане; у проданого — стан
+    here || (active(g) && !g.placeId) ? null : h('span', { class: 'row-line row-place' }, active(g) ? icon('pin') : null, h('span', {}, active(g) ? whereText(g) : t(STATUS[g.status])))];
   const side = qty ? h('span', { class: 'row-side' }, h('b', {}, qtyText(g)))
     : num(g.price) && active(g) ? h('span', { class: 'row-side' }, h('span', { class: 'row-price' }, fmt.money(g.price))) : '';
   const el = row(title, sub.some(Boolean) ? sub : null, side,
@@ -1084,7 +1090,7 @@ const sectionColor = (key) => SECTION_COLORS.find(([k]) => k === key)?.[1] ?? nu
 
 function renderGear() {
   const all = state.gear.filter(active);
-  $('subtitle').textContent = all.length ? `${itemsText(all.length)} · ${t('місць: {m}', { m: state.places.length })}` : '';
+  $('subtitle').textContent = all.length ? [itemsText(all.length), state.places.length ? t('місць: {m}', { m: state.places.length }) : null].filter(Boolean).join(' · ') : '';
   if (!state.gear.length) {
     return empty(t('Ще немає техніки'), t('Додайте першу річ кнопкою «+»: гітару, педаль, комбік. Можна вставити посилання на товар — ШІ заповнить модель, характеристики й ціну.'),
       [btn(t('Додати річ'), () => gearForm(), 'primary add'), state.places.length ? null : btn(t('+ Місце'), () => placeForm(null, { onSaved: () => goTab('#places') }))].filter(Boolean));
@@ -1136,7 +1142,8 @@ function gearForm(g = null, { preset = null, file = null, onSaved = null, link =
     { name: 'brand', label: t('Бренд'), value: src.brand, list: 'brand-list', placeholder: 'Boss' },
     { name: 'model', label: t('Модель'), value: src.model, placeholder: 'DS-1' },
     { name: 'cat', label: t('Що це'), type: 'select', options: catOptions(), value: src.cat ?? (g ? 'other' : lastCat), half: true },
-    { name: 'placeId', label: t('Де лежить'), type: 'select', options: placeOptions(), value: src.placeId ?? (g ? '' : recall(`${P}:last-place`) || ''), half: true },
+    // Місця — в налаштуваннях і не в усіх: без жодного поле «Де лежить» не показуємо
+    state.places.length || src.placeId ? { name: 'placeId', label: t('Де лежить'), type: 'select', options: placeOptions(), value: src.placeId ?? (g ? '' : recall(`${P}:last-place`) || ''), half: true } : null,
     { name: 'color', label: t('Колір'), value: src.color, half: true, list: 'color-list' },
     { name: 'serial', label: t('Серійний номер'), value: src.serial, half: true },
     { name: 'qty', label: t('Кількість'), type: 'number', value: src.qty ?? 1, half: true },
@@ -1152,7 +1159,7 @@ function gearForm(g = null, { preset = null, file = null, onSaved = null, link =
     { name: 'specs', label: t('Характеристики з сайту'), type: 'textarea', rows: 4, value: src.specs, placeholder: t('Скопіюйте з сайту виробника чи магазину') },
   ]);
   const field = (name) => f.inputs[name].closest('.field');
-  const grid = (...names) => h('div', { class: 'form' }, names.map(field));
+  const grid = (...names) => h('div', { class: 'form' }, names.filter((n) => f.inputs[n]).map(field));
   // Підсумок розділу в згорнутому заголовку: заповнені поля через « · », число — з одиницею
   const shown = (name) => {
     const input = f.inputs[name];
@@ -1357,14 +1364,26 @@ function aiRow() {
     h('div', { class: 'btn-row' }, btn(on ? t('Змінити адресу чи ключ') : t('Підключити бота'), () => botSheet(), on ? '' : 'primary'))]);
 }
 
+/** Дії картки в «⋯»: перенести, продати, копія, NFC, видалити. */
+function gearMenu(g) {
+  if (!g) return [];
+  return [
+    active(g) ? ['move', t('Перенести'), () => placePicker(t('Куди перенести'), (placeId) => moveGear([g], placeId))] : null,
+    active(g) ? ['tag', t('Продав / списати'), () => statusSheet(g)] : null,
+    ['copy', t('Копіювати'), () => copyGear(g)],
+    nfc.supported() ? ['nfc', t('NFC-мітка'), () => nfcWriteSheet(itemUrl(g), gearTitle(g))] : null,
+    ['delete', t('Видалити'), () => removeGear(g), 'danger'],
+  ];
+}
+
 function gearDetail(id) {
   const build = () => { const g = findGear(id); return g ? gearBody(g) : null; };
   sheet(() => gearTitle(findGear(id)), build(), {
     live: build,
     full: true,
-    tools: [nfc.supported() ? toolBtn('nfc', t('NFC-мітка'), () => nfcWriteSheet(itemUrl(findGear(id)), gearTitle(findGear(id)))) : null,
-      toolBtn('copy', t('Копіювати'), () => copyGear(findGear(id))), toolBtn('edit', t('Змінити'), () => gearForm(findGear(id))),
-      toolBtn('delete', t('Видалити'), () => removeGear(findGear(id)), 'danger')],
+    // Рідкісне — у «⋯»: у картці лишаються правка й «Спитати ШІ»
+    tools: [toolBtn('more', t('Ще'), (e) => { const r = e.currentTarget.getBoundingClientRect(); popMenu(r.right, r.bottom + 4, gearMenu(findGear(id))); }),
+      toolBtn('edit', t('Змінити'), () => gearForm(findGear(id)))],
   });
 }
 
@@ -1407,7 +1426,8 @@ function guitarBoxes(g) {
   const act = (label, fn) => (active(g) ? h('div', { class: 'box-act' }, btn(label, fn, 'quiet mini')) : null);
   const hint = (text) => h('p', { class: 'muted small' }, text);
   const build = rows(['body', 'neck', 'fretboard', 'frets', 'bridge', 'tuners']);
-  const strings = facts([[t('Калібр'), g.gauge || null], [t('Стрій'), g.tuning || null], [t('Комплект'), g.stringsSet || null],
+  // Калібр і стрій — у плитках під фото, тут не повторюємо
+  const strings = facts([[t('Комплект'), g.stringsSet || null],
     [t('Поставлено'), g.stringsDate ? `${fmt.date(g.stringsDate)} · ${agoText(g.stringsDate)}` : null],
     [t('Наступна заміна'), dueText(g)]]);
   const pick = rows(pickupSlots(g));
@@ -1678,15 +1698,16 @@ function gearBody(g) {
   const specs = specTiles(g);
   const qty = isQty(g);
   const actions = [
-    active(g) ? btn(t('Перенести'), () => placePicker(t('Куди перенести'), (placeId) => moveGear([g], placeId))) : null,
+    active(g) ? null : btn(t('Повернути в наявні'), () => setStatus(g, 'have', t('Повернуто в наявні')), 'primary'),
     btn([icon('spark'), t('Спитати ШІ')], () => askAbout(g), 'with-ico'),
-    active(g) ? btn(t('Продав / списати'), () => statusSheet(g)) : btn(t('Повернути в наявні'), () => setStatus(g, 'have', t('Повернуто в наявні')), 'primary'),
   ];
-  const where = !active(g) ? null : g.placeId ? [t('Де лежить'), pathOf(g.placeId), () => placeDetail(g.placeId)] : [t('Де лежить'), t('без місця')];
+  // Місце — лише коли задане: «без місця» в кожній картці — шум
+  const where = active(g) && g.placeId ? [t('Де лежить'), pathOf(g.placeId), () => placeDetail(g.placeId)] : null;
   // Бренд і модель, що вже стоять у назві картки, — не повторювати
   const inTitle = (x) => x && norm(gearTitle(g)).includes(norm(x));
   const bought = [g.buyDate ? fmt.date(g.buyDate) : null, g.shop].filter(Boolean).join(' · ');
   return h('div', { class: 'gear-sheet' },
+    h('p', { class: 'gear-kind' }, catOf(g.cat).name),
     // Фото й характеристики поруч на широкому екрані, одне під одним — на телефоні
     photo || specs ? h('div', { class: `gear-hero${photo && specs ? ' two' : ''}` },
       photo ? h('button', { type: 'button', class: 'photo-btn', 'aria-label': t('Фото на весь екран'), onclick: () => showPhoto(photo.id) }, h('img', { class: 'item-photo', src: photo.thumb, alt: '' })) : null,
@@ -1694,7 +1715,6 @@ function gearBody(g) {
     qty ? stockBox(g) : null,
     facts([
       where,
-      [t('Що це'), catOf(g.cat).name],
       [t('Бренд'), inTitle(g.brand) ? null : g.brand], [t('Модель'), inTitle(g.model) ? null : g.model],
       g.serial ? [t('Серійний номер'), h('span', { class: 'mono-text' }, g.serial), () => copyText(g.serial, t('Серійний номер скопійовано'))] : null,
       g.color ? [t('Колір'), g.color, () => searchFor(g.color)] : null,

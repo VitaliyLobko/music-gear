@@ -627,7 +627,9 @@ function selectSheet(select, title, choose) {
  * half — поле на пів рядка: два такі поля поспіль стають в одну строку.
  * type: text | number | date | select | textarea | chips
  */
-export function form(fields) {
+export function form(all) {
+  // null у списку — поле, якого цього разу немає (напр. «Де лежить» без жодного місця)
+  const fields = all.filter(Boolean);
   const inputs = {};
   const el = h('div', { class: 'form' });
   for (const f of fields) {
@@ -1004,6 +1006,7 @@ const TOOL_ICON = {
   // ШІ — дві іскри; посилання — дві ланки
   spark: '<path d="M10 3.5l1.6 4.4 4.4 1.6-4.4 1.6L10 15.5l-1.6-4.4L4 9.5l4.4-1.6z"/><path d="M17.5 13.5l.9 2.1 2.1.9-2.1.9-.9 2.1-.9-2.1-2.1-.9 2.1-.9z"/>',
   link: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
+  more: '<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>',
   nfc: '<path d="M7 7.5a6 6 0 0 1 0 9"/><path d="M10.5 5a10 10 0 0 1 0 14"/><path d="M14 2.8a14 14 0 0 1 0 18.4"/><circle cx="4" cy="12" r="1.2"/>',
   grip: '<circle cx="9" cy="6" r="1.3"/><circle cx="15" cy="6" r="1.3"/><circle cx="9" cy="12" r="1.3"/><circle cx="15" cy="12" r="1.3"/><circle cx="9" cy="18" r="1.3"/><circle cx="15" cy="18" r="1.3"/>',
   up: '<path d="M6 14l6-6 6 6"/>',

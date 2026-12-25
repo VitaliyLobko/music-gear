@@ -1470,3 +1470,7 @@ body:has(.pb-full) { overflow: hidden; }
 .style-why { grid-column: 1 / -1; margin: 0; white-space: pre-line; }
 .style-why:empty { display: none; }
 .style-field { flex: 1; min-width: 0; margin: 0; }
+
+/* Мінімалізм картки: вид речі — тихий підпис одразу під назвою */
+.gear-kind { margin: -6px 0 2px; color: var(--muted); font-size: .86rem; }
+.photo-menu-btn .caret { margin-left: 2px; opacity: .7; }
