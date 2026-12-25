@@ -1,0 +1,437 @@
+// Педалборд: вид згори, педалі тягаються пальцем, патч-кабелі за порядком сигналу, петля ефектів, живлення.
+// Дані — на записі педалборда: rig = [{ id, x, y, rot, loop }] (порядок масиву = порядок сигналу), loopHost, boardSize.
+import { h, sheet, toast, fmt, vibrate, form, fieldError } from './ui.js';
+import { t } from './i18n.js';
+
+const NS = 'http://www.w3.org/2000/svg';
+const svg = (tag, attrs = {}) => {
+  const el = document.createElementNS(NS, tag);
+  for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
+  return el;
+};
+
+export const DEFAULT_SIZE = [50, 30];
+const sizeOf = (board) => (Array.isArray(board.boardSize) && board.boardSize[0] > 0 ? board.boardSize : DEFAULT_SIZE);
+
+// Звичний порядок на борді: тюнер, вау, компресор, фуз, перегруз, буст/EQ, преамп, модуляція, дилей, реверб, лупер
+const CAT_ORDER = ['tunerpedal', 'wah', 'comp', 'fuzz', 'drive', 'boost', 'pitch', 'pedal', 'multi', 'mod', 'delay', 'reverb', 'looper'];
+
+/** Габарит педалі в см: ширина × довжина (футсвіч до гравця). Приблизно — щоб на схемі міні була меншою за вау. */
+export function footprint(g) {
+  const name = `${g.brand ?? ''} ${g.model ?? ''} ${g.name ?? ''}`;
+  if (/mooer/i.test(name) || (/\bmini\b/i.test(name) && !/big muff/i.test(name))) return [4.2, 9.4];
+  if (/\bboss\b/i.test(name)) return [7.3, 12.9];
+  if (/\bmxr\b/i.test(name)) return [6.2, 11.1];
+  const byCat = { wah: [10.2, 25.4], multi: [22.7, 14.3], looper: [7.3, 12.9] };
+  return byCat[g.cat] ?? [7.2, 12.2];
+}
+
+// Гнізда в координатах педалі без повороту (0..w × 0..l): вхід справа, вихід зліва, SEND/RETURN — на торці
+const JACKS = { in: [1, 0.28, 1, 0], out: [0, 0.28, -1, 0], send: [0.36, 0, 0, -1], ret: [0.64, 0, 0, -1] };
+
+function jackPoint(r, g, jack) {
+  const [w, l] = footprint(g);
+  const [fx, fy, nx, ny] = JACKS[jack];
+  const a = (r.rot ?? 0) * Math.PI / 180;
+  const c = Math.cos(a);
+  const s = Math.sin(a);
+  const px = fx * w - w / 2;
+  const py = fy * l - l / 2;
+  return { x: r.x + px * c - py * s, y: r.y + px * s + py * c, nx: nx * c - ny * s, ny: nx * s + ny * c };
+}
+
+/** Габарит на дошці з урахуванням повороту: [ширина, висота]. */
+function boxOf(r, g) {
+  const [w, l] = footprint(g);
+  return (r.rot ?? 0) % 180 ? [l, w] : [w, l];
+}
+
+/**
+ * Кабелі за порядком сигналу: гітара → педалі → підсилювач; педалі з позначкою «петля» — між SEND і RETURN педалі-господаря.
+ * Без господаря позначка «петля» не діє — педаль іде в основний ланцюжок.
+ */
+export function signalLinks(rig, hostId) {
+  const host = rig.some((r) => r.id === hostId) && rig.some((r) => r.loop && r.id !== hostId) ? hostId : null;
+  const loop = host ? rig.filter((r) => r.loop && r.id !== host) : [];
+  const main = rig.filter((r) => !loop.includes(r));
+  const links = [];
+  let prev = ['IN'];
+  for (const r of main) {
+    links.push({ a: prev, b: [r.id, 'in'] });
+    if (r.id === host) {
+      let p = [r.id, 'send'];
+      for (const l of loop) { links.push({ a: p, b: [l.id, 'in'], loop: true }); p = [l.id, 'out']; }
+      links.push({ a: p, b: [r.id, 'ret'], loop: true });
+    }
+    prev = [r.id, 'out'];
+  }
+  links.push({ a: prev, b: ['AMP'] });
+  return { links, host, main, loop };
+}
+
+/** Сума струму з відомих педалей; без даних — окремо; що не 9 В і що їсть багато — прапорцями. */
+export function powerOf(items, num) {
+  const known = items.filter((g) => num(g.mA) > 0);
+  return {
+    total: known.reduce((sum, g) => sum + num(g.mA), 0),
+    known: known.length,
+    unknown: items.filter((g) => !(num(g.mA) > 0)),
+    odd: items.filter((g) => num(g.volts) > 0 && num(g.volts) !== 9),
+    hungry: items.filter((g) => num(g.mA) >= 500),
+  };
+}
+
+/**
+ * Малює дошку: педалі, кабелі, гнізда гітари й підсилювача. interactive — тягати й вибирати.
+ * Повертає { el, redraw(rig), pedalEl(id) }.
+ */
+function boardView(board, api, { interactive = false, onTap = null, onMove = null, onDrop = null } = {}) {
+  const [W, H] = sizeOf(board);
+  let rig = board.rig ?? [];
+  const stage = h('div', { class: `pb-stage${interactive ? ' live' : ''}`, style: `aspect-ratio:${W} / ${H}` });
+  const under = svg('svg', { class: 'pb-cables', viewBox: `0 0 ${W} ${H}`, preserveAspectRatio: 'none' });
+  const over = svg('svg', { class: 'pb-plugs', viewBox: `0 0 ${W} ${H}`, preserveAspectRatio: 'none' });
+  const pedals = h('div', { class: 'pb-pedals' });
+  const ends = [h('span', { class: 'pb-end in', title: t('Гітара') }, '🎸'), h('span', { class: 'pb-end amp', title: t('Підсилювач') }, '🔊')];
+  stage.append(under, pedals, over, ...ends);
+  // 1 см дошки в пікселях — для товщини рейок, підписів і перерахунку пальця в см
+  const unit = () => stage.clientWidth / W;
+  new ResizeObserver(() => stage.style.setProperty('--u', `${unit()}px`)).observe(stage);
+  const els = new Map();
+  const IN = { x: W + 0.2, y: H * 0.3, nx: -1, ny: 0 };
+  const AMP = { x: -0.2, y: H * 0.3, nx: 1, ny: 0 };
+  ends[0].style.cssText = `left:${(IN.x / W) * 100}%;top:${(IN.y / H) * 100}%`;
+  ends[1].style.cssText = `left:${(AMP.x / W) * 100}%;top:${(AMP.y / H) * 100}%`;
+
+  const point = ([id, jack]) => {
+    if (id === 'IN') return IN;
+    if (id === 'AMP') return AMP;
+    const r = rig.find((x) => x.id === id);
+    const g = api.findGear(id);
+    return r && g ? jackPoint(r, g, jack) : null;
+  };
+  const place = (el, r, g) => {
+    const [w, l] = footprint(g);
+    el.style.left = `${((r.x - w / 2) / W) * 100}%`;
+    el.style.top = `${((r.y - l / 2) / H) * 100}%`;
+    el.style.width = `${(w / W) * 100}%`;
+    el.style.height = `${(l / H) * 100}%`;
+    el.style.transform = `rotate(${r.rot ?? 0}deg)`;
+  };
+  const cables = () => {
+    under.replaceChildren();
+    over.replaceChildren();
+    const { links } = signalLinks(rig, board.loopHost);
+    for (const link of links) {
+      const p = point(link.a);
+      const q = point(link.b);
+      if (!p || !q) continue;
+      // Кабель виходить із гнізда по нормалі, провисає дугою; що далі педалі — то довша дуга
+      const d = Math.min(8, Math.max(2, Math.hypot(q.x - p.x, q.y - p.y) * 0.45));
+      const path = `M${p.x} ${p.y} C${p.x + p.nx * d} ${p.y + p.ny * d} ${q.x + q.nx * d} ${q.y + q.ny * d} ${q.x} ${q.y}`;
+      const cls = link.loop ? 'loop' : 'main';
+      under.append(svg('path', { d: path, class: `pb-wire-edge ${cls}` }), svg('path', { d: path, class: `pb-wire ${cls}` }),
+        svg('path', { d: path, class: `pb-sig ${cls}` }));
+      for (const e of [p, q]) {
+        over.append(svg('line', { x1: e.x, y1: e.y, x2: e.x + e.nx * 1.1, y2: e.y + e.ny * 1.1, class: 'pb-plug' }));
+      }
+    }
+  };
+  const redraw = (next = rig) => {
+    rig = next.filter((r) => api.findGear(r.id));
+    const seen = new Set();
+    for (const r of rig) {
+      const g = api.findGear(r.id);
+      seen.add(r.id);
+      let el = els.get(r.id);
+      if (!el) {
+        const photo = api.findPhoto(g.photoId)?.thumb;
+        el = h(interactive ? 'button' : 'div', { type: interactive ? 'button' : null, class: 'pb-pedal', dataset: { id: r.id }, 'aria-label': api.gearTitle(g) },
+          photo ? h('img', { src: photo, alt: '', draggable: 'false' }) : h('span', { class: 'pb-blank' }, (g.brand ?? '?').slice(0, 3)),
+          h('i', { class: 'pb-led' }), h('span', { class: 'pb-name' }, short(g, api)));
+        if (interactive) drag(el, r.id);
+        els.set(r.id, el);
+        pedals.append(el);
+      }
+      place(el, r, g);
+      el.classList.toggle('in-loop', Boolean(r.loop) && board.loopHost && r.id !== board.loopHost);
+      el.classList.toggle('host', r.id === board.loopHost);
+    }
+    for (const [id, el] of els) if (!seen.has(id)) { el.remove(); els.delete(id); }
+    cables();
+  };
+
+  // Палець тягне педаль; рух менше 6 px — дотик (вибір), два дотики поспіль — поворот
+  let lastTap = { id: null, at: 0 };
+  function drag(el, id) {
+    el.addEventListener('pointerdown', (e) => {
+      if (e.button) return;
+      const r = rig.find((x) => x.id === id);
+      if (!r) return;
+      e.preventDefault();
+      el.setPointerCapture(e.pointerId);
+      const u = unit();
+      const start = { px: e.clientX, py: e.clientY, x: r.x, y: r.y };
+      let moved = false;
+      let frame = 0;
+      el.classList.add('dragging');
+      const move = (ev) => {
+        const dx = ev.clientX - start.px;
+        const dy = ev.clientY - start.py;
+        if (!moved && Math.hypot(dx, dy) < 6) return;
+        moved = true;
+        r.x = Math.min(W, Math.max(0, start.x + dx / u));
+        r.y = Math.min(H, Math.max(0, start.y + dy / u));
+        place(el, r, api.findGear(id));
+        cancelAnimationFrame(frame);
+        frame = requestAnimationFrame(() => { cables(); onMove?.(rig); });
+      };
+      const up = () => {
+        el.removeEventListener('pointermove', move);
+        el.removeEventListener('pointerup', up);
+        el.removeEventListener('pointercancel', up);
+        el.classList.remove('dragging');
+        // Кинута педаль — поверх сусідів: інакше наступний дотик дістанеться тій, на яку її поклали
+        if (moved) { el.parentElement?.append(el); onDrop?.(rig, id); return; }
+        const now = Date.now();
+        const double = lastTap.id === id && now - lastTap.at < 320;
+        lastTap = { id, at: now };
+        onTap?.(id, double);
+      };
+      el.addEventListener('pointermove', move);
+      el.addEventListener('pointerup', up);
+      el.addEventListener('pointercancel', up);
+    });
+  }
+
+  redraw(rig);
+  return { el: stage, redraw, size: [W, H], els, setBoard: (b) => { board = b; } };
+}
+
+/** Вільне місце для нової педалі: рядами згори, справа наліво (сигнал іде від гітари справа); не влізла — пробуємо боком. */
+function freeSpot(rig, g, [W, H], api) {
+  const boxes = rig.map((r) => { const [bw, bh] = boxOf(r, api.findGear(r.id)); return [r.x - bw / 2, r.y - bh / 2, r.x + bw / 2, r.y + bh / 2]; });
+  const gap = 0.4;
+  for (const rot of [0, 90]) {
+    const [w, l] = boxOf({ rot }, g);
+    for (let y = l / 2 + gap; y <= H - l / 2 - gap; y += 0.5) {
+      for (let x = W - w / 2 - gap; x >= w / 2 + gap; x -= 0.5) {
+        const a = [x - w / 2 - gap, y - l / 2 - gap, x + w / 2 + gap, y + l / 2 + gap];
+        if (boxes.every((b) => a[2] <= b[0] || a[0] >= b[2] || a[3] <= b[1] || a[1] >= b[3])) return { x, y, rot };
+      }
+    }
+  }
+  return null;
+}
+
+/** Коротка назва для чипа й підпису: без дужок, до 16 знаків. */
+const short = (g, api) => {
+  const name = (g.model || api.gearTitle(g)).replace(/\s*\([^)]*\)/g, '').trim();
+  return name.length > 16 ? `${name.slice(0, 15)}…` : name;
+};
+
+/** Мініатюра схеми для картки педалборда: та сама дошка без дотиків; тап — відкрити схему. */
+export function boardPreview(board, api, onOpen) {
+  const view = boardView(board, api);
+  return h('button', { type: 'button', class: 'pb-preview', 'aria-label': t('Відкрити схему педалборда'), onclick: onOpen }, view.el,
+    (board.rig ?? []).length ? null : h('span', { class: 'pb-empty-note' }, t('Розкладіть педалі на схемі')));
+}
+
+/** Повна схема: дошка, ланцюжок сигналу, живлення, лоток педалей, що ще не на дошці. */
+export function openBoard(boardId, api) {
+  let board = api.findGear(boardId);
+  let rig = (board.rig ?? []).filter((r) => api.findGear(r.id)).map((r) => ({ ...r }));
+  let selected = null;
+  const persist = async (patch = {}) => {
+    board = { ...api.findGear(boardId), rig: rig.map(({ id, x, y, rot, loop }) => ({ id, x: +x.toFixed(2), y: +y.toFixed(2), rot: rot ?? 0, ...(loop ? { loop: true } : {}) })), ...patch };
+    view.setBoard(board);
+    await api.save({ gear: { put: [board] } });
+  };
+  const view = boardView(board, api, {
+    interactive: true,
+    onTap: (id, double) => {
+      if (double) { rotate(id); return; }
+      selected = selected === id ? null : id;
+      paint();
+    },
+    onDrop: () => persist(),
+  });
+  const stageWrap = h('div', { class: 'pb-stage-wrap' }, view.el);
+  const strip = h('div', { class: 'pb-chain', role: 'list', 'aria-label': t('Порядок сигналу') });
+  const selBar = h('div', { class: 'pb-sel' });
+  const power = h('div', { class: 'pb-power' });
+  const tray = h('div', { class: 'pb-tray' });
+
+  const rotate = (id) => {
+    const r = rig.find((x) => x.id === id);
+    r.rot = ((r.rot ?? 0) + 90) % 360;
+    vibrate();
+    view.redraw(rig);
+    persist();
+  };
+  const add = (g) => {
+    const spot = freeSpot(rig, g, view.size, api);
+    if (!spot) toast(t('Вільного місця немає — поклав посередині, посуньте або збільште дошку'));
+    rig.push({ id: g.id, ...(spot ?? { x: view.size[0] / 2, y: view.size[1] / 2, rot: 0 }) });
+    selected = g.id;
+    persist();
+    paint();
+  };
+  const remove = (id) => {
+    rig = rig.filter((r) => r.id !== id);
+    selected = null;
+    persist(board.loopHost === id ? { loopHost: null } : {});
+    paint();
+  };
+  const toggleLoop = (id) => {
+    if (!board.loopHost) { toast(t('Спершу виберіть педаль із SEND/RETURN і натисніть «Петля через неї»')); return; }
+    const r = rig.find((x) => x.id === id);
+    r.loop = !r.loop;
+    persist();
+    paint();
+  };
+  const setHost = async (id) => {
+    await persist({ loopHost: board.loopHost === id ? null : id });
+    if (board.loopHost) toast(t('Тепер позначте педалі «У петлю» — вони стануть між SEND і RETURN'));
+    paint();
+  };
+  /** Як на дошці: сигнал іде справа наліво — порядок за x, окремо для основного ланцюжка й петлі. */
+  const byLayout = () => {
+    rig.sort((a, b) => b.x - a.x || a.y - b.y);
+    persist();
+    paint();
+    toast(t('Порядок — як стоять на дошці: справа наліво'));
+  };
+  const autoLayout = () => {
+    const rest = api.pedals().filter((g) => !rig.some((r) => r.id === g.id))
+      .sort((a, b) => (CAT_ORDER.indexOf(a.cat) + 99) % 99 - (CAT_ORDER.indexOf(b.cat) + 99) % 99);
+    const left = [];
+    for (const g of rest) {
+      const spot = freeSpot(rig, g, view.size, api);
+      if (spot) rig.push({ id: g.id, ...spot }); else left.push(g);
+    }
+    persist();
+    paint();
+    if (left.length) toast(t('Не влізли: {n}. Вони в лотку — збільште розмір дошки або приберіть зайве', { n: left.length }));
+  };
+
+  const chainChip = (r, signal) => {
+    const g = api.findGear(r.id);
+    const chip = h('button', {
+      type: 'button', class: `pb-chip${signal.loop.includes(r) ? ' loop' : ''}${r.id === signal.host ? ' host' : ''}${r.id === selected ? ' on' : ''}`,
+      role: 'listitem', dataset: { id: r.id },
+      onclick: () => { selected = selected === r.id ? null : r.id; paint(); },
+    }, short(g, api));
+    chip.addEventListener('pointerdown', (e) => chipDrag(chip, e));
+    return chip;
+  };
+  // Ланцюжок перетягується: чип за пальцем, сусід міняється місцями, щойно палець переходить його середину
+  const chipDrag = (chip, e) => {
+    if (e.pointerType === 'mouse' && e.button) return;
+    const start = { x: e.clientX, y: e.clientY };
+    let active = false;
+    const move = (ev) => {
+      if (!active) {
+        if (Math.hypot(ev.clientX - start.x, ev.clientY - start.y) < 8) return;
+        active = true;
+        chip.classList.add('dragging');
+      }
+      ev.preventDefault();
+      const other = document.elementFromPoint(ev.clientX, ev.clientY)?.closest('.pb-chip');
+      if (!other || other === chip || other.parentElement !== strip) return;
+      const r = other.getBoundingClientRect();
+      if (ev.clientX < r.left + r.width / 2) other.before(chip); else other.after(chip);
+    };
+    const up = () => {
+      document.removeEventListener('pointermove', move);
+      document.removeEventListener('pointerup', up);
+      document.removeEventListener('pointercancel', up);
+      if (!active) return;
+      chip.classList.remove('dragging');
+      const order = [...strip.querySelectorAll('.pb-chip')].map((x) => x.dataset.id);
+      rig.sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
+      // Дотик після перетягування — не вибір
+      chip.addEventListener('click', (ev) => ev.stopImmediatePropagation(), { once: true, capture: true });
+      persist();
+      paint();
+    };
+    document.addEventListener('pointermove', move, { passive: false });
+    document.addEventListener('pointerup', up);
+    document.addEventListener('pointercancel', up);
+  };
+
+  function paint() {
+    view.setBoard(board);
+    view.redraw(rig);
+    for (const [id, el] of view.els) el.classList.toggle('on', id === selected);
+    const signal = signalLinks(rig, board.loopHost);
+    // Ланцюжок у порядку сигналу: петля — одразу після господаря
+    const ordered = signal.main.flatMap((r) => (r.id === signal.host ? [r, ...signal.loop] : [r]));
+    strip.replaceChildren(h('span', { class: 'pb-chip-end' }, '🎸'), ...ordered.map((r) => chainChip(r, signal)), h('span', { class: 'pb-chip-end' }, '🔊'));
+
+    const sel = selected && api.findGear(selected);
+    const r = sel && rig.find((x) => x.id === selected);
+    selBar.replaceChildren(...(sel ? [
+      h('b', { class: 'pb-sel-name' }, api.gearTitle(sel)),
+      h('div', { class: 'pb-sel-acts' },
+        h('button', { type: 'button', class: 'btn mini', onclick: () => rotate(sel.id) }, '↻ ', t('Повернути')),
+        board.loopHost !== sel.id ? h('button', { type: 'button', class: `btn mini${r.loop ? ' on' : ''}`, onclick: () => toggleLoop(sel.id) }, r.loop ? t('З петлі') : t('У петлю')) : null,
+        h('button', { type: 'button', class: 'btn mini', onclick: () => setHost(sel.id) }, board.loopHost === sel.id ? t('Без петлі') : t('Петля через неї')),
+        h('button', { type: 'button', class: 'btn mini', onclick: () => api.gearDetail(sel.id) }, t('Картка')),
+        h('button', { type: 'button', class: 'btn mini quiet danger', onclick: () => remove(sel.id) }, t('Прибрати'))),
+    ] : [h('span', { class: 'muted small' }, rig.length ? t('Тягніть педалі пальцем; дотик — дії, два дотики — поворот') : t('Дошка порожня: додайте педалі з лотка або розкладіть усі одразу'))]));
+
+    const items = rig.map((x) => api.findGear(x.id));
+    const p = powerOf(items, api.num);
+    const psu = api.psus()[0];
+    const psuMa = api.num(psu?.mA);
+    const over = psuMa > 0 && p.total > psuMa;
+    power.replaceChildren(
+      h('div', { class: `pb-power-head${over ? ' warn' : ''}` },
+        h('b', {}, `${fmt.num(p.total)} ${t('мА')}`),
+        h('span', {}, psuMa > 0 ? t('з {n} мА блока живлення', { n: fmt.num(psuMa) }) : psu ? t('у блока «{name}» струм не записано', { name: api.gearTitle(psu) }) : t('блок живлення не записано')),
+        null),
+      p.unknown.length ? h('details', { class: 'pb-unknown small muted' }, h('summary', {}, t('Струм не записано: {n} — які?', { n: p.unknown.length })),
+        p.unknown.map((g) => short(g, api)).join(', ')) : null,
+      ...p.odd.map((g) => h('p', { class: 'small warn-text' }, t('{name} — {v} В, не 9 В: потрібен свій вихід', { name: g.model || api.gearTitle(g), v: fmt.num(g.volts) }))),
+      ...p.hungry.map((g) => h('p', { class: 'small warn-text' }, t('{name} — {mA} мА: на окремий потужний вихід', { name: g.model || api.gearTitle(g), mA: fmt.num(g.mA) }))));
+
+    const rest = api.pedals().filter((g) => !rig.some((x) => x.id === g.id));
+    tray.replaceChildren(...(rest.length ? [
+      h('div', { class: 'pb-tray-head' }, h('span', {}, t('Не на дошці: {n}', { n: rest.length })),
+        h('button', { type: 'button', class: 'btn mini', onclick: autoLayout }, t('Розкласти всі'))),
+      h('div', { class: 'pb-tray-row' }, rest.map((g) => {
+        const thumb = api.findPhoto(g.photoId)?.thumb;
+        return h('button', { type: 'button', class: 'pb-tray-item', onclick: () => add(g), 'aria-label': t('На дошку: {name}', { name: api.gearTitle(g) }) },
+          thumb ? h('img', { src: thumb, alt: '' }) : h('span', { class: 'pb-blank' }, (g.brand ?? '?').slice(0, 3)), h('span', {}, short(g, api)));
+      })),
+    ] : []));
+  }
+
+  const sizeSheet = () => {
+    const [w, l] = view.size;
+    const f = form([
+      { name: 'w', label: t('Ширина, см'), type: 'number', value: w, required: true, half: true },
+      { name: 'l', label: t('Глибина, см'), type: 'number', value: l, required: true, half: true },
+    ]);
+    const close = sheet(t('Розмір дошки'), f.el, {
+      actions: [h('button', { type: 'button', class: 'btn', onclick: () => close() }, t('Скасувати')),
+        h('button', { type: 'button', class: 'btn primary', onclick: async () => {
+          const v = f.values();
+          if (!(v.w >= 20 && v.w <= 200)) { fieldError(f.inputs.w, t('Від 20 до 200')); return; }
+          if (!(v.l >= 10 && v.l <= 100)) { fieldError(f.inputs.l, t('Від 10 до 100')); return; }
+          close();
+          await persist({ boardSize: [v.w, v.l] });
+          closeBoard();
+          openBoard(boardId, api);
+        } }, t('Зберегти'))],
+    });
+  };
+
+  paint();
+  const closeBoard = sheet(t('Схема педалборда'), h('div', { class: 'pb-sheet' }, stageWrap, selBar, strip, power, tray), {
+    full: true,
+    tools: [h('button', { type: 'button', class: 'btn mini quiet', onclick: sizeSheet }, `${fmt.num(view.size[0])} × ${fmt.num(view.size[1])} ${t('см')}`),
+      h('button', { type: 'button', class: 'btn mini quiet', onclick: byLayout }, t('Як на дошці'))],
+  });
+}

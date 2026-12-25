@@ -47,6 +47,12 @@ export const gearFromPage = async (body) => (await post('/api/music-from-url', b
 /** Питання порадникові: { question, gear, history, focus? } → { answer, gear: [id], source }. */
 export const ask = async (body) => (await post('/api/music-ask', body)).json();
 
+/** Ручки педалі під стиль: { style, knobs, pedal, chain, gear } → { knobs: [[назва, 0..10]], answer, source }. */
+export const presetFor = async (body) => (await post('/api/music-preset', body)).json();
+
+/** Строки догляду (струни тощо) — бот у свій день напише в Telegram: { items: [{ id, text, due }] }. */
+export const careSync = async (items) => (await post('/api/music-care', { items })).json();
+
 /** Фото товару через бота (магазин не віддасть його застосунку напряму) → File або null. */
 export async function gearImage(url) {
   try {

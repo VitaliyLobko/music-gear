@@ -1,12 +1,14 @@
 // Мій сетап: музична техніка — що є, яка модель, скільки коштувала й де лежить. Каркас — з Fishing Log.
 import * as db from './db.js';
 import * as sync from './sync.js';
+import { presetsBox } from './presets.js';
+import { firmwareBox, modelsBox } from './device.js';
 import * as bot from './bot.js';
 import * as nfc from './nfc.js';
 import { t, lang, collate, plural, applyStatic } from './i18n.js';
 import { prepare as preparePhoto } from './photos.js';
 import { h, svgClone, fmt, sheet, refreshSheets, toast, form, chips, confirmSheet, toolBtn, toolIcon, icon, popMenu, goTab, confirmed, fieldError, setUndo, swipeStep, swipeable, pickStrip, closeSheets } from './ui.js';
-import { renderAsk, askAbout } from './ask.js';
+import { renderAsk, askAbout, gearForBot } from './ask.js';
 
 // Префікс ключів на пристрої: на vitaliylobko.github.io поруч живуть інші застосунки автора
 const P = 'music-gear';
@@ -281,6 +283,7 @@ async function refresh() {
   await load();
   render();
   refreshSheets();
+  syncCare();
 }
 
 async function save(changes, ids = []) {
@@ -1361,7 +1364,7 @@ function specTiles(g) {
   const tile = (name, value, sub = null) => (value ? h('div', { class: 'spec-tile' }, h('small', {}, name), h('b', {}, value), sub ? h('span', {}, sub) : null) : null);
   const gr = groupOf(g);
   const tiles = ['guitars', 'basses'].includes(gr) ? [
-    tile(t('Звукознімачі'), g.pickups), tile(t('Мензура'), g.scale), tile(t('Струни'), g.gauge, g.stringsDate ? agoText(g.stringsDate) : null), tile(t('Стрій'), g.tuning),
+    tile(t('Звукознімачі'), g.pickups), tile(t('Мензура'), g.scale), tile(t('Струни'), g.gauge, stringsLate(g) ? h('span', { class: 'warn-text' }, t('пора міняти')) : g.stringsDate ? agoText(g.stringsDate) : null), tile(t('Стрій'), g.tuning),
   ] : gr === 'pedals' ? [
     tile(t('Живлення'), num(g.volts) ? `${fmt.num(g.volts)} ${t('В')}` : null, label(POLARITY, g.polarity) || null),
     tile(t('Струм'), num(g.mA) ? `${fmt.num(g.mA)} ${t('мА')}` : null),
@@ -1396,7 +1399,8 @@ function guitarBoxes(g) {
   const hint = (text) => h('p', { class: 'muted small' }, text);
   const build = rows(['body', 'neck', 'fretboard', 'frets', 'bridge', 'tuners']);
   const strings = facts([[t('Калібр'), g.gauge || null], [t('Стрій'), g.tuning || null], [t('Комплект'), g.stringsSet || null],
-    [t('Поставлено'), g.stringsDate ? `${fmt.date(g.stringsDate)} · ${agoText(g.stringsDate)}` : null]]);
+    [t('Поставлено'), g.stringsDate ? `${fmt.date(g.stringsDate)} · ${agoText(g.stringsDate)}` : null],
+    [t('Наступна заміна'), dueText(g)]]);
   const pick = rows(pickupSlots(g));
   return [
     build ? box(t('Будова'), build) : null,
@@ -1417,7 +1421,8 @@ function stringsSheet(g) {
     { name: 'set', label: t('Комплект'), value: g.stringsSet, list: 'strings-set-list', placeholder: 'Ernie Ball Regular Slinky' },
     { name: 'gauge', label: t('Калібр'), value: g.gauge, placeholder: '10–46', half: true },
     { name: 'tuning', label: t('Стрій'), value: g.tuning, placeholder: 'E standard', list: 'tuning-list-str', half: true },
-    { name: 'date', label: t('Дата'), type: 'dmy', value: today(), required: true },
+    { name: 'date', label: t('Дата'), type: 'dmy', value: today(), required: true, half: true },
+    { name: 'every', label: t('Нагадати через, днів'), type: 'number', value: g.stringsEvery ?? STRINGS_EVERY, half: true, hint: t('0 — не нагадувати') },
   ]);
   // Підказки комплекту: що є в запасі й що вже ставили на свої гітари
   const setNames = [...sets.map(gearTitle), ...state.gear.map((x) => x.stringsSet).filter(Boolean)].filter((x, i, a) => a.indexOf(x) === i);
@@ -1440,11 +1445,11 @@ function stringsSheet(g) {
       close();
       const what = [v.set, v.gauge].filter((x, i, a) => x && a.indexOf(x) === i).join(' · ');
       const retuned = v.tuning && v.tuning !== (g.tuning ?? '') ? ` · ${t('стрій')} ${v.tuning}` : '';
-      const put = [logged({ ...g, gauge: v.gauge || null, tuning: v.tuning || null, stringsDate: v.date, stringsSet: v.set || null },
+      const put = [logged({ ...g, gauge: v.gauge || null, tuning: v.tuning || null, stringsDate: v.date, stringsSet: v.set || null, stringsEvery: Math.max(0, Math.round(num(v.every))) },
         (what ? t('Поміняв струни: {what}', { what }) : t('Поміняв струни')) + retuned, v.date)];
       if (set) put.push(logged({ ...set, qty: num(set.qty) - 1 }, t('Поставлено на «{name}»', { name: gearTitle(g) }), v.date));
       await save({ gear: { put } }, put.map((x) => x.id));
-      const back = [{ ...findGear(g.id), gauge: g.gauge ?? null, tuning: g.tuning ?? null, stringsDate: g.stringsDate ?? null, stringsSet: g.stringsSet ?? null, history: g.history }];
+      const back = [{ ...findGear(g.id), gauge: g.gauge ?? null, tuning: g.tuning ?? null, stringsDate: g.stringsDate ?? null, stringsSet: g.stringsSet ?? null, stringsEvery: g.stringsEvery ?? null, history: g.history }];
       if (set) back.push({ ...findGear(set.id), qty: num(set.qty), history: set.history });
       setUndo(t('Поміняв струни'), () => save({ gear: { put: back } }, back.map((x) => x.id)));
       const left = set ? findGear(set.id) : null;
@@ -1497,6 +1502,90 @@ function pickupSheet(g) {
       toast(t('Записано: {where} — {value}', { where, value }));
     }, 'primary')],
   });
+}
+
+/** Що потрібно схемі педалборда з застосунку: записи, фото, збереження, картка речі. */
+const boardApi = () => ({
+  findGear, gearTitle, findPhoto, save, gearDetail, num,
+  pedals: () => state.gear.filter((x) => active(x) && groupOf(x) === 'pedals' && !['board', 'psu'].includes(x.cat)),
+  psus: () => state.gear.filter((x) => active(x) && x.cat === 'psu'),
+});
+
+// ---------- догляд: строк заміни струн, нагадування через бота ----------
+
+const STRINGS_EVERY = 90;
+const CARE_SENT = `${P}:care-sent`;
+
+/** Коли міняти струни: дата або null (не записано, коли ставили, чи нагадування вимкнено). */
+function stringsDue(g) {
+  const every = g.stringsEvery ?? STRINGS_EVERY;
+  if (!g.stringsDate || !(every > 0)) return null;
+  const d = new Date(`${g.stringsDate}T12:00:00`);
+  d.setDate(d.getDate() + every);
+  return today(d);
+}
+const stringsLate = (g) => { const due = stringsDue(g); return Boolean(due) && due <= today(); };
+
+/** «12.03.2027 · через 77 днів» або «пора міняти». */
+function dueText(g) {
+  const due = stringsDue(g);
+  if (!due) return null;
+  if (due <= today()) return h('span', { class: 'warn-text' }, t('пора міняти'));
+  const d = -daysSince(due);
+  return `${fmt.date(due)} · ${t('через')} ${fmt.num(d)} ${plural(d, [t('день'), t('дні'), t('днів')])}`;
+}
+
+/** Строки для бота: по одному на гітару, у якої записано, коли ставили струни. */
+function careItems() {
+  return state.gear.filter((g) => active(g) && isGuitar(g)).map((g) => ({ g, due: stringsDue(g) })).filter((x) => x.due)
+    .map(({ g, due }) => ({ id: `str:${g.id}`, due, text: t('{name}: пора міняти струни (стоять з {date})', { name: gearTitle(g), date: fmt.date(g.stringsDate) }) }));
+}
+
+let careTimer = 0;
+/** Після змін — строки боту, якщо змінились з минулого разу; немає бота чи зв'язку — спробуємо після наступної зміни. */
+function syncCare() {
+  clearTimeout(careTimer);
+  careTimer = setTimeout(async () => {
+    if (!bot.botConfig() || !navigator.onLine) return;
+    const items = careItems();
+    const sig = JSON.stringify(items);
+    if (recall(CARE_SENT) === sig) return;
+    try {
+      await bot.careSync(items);
+      remember(CARE_SENT, sig);
+    } catch { /* старий бот чи збій — повторимо після наступної зміни */ }
+  }, 1500);
+}
+
+/** Ланцюжок, у якому стоїть педаль: «TS Mini → OCD → ENGL E530 (у петлі ефектів)…» — для підбору ручок під стиль. */
+function chainText(g) {
+  const b = state.gear.find((x) => x.cat === 'board' && active(x) && x.rig?.some((r) => r.id === g.id));
+  if (!b) return '';
+  return b.rig.map((r) => {
+    const x = findGear(r.id);
+    return x ? `${gearTitle(x)}${r.loop && b.loopHost && r.id !== b.loopHost ? ` (${t('у петлі ефектів')})` : ''}` : null;
+  }).filter(Boolean).join(' → ');
+}
+
+/** Що потрібно налаштуванням ручок із застосунку: збереження й підбір під стиль через бота. */
+const presetApi = () => ({
+  save, uid: db.uid,
+  suggest: async (g, style, knobs) => {
+    if (!bot.botConfig()) { botSheet(); throw new Error('no-bot-ui'); }
+    return bot.presetFor({ style, knobs, pedal: { title: gearTitle(g), cat: catOf(g.cat).name, spec: specFull(g) }, chain: chainText(g), gear: gearForBot(askCtx) });
+  },
+  errorText: (code) => t(code === 'old-bot' ? 'Бот ще не вміє підбирати ручки — його треба оновити' : BOT_ERRORS[code] ?? 'ШІ не відповів — спробуйте ще раз'),
+});
+
+/** Налаштування ручок — у педалей і підсилювачів; тюнер, борд і блок живлення ручок для звуку не мають. */
+const hasPresets = (g) => ['pedals', 'amps'].includes(groupOf(g)) && !['board', 'psu', 'tunerpedal'].includes(g.cat);
+
+/** Педалборд: схема прямо в картці; модуль схеми вантажиться лише тут. */
+function boardBox(g) {
+  if (g.cat !== 'board') return null;
+  const host = h('div', { class: 'pb-host' });
+  import('./board.js').then((m) => host.replaceChildren(m.boardPreview(g, boardApi(), () => m.openBoard(g.id, boardApi()))));
+  return box(t('Схема'), host);
 }
 
 /** Залишок струн, медіаторів, кабелів: велика цифра, «мало» — і дії з кількістю тут же. */
@@ -1563,6 +1652,10 @@ function gearBody(g) {
     ]),
     h('div', { class: 'btn-row' }, actions.filter(Boolean)),
     ...guitarBoxes(g),
+    boardBox(g),
+    ['multi', 'modeler'].includes(g.cat) ? firmwareBox(g, { save, logged, today }, box) : null,
+    hasPresets(g) ? presetsBox(g, presetApi(), box) : null,
+    ['multi', 'modeler'].includes(g.cat) ? modelsBox(g, box) : null,
     g.note ? box(t('Опис'), h('p', { class: 'pre note-text' }, g.note)) : null,
     g.specs ? fold('gear-specs', t('Характеристики з сайту'), h('p', { class: 'pre small' }, g.specs)) : null,
     fold('gear-history', g.history?.length ? `${t('Історія')} · ${fmt.num(g.history.length)}` : t('Історія'), historyList(g)));
@@ -1580,7 +1673,7 @@ function historyList(g) {
 
 /** Та сама модель ще раз (друга педаль, інший колір): копія без фото-зв’язку, історії, серійника й кольору. */
 async function copyGear(g) {
-  const { id, photoId, history, created, updated, status, statusDate, soldPrice, color, serial, buys, firstBuy, ...rest } = g;
+  const { id, photoId, history, created, updated, status, statusDate, soldPrice, color, serial, buys, firstBuy, stringsDate, stringsSet, rig, loopHost, presets, ...rest } = g;
   gearForm(null, { preset: rest, file: await photoCopy(photoId) });
 }
 

@@ -21,7 +21,7 @@ const EXAMPLES = [
 ];
 
 /** Техніка для бота: id, назва, вид, характеристики. Ціни, серійники й місця не йдуть. */
-function gearForBot(ctx) {
+export function gearForBot(ctx) {
   return ctx.state().gear.filter(ctx.active).map((g) => ({
     id: g.id, title: ctx.gearTitle(g), cat: ctx.catOf(g.cat).name,
     spec: [ctx.specFull(g), g.brand && !ctx.gearTitle(g).includes(g.brand) ? g.brand : null].filter(Boolean).join(' · '),

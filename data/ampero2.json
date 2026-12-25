@@ -1,0 +1,3554 @@
+{
+ "device": "Hotone Ampero II Stomp",
+ "firmware": {
+  "latest": "2.5.0",
+  "date": "2026-07-30",
+  "source": "https://www.hotone.com/news/NAM%20A2%20Now%20Supported%20Across%20the%20Entire%20Ampero%20II%20Series!",
+  "notes": "Official release note \"Version 2.5.0, Released 7/30/2026\": added NAM effect module that imports NAM (Neural Amp Modeler) A2 files and loads them natively in Lite format. Update with Ampero II software V1.4.0 or later (support page pairs it with Ampero II Software/Setup V1.5.1). Previous: 2.4.1 (2026-06-11, DSP popping/power-on fix), 2.4.0 (2026-06-01)."
+ },
+ "sources": [
+  "https://res.hotoneaudio.com/prod/support/Ampero%20II%20Stomp_Effect%20List_EN_Firmware%20V2.5.0.1785406068293.pdf",
+  "https://www.hotone.com/support/12?expand=1&tid=1&pid=87",
+  "https://www.hotone.com/news/NAM%20A2%20Now%20Supported%20Across%20the%20Entire%20Ampero%20II%20Series!",
+  "https://www.hotone.com/news/Ampero%20II%20&Ampero%20II%20Stage%20&Ampero%20II%20Stomp%20Firmware%20&%20Software%20Now%20Arrived%EF%BC%81",
+  "https://res.hotoneaudio.com/prod/support/Ampero%20II%20Stomp%20Firmware%20V2.5.0.1785377432004.zip"
+ ],
+ "official_mapping": true,
+ "notes": "Full list parsed from the official \"Ampero II Stomp Effect List (Compatible with Firmware V2.5.0)\" PDF, 91 pages. Every \"real\" value comes from the model description in that PDF (Hotone writes \"based on the ... *\" with a trademark footnote); nothing filled from memory. When Hotone only describes the original without naming it (e.g. \"first overdrive pedal\", \"4-button stereo chorus\"), real=null and the extra field \"hint\" quotes the description. Extra field \"group\" = category/subcategory exactly as in the PDF. AMP and PRE AMP blocks share most names (same models as full amp vs preamp only), so names repeat with different group. Model names copied as printed in the PDF (Hotone spellings like \"Marshell\", \"Messe\", \"Baseman\", \"Choruium\" are intentional). Cab models also offer mic types: Dyn 57=Shure SM57, Dyn 421=Sennheiser MD421, Rib 121=Royer R121 (PDF says \"Royal R121\"), Rib 160=Beyerdynamic M160, Con 87=Neumann U87, Con 414=AKG C414. Quirks: AMP \"Superb Dual Drive\" description is only \"SUPERB retro tone.\" - real taken from the PRE AMP entry with the same name; PRE AMP \"Petrus Clean HQ\" text says CH2 (looks like a copy of Crunch) while AMP version says CH1. Slots without a fixed model: User IR 1~50, Sound Clone 01~30, NAM Slot 01~30, FX loop/volume. Firmware date: official release note; file upload timestamps on res.hotoneaudio.com agree (2026-07-30). Typo fixed in real: PDF \"Nobels ODR-1 Natrual Overdrive\" -> Natural.",
+ "models": [
+  {
+   "cat": "Comp",
+   "name": "Comprosso",
+   "real": "Ross Compressor",
+   "official": true,
+   "group": "DYN / Compressor"
+  },
+  {
+   "cat": "Comp",
+   "name": "Comparoma 4",
+   "real": "Keeley C4 4-knob compressor",
+   "official": true,
+   "group": "DYN / Compressor"
+  },
+  {
+   "cat": "Comp",
+   "name": "Blue Sustainer",
+   "real": null,
+   "official": true,
+   "group": "DYN / Compressor",
+   "hint": "\"legendary 3-knob compressor/sustainer pedal\" (not named)"
+  },
+  {
+   "cat": "Comp",
+   "name": "Squeezer",
+   "real": null,
+   "official": true,
+   "group": "DYN / Compressor"
+  },
+  {
+   "cat": "Drive",
+   "name": "Affinity Boost",
+   "real": "Xotic AC Booster",
+   "official": true,
+   "group": "DYN / Boost"
+  },
+  {
+   "cat": "Drive",
+   "name": "Beefy Boost",
+   "real": "Xotic BB Preamp",
+   "official": true,
+   "group": "DYN / Boost"
+  },
+  {
+   "cat": "Drive",
+   "name": "Pristine Boost",
+   "real": "Xotic RC Booster",
+   "official": true,
+   "group": "DYN / Boost"
+  },
+  {
+   "cat": "Drive",
+   "name": "Forest Boost",
+   "real": "Fortin Grind",
+   "official": true,
+   "group": "DYN / Boost"
+  },
+  {
+   "cat": "Drive",
+   "name": "Treble Ranger",
+   "real": "Dallas Rangemaster Treble Booster",
+   "official": true,
+   "group": "DYN / Boost"
+  },
+  {
+   "cat": "Drive",
+   "name": "Gated Boost",
+   "real": null,
+   "official": true,
+   "group": "DYN / Boost"
+  },
+  {
+   "cat": "Drive",
+   "name": "Micro Boost",
+   "real": "MXR M133 Micro Amp",
+   "official": true,
+   "group": "DYN / Boost"
+  },
+  {
+   "cat": "Drive",
+   "name": "Creamy",
+   "real": null,
+   "official": true,
+   "group": "DYN / Boost",
+   "hint": "Eric Clapton's \"Woman Tone\" from the Cream years (a sound, not a named unit)"
+  },
+  {
+   "cat": "Drive",
+   "name": "FET Boost",
+   "real": null,
+   "official": true,
+   "group": "DYN / Boost",
+   "hint": "\"legendary FET-based belt clip preamp\" (not named)"
+  },
+  {
+   "cat": "Drive",
+   "name": "Enhancer",
+   "real": "Xotic EP Booster",
+   "official": true,
+   "group": "DYN / Boost"
+  },
+  {
+   "cat": "Dynamics",
+   "name": "AI Gate",
+   "real": "ISP Decimator",
+   "official": true,
+   "group": "DYN / Noise Gate"
+  },
+  {
+   "cat": "Dynamics",
+   "name": "Fast Gate",
+   "real": null,
+   "official": true,
+   "group": "DYN / Noise Gate"
+  },
+  {
+   "cat": "Dynamics",
+   "name": "Custom Gate",
+   "real": null,
+   "official": true,
+   "group": "DYN / Noise Gate"
+  },
+  {
+   "cat": "Dynamics",
+   "name": "Smooth Gate",
+   "real": null,
+   "official": true,
+   "group": "DYN / Noise Gate"
+  },
+  {
+   "cat": "Dynamics",
+   "name": "Limiter",
+   "real": null,
+   "official": true,
+   "group": "DYN / Limiter"
+  },
+  {
+   "cat": "Other",
+   "name": "Acoustic Refiner",
+   "real": null,
+   "official": true,
+   "group": "FREQ / Acoustic"
+  },
+  {
+   "cat": "Other",
+   "name": "AC Sim",
+   "real": null,
+   "official": true,
+   "group": "FREQ / Acoustic"
+  },
+  {
+   "cat": "Filter",
+   "name": "Low Pass",
+   "real": null,
+   "official": true,
+   "group": "FREQ / Filter"
+  },
+  {
+   "cat": "Filter",
+   "name": "Band Pass",
+   "real": null,
+   "official": true,
+   "group": "FREQ / Filter"
+  },
+  {
+   "cat": "Filter",
+   "name": "High Pass",
+   "real": null,
+   "official": true,
+   "group": "FREQ / Filter"
+  },
+  {
+   "cat": "Filter",
+   "name": "Notch",
+   "real": null,
+   "official": true,
+   "group": "FREQ / Filter"
+  },
+  {
+   "cat": "Filter",
+   "name": "Peak",
+   "real": null,
+   "official": true,
+   "group": "FREQ / Filter"
+  },
+  {
+   "cat": "Filter",
+   "name": "Low Shelf",
+   "real": null,
+   "official": true,
+   "group": "FREQ / Filter"
+  },
+  {
+   "cat": "Filter",
+   "name": "High Shelf",
+   "real": null,
+   "official": true,
+   "group": "FREQ / Filter"
+  },
+  {
+   "cat": "Filter",
+   "name": "Tilt EQ",
+   "real": null,
+   "official": true,
+   "group": "FREQ / Filter"
+  },
+  {
+   "cat": "Filter",
+   "name": "Moo VCF LP",
+   "real": "Moog VCF (inspired by)",
+   "official": true,
+   "group": "FREQ / Filter"
+  },
+  {
+   "cat": "Filter",
+   "name": "Moo VCF BP",
+   "real": "Moog VCF (inspired by)",
+   "official": true,
+   "group": "FREQ / Filter"
+  },
+  {
+   "cat": "Filter",
+   "name": "Moo VCF HP",
+   "real": "Moog VCF (inspired by)",
+   "official": true,
+   "group": "FREQ / Filter"
+  },
+  {
+   "cat": "Filter",
+   "name": "Toucher G",
+   "real": null,
+   "official": true,
+   "group": "FREQ / Envelope Filter"
+  },
+  {
+   "cat": "Filter",
+   "name": "Toucher B",
+   "real": null,
+   "official": true,
+   "group": "FREQ / Envelope Filter"
+  },
+  {
+   "cat": "Filter",
+   "name": "Moo VCF Env",
+   "real": "Moog VCF (inspired by)",
+   "official": true,
+   "group": "FREQ / Envelope Filter"
+  },
+  {
+   "cat": "Filter",
+   "name": "Envelope",
+   "real": null,
+   "official": true,
+   "group": "FREQ / Envelope Filter"
+  },
+  {
+   "cat": "Filter",
+   "name": "Crier G",
+   "real": null,
+   "official": true,
+   "group": "FREQ / Auto Filter"
+  },
+  {
+   "cat": "Filter",
+   "name": "Crier B",
+   "real": null,
+   "official": true,
+   "group": "FREQ / Auto Filter"
+  },
+  {
+   "cat": "Filter",
+   "name": "LFO Filter",
+   "real": null,
+   "official": true,
+   "group": "FREQ / Auto Filter"
+  },
+  {
+   "cat": "Filter",
+   "name": "Vocal Filter",
+   "real": null,
+   "official": true,
+   "group": "FREQ / Auto Filter"
+  },
+  {
+   "cat": "Filter",
+   "name": "Path Filter 4",
+   "real": null,
+   "official": true,
+   "group": "FREQ / Auto Filter"
+  },
+  {
+   "cat": "Filter",
+   "name": "Path Filter 8",
+   "real": null,
+   "official": true,
+   "group": "FREQ / Auto Filter"
+  },
+  {
+   "cat": "Filter",
+   "name": "Pattern Filter",
+   "real": null,
+   "official": true,
+   "group": "FREQ / Auto Filter"
+  },
+  {
+   "cat": "Pitch",
+   "name": "Analog Octa 1",
+   "real": null,
+   "official": true,
+   "group": "FREQ / Pitch",
+   "hint": "vintage \"dirty\" analog octave pedals (not named)"
+  },
+  {
+   "cat": "Pitch",
+   "name": "Analog Octa 2",
+   "real": null,
+   "official": true,
+   "group": "FREQ / Pitch",
+   "hint": "vintage \"dirty\" analog octave pedals (not named)"
+  },
+  {
+   "cat": "Pitch",
+   "name": "Digital Octa",
+   "real": null,
+   "official": true,
+   "group": "FREQ / Pitch"
+  },
+  {
+   "cat": "Pitch",
+   "name": "Dual Pitch",
+   "real": null,
+   "official": true,
+   "group": "FREQ / Pitch"
+  },
+  {
+   "cat": "Pitch",
+   "name": "Quad Pitch",
+   "real": null,
+   "official": true,
+   "group": "FREQ / Pitch"
+  },
+  {
+   "cat": "Pitch",
+   "name": "Classic PS",
+   "real": "Whammy (simulates \"the classic Whammy tone\")",
+   "official": true,
+   "group": "FREQ / Pitch"
+  },
+  {
+   "cat": "Pitch",
+   "name": "Pitch Shift",
+   "real": null,
+   "official": true,
+   "group": "FREQ / Pitch"
+  },
+  {
+   "cat": "Pitch",
+   "name": "Detune",
+   "real": null,
+   "official": true,
+   "group": "FREQ / Pitch"
+  },
+  {
+   "cat": "Pitch",
+   "name": "Dual Detune",
+   "real": null,
+   "official": true,
+   "group": "FREQ / Pitch"
+  },
+  {
+   "cat": "Pitch",
+   "name": "Quad Detune",
+   "real": null,
+   "official": true,
+   "group": "FREQ / Pitch"
+  },
+  {
+   "cat": "Pitch",
+   "name": "80s Detune",
+   "real": null,
+   "official": true,
+   "group": "FREQ / Pitch",
+   "hint": "\"THAT legendary 1980s red pitch bend pedal\" (not named)"
+  },
+  {
+   "cat": "Pitch",
+   "name": "String Shifter",
+   "real": null,
+   "official": true,
+   "group": "FREQ / Pitch"
+  },
+  {
+   "cat": "Pitch",
+   "name": "Harmony 1",
+   "real": null,
+   "official": true,
+   "group": "FREQ / Pitch"
+  },
+  {
+   "cat": "Pitch",
+   "name": "Harmony 2",
+   "real": null,
+   "official": true,
+   "group": "FREQ / Pitch"
+  },
+  {
+   "cat": "Pitch",
+   "name": "Bass Line",
+   "real": null,
+   "official": true,
+   "group": "FREQ / Pitch"
+  },
+  {
+   "cat": "Pitch",
+   "name": "Pitch Shift HQ",
+   "real": null,
+   "official": true,
+   "group": "FREQ / Pitch"
+  },
+  {
+   "cat": "Other",
+   "name": "12-Stringer",
+   "real": null,
+   "official": true,
+   "group": "FREQ / Special"
+  },
+  {
+   "cat": "Other",
+   "name": "Bit Krusher",
+   "real": null,
+   "official": true,
+   "group": "FREQ / Special"
+  },
+  {
+   "cat": "Other",
+   "name": "Ring Mod",
+   "real": null,
+   "official": true,
+   "group": "FREQ / Special"
+  },
+  {
+   "cat": "Other",
+   "name": "Telephone Line",
+   "real": null,
+   "official": true,
+   "group": "FREQ / Special"
+  },
+  {
+   "cat": "Other",
+   "name": "Satisfaction",
+   "real": null,
+   "official": true,
+   "group": "FREQ / Special",
+   "hint": "vintage reel-to-reel tape recorder (generic)"
+  },
+  {
+   "cat": "Other",
+   "name": "Mic Lab",
+   "real": null,
+   "official": true,
+   "group": "FREQ / Special"
+  },
+  {
+   "cat": "Wah",
+   "name": "Clay Wah",
+   "real": "VOX Clyde McCoy wah (vintage)",
+   "official": true,
+   "group": "WAH"
+  },
+  {
+   "cat": "Wah",
+   "name": "Voxy Wah",
+   "real": "VOX V845",
+   "official": true,
+   "group": "WAH"
+  },
+  {
+   "cat": "Wah",
+   "name": "Voxy Wah+",
+   "real": "VOX V846 wah (vintage)",
+   "official": true,
+   "group": "WAH"
+  },
+  {
+   "cat": "Wah",
+   "name": "Color Wah",
+   "real": "Colorsound Wah-Wah (vintage)",
+   "official": true,
+   "group": "WAH"
+  },
+  {
+   "cat": "Wah",
+   "name": "Funky Wah",
+   "real": null,
+   "official": true,
+   "group": "WAH",
+   "hint": "inspired by the \"Shaft\" sound (no unit named)"
+  },
+  {
+   "cat": "Wah",
+   "name": "Magic Wah",
+   "real": "Morley Power Wah",
+   "official": true,
+   "group": "WAH"
+  },
+  {
+   "cat": "Wah",
+   "name": "Soul Press",
+   "real": "Hotone Soul Press (WAH mode)",
+   "official": true,
+   "group": "WAH"
+  },
+  {
+   "cat": "Wah",
+   "name": "Bass Press",
+   "real": "Hotone Bass Press (WAH mode)",
+   "official": true,
+   "group": "WAH"
+  },
+  {
+   "cat": "Wah",
+   "name": "Cry Wah",
+   "real": "Dunlop CryBaby",
+   "official": true,
+   "group": "WAH"
+  },
+  {
+   "cat": "Wah",
+   "name": "Cry Wah+",
+   "real": "Dunlop CryBaby 535Q",
+   "official": true,
+   "group": "WAH"
+  },
+  {
+   "cat": "Wah",
+   "name": "Petrus Wah",
+   "real": "Dunlop JP95 John Petrucci CryBaby",
+   "official": true,
+   "group": "WAH"
+  },
+  {
+   "cat": "Wah",
+   "name": "Sandman Wah",
+   "real": "Dunlop KH95 Kirk Hammett CryBaby",
+   "official": true,
+   "group": "WAH"
+  },
+  {
+   "cat": "Wah",
+   "name": "Chili Wah",
+   "real": "Ibanez WH-10",
+   "official": true,
+   "group": "WAH"
+  },
+  {
+   "cat": "Drive",
+   "name": "Green Drive",
+   "real": "Ibanez TS-808 Tube Screamer",
+   "official": true,
+   "group": "DRV / Overdrive"
+  },
+  {
+   "cat": "Drive",
+   "name": "Green 9",
+   "real": "Ibanez TS-9 Tube Screamer",
+   "official": true,
+   "group": "DRV / Overdrive"
+  },
+  {
+   "cat": "Drive",
+   "name": "Yellow Drive",
+   "real": null,
+   "official": true,
+   "group": "DRV / Overdrive",
+   "hint": "\"pretty much the first overdrive pedal the world ever saw\" (not named)"
+  },
+  {
+   "cat": "Drive",
+   "name": "Swarm Drive",
+   "real": "Providence SOV-2 Stampede OD",
+   "official": true,
+   "group": "DRV / Overdrive"
+  },
+  {
+   "cat": "Drive",
+   "name": "Super Drive",
+   "real": null,
+   "official": true,
+   "group": "DRV / Overdrive",
+   "hint": "\"classic, widely used overdrive\" with asymmetric circuitry (not named)"
+  },
+  {
+   "cat": "Drive",
+   "name": "Screamood",
+   "real": null,
+   "official": true,
+   "group": "DRV / Overdrive",
+   "hint": "\"TS-style overdrive\" with its most enduring modification (not named)"
+  },
+  {
+   "cat": "Drive",
+   "name": "Dr. Blues",
+   "real": null,
+   "official": true,
+   "group": "DRV / Overdrive",
+   "hint": "\"widely used blues overdrive (and the famous PHAT-modified version)\" (not named)"
+  },
+  {
+   "cat": "Drive",
+   "name": "Force Drive",
+   "real": "Fulltone OCD",
+   "official": true,
+   "group": "DRV / Overdrive"
+  },
+  {
+   "cat": "Drive",
+   "name": "Tube Clipper",
+   "real": "B. K. Butler Tube Driver",
+   "official": true,
+   "group": "DRV / Overdrive"
+  },
+  {
+   "cat": "Drive",
+   "name": "Blues Butter",
+   "real": "Marshall Bluesbreaker",
+   "official": true,
+   "group": "DRV / Overdrive"
+  },
+  {
+   "cat": "Drive",
+   "name": "Grand Driver",
+   "real": "Marshall Drive Master",
+   "official": true,
+   "group": "DRV / Overdrive"
+  },
+  {
+   "cat": "Drive",
+   "name": "Zen Garden",
+   "real": "Hermida Zendrive",
+   "official": true,
+   "group": "DRV / Overdrive"
+  },
+  {
+   "cat": "Drive",
+   "name": "Direct Touch",
+   "real": "Barber Direct Drive",
+   "official": true,
+   "group": "DRV / Overdrive"
+  },
+  {
+   "cat": "Drive",
+   "name": "Faun Drive",
+   "real": "Klon Centaur",
+   "official": true,
+   "group": "DRV / Overdrive"
+  },
+  {
+   "cat": "Drive",
+   "name": "Amore Eterno",
+   "real": "Lovepedal Eternity",
+   "official": true,
+   "group": "DRV / Overdrive"
+  },
+  {
+   "cat": "Drive",
+   "name": "Precise Attack",
+   "real": "Horizon Devices Precision Drive",
+   "official": true,
+   "group": "DRV / Overdrive"
+  },
+  {
+   "cat": "Drive",
+   "name": "Magic T",
+   "real": "Paul Cochrane Timmy overdrive (V2)",
+   "official": true,
+   "group": "DRV / Overdrive"
+  },
+  {
+   "cat": "Drive",
+   "name": "Prince of Drive",
+   "real": "Analog.Man Prince of Tone",
+   "official": true,
+   "group": "DRV / Overdrive"
+  },
+  {
+   "cat": "Drive",
+   "name": "Noble Drive",
+   "real": "Nobels ODR-1 Natural Overdrive",
+   "official": true,
+   "group": "DRV / Overdrive"
+  },
+  {
+   "cat": "Drive",
+   "name": "Bass Grinder HQ",
+   "real": "Tech 21 SansAmp Bass Driver DI",
+   "official": true,
+   "group": "DRV / Overdrive"
+  },
+  {
+   "cat": "Fuzz",
+   "name": "Big Pie",
+   "real": "Big Muff Pi",
+   "official": true,
+   "group": "DRV / Fuzz"
+  },
+  {
+   "cat": "Fuzz",
+   "name": "Face Fuzz",
+   "real": "Dallas-Arbiter Fuzz Face",
+   "official": true,
+   "group": "DRV / Fuzz"
+  },
+  {
+   "cat": "Fuzz",
+   "name": "Bend Fuzz",
+   "real": "Sola Sound Tone Bender Mk II",
+   "official": true,
+   "group": "DRV / Fuzz"
+  },
+  {
+   "cat": "Fuzz",
+   "name": "Face Fuzz Ge",
+   "real": "Dunlop Fuzz Face (Germanium transistors)",
+   "official": true,
+   "group": "DRV / Fuzz"
+  },
+  {
+   "cat": "Dist",
+   "name": "Plustortion",
+   "real": "MXR M104 Distortion+",
+   "official": true,
+   "group": "DRV / Distortion"
+  },
+  {
+   "cat": "Dist",
+   "name": "Smooth Dist",
+   "real": null,
+   "official": true,
+   "group": "DRV / Distortion",
+   "hint": "\"famous late-70's distortion pedal\" (not named)"
+  },
+  {
+   "cat": "Dist",
+   "name": "Black Tail",
+   "real": "ProCo RAT2 (early LM308 op-amp version)",
+   "official": true,
+   "group": "DRV / Distortion"
+  },
+  {
+   "cat": "Dist",
+   "name": "Governor",
+   "real": "Marshall The Guv'Nor",
+   "official": true,
+   "group": "DRV / Distortion"
+  },
+  {
+   "cat": "Dist",
+   "name": "Shredder",
+   "real": "Marshall Shred Master",
+   "official": true,
+   "group": "DRV / Distortion"
+  },
+  {
+   "cat": "Dist",
+   "name": "Crunchist",
+   "real": "MI Audio Crunch Box",
+   "official": true,
+   "group": "DRV / Distortion"
+  },
+  {
+   "cat": "Dist",
+   "name": "Metaland",
+   "real": null,
+   "official": true,
+   "group": "DRV / Distortion",
+   "hint": "\"world's most popular heavy metal distortion pedal\" (not named)"
+  },
+  {
+   "cat": "Dist",
+   "name": "Rebel",
+   "real": "Suhr Riot Distortion",
+   "official": true,
+   "group": "DRV / Distortion"
+  },
+  {
+   "cat": "Dist",
+   "name": "Pleximaker",
+   "real": "Wampler Plexitortion",
+   "official": true,
+   "group": "DRV / Distortion"
+  },
+  {
+   "cat": "Dist",
+   "name": "Panama Lead",
+   "real": null,
+   "official": true,
+   "group": "DRV / Distortion",
+   "hint": "\"brown sound\" amp (not named)"
+  },
+  {
+   "cat": "Dist",
+   "name": "Fryman Dist",
+   "real": null,
+   "official": true,
+   "group": "DRV / Distortion",
+   "hint": "dirt box with boutique UK-style hi-gain \"Brown Eye\" tone (not named)"
+  },
+  {
+   "cat": "Drive",
+   "name": "Solid Steel",
+   "real": null,
+   "official": true,
+   "group": "DRV / Bass"
+  },
+  {
+   "cat": "Drive",
+   "name": "Bass OD",
+   "real": null,
+   "official": true,
+   "group": "DRV / Bass",
+   "hint": "\"widely used yellow bass driver\" (not named)"
+  },
+  {
+   "cat": "Drive",
+   "name": "Behemoth M",
+   "real": "Darkglass Microtubes B7K Analog Bass Preamp",
+   "official": true,
+   "group": "DRV / Bass"
+  },
+  {
+   "cat": "Drive",
+   "name": "Basshammer",
+   "real": "Aguilar Tone Hammer Bass Preamp",
+   "official": true,
+   "group": "DRV / Bass"
+  },
+  {
+   "cat": "Amp",
+   "name": "Tweed Chap",
+   "real": "Fender Tweed Champ (5F1)",
+   "official": true,
+   "group": "AMP / Clean"
+  },
+  {
+   "cat": "Amp",
+   "name": "Tweed Lux",
+   "real": "Fender Tweed Deluxe (5E3, Bright channel)",
+   "official": true,
+   "group": "AMP / Clean"
+  },
+  {
+   "cat": "Amp",
+   "name": "Tweed Prince",
+   "real": "Fender Tweed Princeton (5F2-A)",
+   "official": true,
+   "group": "AMP / Clean"
+  },
+  {
+   "cat": "Amp",
+   "name": "Baseman Norm",
+   "real": "Fender Bassman (5F6-A, Normal channel)",
+   "official": true,
+   "group": "AMP / Clean"
+  },
+  {
+   "cat": "Amp",
+   "name": "Black Twin",
+   "real": "Fender '65 Twin Reverb",
+   "official": true,
+   "group": "AMP / Clean"
+  },
+  {
+   "cat": "Amp",
+   "name": "Black Deluxe",
+   "real": "Fender Blackface Deluxe Reverb (Normal channel)",
+   "official": true,
+   "group": "AMP / Clean"
+  },
+  {
+   "cat": "Amp",
+   "name": "Black Deluxe+",
+   "real": "Fender Blackface Deluxe Reverb (Vibrato channel)",
+   "official": true,
+   "group": "AMP / Clean"
+  },
+  {
+   "cat": "Amp",
+   "name": "Black Prince",
+   "real": "Fender Blackface Princeton (AA964)",
+   "official": true,
+   "group": "AMP / Clean"
+  },
+  {
+   "cat": "Amp",
+   "name": "Black Super",
+   "real": "Fender Blackface Super Reverb (AB763)",
+   "official": true,
+   "group": "AMP / Clean"
+  },
+  {
+   "cat": "Amp",
+   "name": "Black Vibra",
+   "real": "Fender Blackface Vibroverb (AA763)",
+   "official": true,
+   "group": "AMP / Clean"
+  },
+  {
+   "cat": "Amp",
+   "name": "Brown King Clean",
+   "real": "Fender Brownface Vibro-King (FAT switch off)",
+   "official": true,
+   "group": "AMP / Clean"
+  },
+  {
+   "cat": "Amp",
+   "name": "Brown Vibra",
+   "real": "Fender Brownface Vibrolux (6G11)",
+   "official": true,
+   "group": "AMP / Clean"
+  },
+  {
+   "cat": "Amp",
+   "name": "Brown Concert",
+   "real": "Fender Brownface Concert (6G12, Vibrato input)",
+   "official": true,
+   "group": "AMP / Clean"
+  },
+  {
+   "cat": "Amp",
+   "name": "Brown Super",
+   "real": "Fender Brownface Super-Amp (6G4)",
+   "official": true,
+   "group": "AMP / Clean"
+  },
+  {
+   "cat": "Amp",
+   "name": "Silver Twin",
+   "real": "1970s Fender Silverface Twin Reverb (AC568, Vibrato input)",
+   "official": true,
+   "group": "AMP / Clean"
+  },
+  {
+   "cat": "Amp",
+   "name": "Silver Master",
+   "real": "Fender Silverface Bandmaster (early AB763)",
+   "official": true,
+   "group": "AMP / Clean"
+  },
+  {
+   "cat": "Amp",
+   "name": "Superb Dual Clean",
+   "real": "Supro Dual-Tone 1624T (CH 1)",
+   "official": true,
+   "group": "AMP / Clean"
+  },
+  {
+   "cat": "Amp",
+   "name": "Voxy 15 TB",
+   "real": "VOX AC15 (vintage, Top Boost)",
+   "official": true,
+   "group": "AMP / Clean"
+  },
+  {
+   "cat": "Amp",
+   "name": "Voxy 30HW Norm",
+   "real": "VOX AC30HW (Normal channel)",
+   "official": true,
+   "group": "AMP / Clean"
+  },
+  {
+   "cat": "Amp",
+   "name": "Hiway 103 Norm",
+   "real": "Hiwatt DR103 (Normal channel)",
+   "official": true,
+   "group": "AMP / Clean"
+  },
+  {
+   "cat": "Amp",
+   "name": "Watchman",
+   "real": "Gibson Scout",
+   "official": true,
+   "group": "AMP / Clean"
+  },
+  {
+   "cat": "Amp",
+   "name": "Jazz Clean",
+   "real": null,
+   "official": true,
+   "group": "AMP / Clean",
+   "hint": "\"JC clean\" 2x12 solid-state jazz-amp combo (model not named)"
+  },
+  {
+   "cat": "Amp",
+   "name": "Emperor Clean",
+   "real": "Matchless Chieftain 212 (clean sound)",
+   "official": true,
+   "group": "AMP / Clean"
+  },
+  {
+   "cat": "Amp",
+   "name": "Match 30 Clean",
+   "real": "Matchless DC-30",
+   "official": true,
+   "group": "AMP / Clean"
+  },
+  {
+   "cat": "Amp",
+   "name": "Tang A30 Clean",
+   "real": "Orange AD30 (CH 1)",
+   "official": true,
+   "group": "AMP / Clean"
+  },
+  {
+   "cat": "Amp",
+   "name": "Superstar Clean",
+   "real": "Mesa/Boogie Lone Star (clean channel)",
+   "official": true,
+   "group": "AMP / Clean"
+  },
+  {
+   "cat": "Amp",
+   "name": "Glacian Clean",
+   "real": "Bogner Shiva 20th Anniversary (clean channel)",
+   "official": true,
+   "group": "AMP / Clean"
+  },
+  {
+   "cat": "Amp",
+   "name": "Dr. 38 Clean",
+   "real": "Dr. Z Maz 38 Sr. (clean sound)",
+   "official": true,
+   "group": "AMP / Clean"
+  },
+  {
+   "cat": "Amp",
+   "name": "Dr. 66",
+   "real": "Dr. Z Route 66",
+   "official": true,
+   "group": "AMP / Clean"
+  },
+  {
+   "cat": "Amp",
+   "name": "Pendragon Clean",
+   "real": "Grindrod Pendragon PG20C (Normal channel, bright off)",
+   "official": true,
+   "group": "AMP / Clean"
+  },
+  {
+   "cat": "Amp",
+   "name": "Pendragon Clean+",
+   "real": "Grindrod Pendragon PG20C (Normal channel, bright on)",
+   "official": true,
+   "group": "AMP / Clean"
+  },
+  {
+   "cat": "Amp",
+   "name": "Press Wrecker",
+   "real": "Trainwreck Express",
+   "official": true,
+   "group": "AMP / Clean"
+  },
+  {
+   "cat": "Amp",
+   "name": "Pool Wrecker",
+   "real": "Trainwreck Liverpool",
+   "official": true,
+   "group": "AMP / Clean"
+  },
+  {
+   "cat": "Amp",
+   "name": "Hot Kitty Clean",
+   "real": "Bad Cat Hot Cat 30 (channel 1)",
+   "official": true,
+   "group": "AMP / Clean"
+  },
+  {
+   "cat": "Amp",
+   "name": "Soloist 100 Clean",
+   "real": "Soldano SLO100 (Normal channel, clean)",
+   "official": true,
+   "group": "AMP / Clean"
+  },
+  {
+   "cat": "Amp",
+   "name": "Soloist 100 Clean HQ",
+   "real": "Soldano SLO100 (Normal channel, clean)",
+   "official": true,
+   "group": "AMP / Clean"
+  },
+  {
+   "cat": "Amp",
+   "name": "Dumbell ODS 1",
+   "real": "Dumble Overdrive Special (Overdrive section off)",
+   "official": true,
+   "group": "AMP / Clean"
+  },
+  {
+   "cat": "Amp",
+   "name": "Petrus Clean HQ",
+   "real": "Mesa/Boogie JP-2C (CH1)",
+   "official": true,
+   "group": "AMP / Clean"
+  },
+  {
+   "cat": "Amp",
+   "name": "Baseman Bright",
+   "real": "Fender Bassman (5F6-A, Bright channel)",
+   "official": true,
+   "group": "AMP / Drive"
+  },
+  {
+   "cat": "Amp",
+   "name": "Brown King Drive",
+   "real": "Fender Brownface Vibro-King (FAT switch on)",
+   "official": true,
+   "group": "AMP / Drive"
+  },
+  {
+   "cat": "Amp",
+   "name": "Voxy 30HW TB",
+   "real": "VOX AC30HW (Top Boost channel)",
+   "official": true,
+   "group": "AMP / Drive"
+  },
+  {
+   "cat": "Amp",
+   "name": "Superb Dual Drive",
+   "real": "Supro Dual-Tone 1624T (CH 1+2 linked in parallel)",
+   "official": true,
+   "group": "AMP / Drive"
+  },
+  {
+   "cat": "Amp",
+   "name": "Marshell Blues",
+   "real": "Marshall 1958 \"18 Watter\" / Mini Bluesbreaker combo",
+   "official": true,
+   "group": "AMP / Drive"
+  },
+  {
+   "cat": "Amp",
+   "name": "Marshell 45",
+   "real": "Marshall JTM 45 (Normal channel)",
+   "official": true,
+   "group": "AMP / Drive"
+  },
+  {
+   "cat": "Amp",
+   "name": "Marshell 45+",
+   "real": "Marshall JTM 45 (High Treble channel)",
+   "official": true,
+   "group": "AMP / Drive"
+  },
+  {
+   "cat": "Amp",
+   "name": "Marshell 45 Jump",
+   "real": "Marshall JTM 45 (jumped channels)",
+   "official": true,
+   "group": "AMP / Drive"
+  },
+  {
+   "cat": "Amp",
+   "name": "Marshell 50",
+   "real": "Marshall JMP 50 (Normal channel)",
+   "official": true,
+   "group": "AMP / Drive"
+  },
+  {
+   "cat": "Amp",
+   "name": "Marshell 50+",
+   "real": "Marshall JMP 50 (High Treble channel)",
+   "official": true,
+   "group": "AMP / Drive"
+  },
+  {
+   "cat": "Amp",
+   "name": "Marshell 50 Jump",
+   "real": "Marshall JMP 50 (jumped channels)",
+   "official": true,
+   "group": "AMP / Drive"
+  },
+  {
+   "cat": "Amp",
+   "name": "Marshell SLP",
+   "real": "Marshall Super Lead 1959 (Normal channel)",
+   "official": true,
+   "group": "AMP / Drive"
+  },
+  {
+   "cat": "Amp",
+   "name": "Marshell SLP+",
+   "real": "Marshall Super Lead 1959 (Bright channel)",
+   "official": true,
+   "group": "AMP / Drive"
+  },
+  {
+   "cat": "Amp",
+   "name": "Marshell SLP Jump",
+   "real": "Marshall Super Lead 1959 (jumped channels)",
+   "official": true,
+   "group": "AMP / Drive"
+  },
+  {
+   "cat": "Amp",
+   "name": "Marshell 800",
+   "real": "Marshall JCM800",
+   "official": true,
+   "group": "AMP / Drive"
+  },
+  {
+   "cat": "Amp",
+   "name": "Pendragon Drive",
+   "real": "Grindrod Pendragon PG20C (Boost channel)",
+   "official": true,
+   "group": "AMP / Drive"
+  },
+  {
+   "cat": "Amp",
+   "name": "Messe IIC+",
+   "real": "Mesa/Boogie Mark II C+ (Lead channel)",
+   "official": true,
+   "group": "AMP / Drive"
+  },
+  {
+   "cat": "Amp",
+   "name": "Glacian Drive",
+   "real": "Bogner Shiva 20th Anniversary (drive channel)",
+   "official": true,
+   "group": "AMP / Drive"
+  },
+  {
+   "cat": "Amp",
+   "name": "Tang A30 Drive",
+   "real": "Orange AD30 (CH 2)",
+   "official": true,
+   "group": "AMP / Drive"
+  },
+  {
+   "cat": "Amp",
+   "name": "Fryman B",
+   "real": null,
+   "official": true,
+   "group": "AMP / Drive",
+   "hint": "\"famous UK-style boutique amp head (BE channel)\" (not named)"
+  },
+  {
+   "cat": "Amp",
+   "name": "Boger XT Blue V",
+   "real": "Bogner Ecstasy (blue channel 2, vintage)",
+   "official": true,
+   "group": "AMP / Drive"
+  },
+  {
+   "cat": "Amp",
+   "name": "Boger XT Blue M",
+   "real": "Bogner Ecstasy (blue channel 2, modern)",
+   "official": true,
+   "group": "AMP / Drive"
+  },
+  {
+   "cat": "Amp",
+   "name": "Soloist 100 Crunch",
+   "real": "Soldano SLO100 (Normal channel, dirty)",
+   "official": true,
+   "group": "AMP / Drive"
+  },
+  {
+   "cat": "Amp",
+   "name": "Soloist 100 Crunch HQ",
+   "real": "Soldano SLO100 (Normal channel, dirty)",
+   "official": true,
+   "group": "AMP / Drive"
+  },
+  {
+   "cat": "Amp",
+   "name": "Emperor Drive",
+   "real": "Matchless Chieftain 212 (driven sound)",
+   "official": true,
+   "group": "AMP / Drive"
+  },
+  {
+   "cat": "Amp",
+   "name": "Dr. 38 Drive",
+   "real": "Dr. Z Maz 38 Sr. (drive sound)",
+   "official": true,
+   "group": "AMP / Drive"
+  },
+  {
+   "cat": "Amp",
+   "name": "Superstar Drive",
+   "real": "Mesa/Boogie Lone Star (drive channel)",
+   "official": true,
+   "group": "AMP / Drive"
+  },
+  {
+   "cat": "Amp",
+   "name": "Hot Kitty Drive",
+   "real": "Bad Cat Hot Cat 30 (channel 2)",
+   "official": true,
+   "group": "AMP / Drive"
+  },
+  {
+   "cat": "Amp",
+   "name": "Dumbell ODS 2",
+   "real": "Dumble Overdrive Special (Overdrive section on)",
+   "official": true,
+   "group": "AMP / Drive"
+  },
+  {
+   "cat": "Amp",
+   "name": "Petrus Crunch HQ",
+   "real": "Mesa/Boogie JP-2C (CH2)",
+   "official": true,
+   "group": "AMP / Drive"
+  },
+  {
+   "cat": "Amp",
+   "name": "Marshell 900",
+   "real": "Marshall JCM900 (model 4100, CH B)",
+   "official": true,
+   "group": "AMP / Hi Gain"
+  },
+  {
+   "cat": "Amp",
+   "name": "Tang R100",
+   "real": "Orange Rockerverb 100",
+   "official": true,
+   "group": "AMP / Hi Gain"
+  },
+  {
+   "cat": "Amp",
+   "name": "Messe IV Lead",
+   "real": "Mesa/Boogie Mark IV (Lead channel)",
+   "official": true,
+   "group": "AMP / Hi Gain"
+  },
+  {
+   "cat": "Amp",
+   "name": "Soloist 100 Lead",
+   "real": "Soldano SLO100 (Overdrive channel)",
+   "official": true,
+   "group": "AMP / Hi Gain"
+  },
+  {
+   "cat": "Amp",
+   "name": "Soloist 100 Lead HQ",
+   "real": "Soldano SLO100 (Overdrive channel)",
+   "official": true,
+   "group": "AMP / Hi Gain"
+  },
+  {
+   "cat": "Amp",
+   "name": "Eddie 51",
+   "real": "Peavey 5150 (Lead channel)",
+   "official": true,
+   "group": "AMP / Hi Gain"
+  },
+  {
+   "cat": "Amp",
+   "name": "Fryman HB",
+   "real": null,
+   "official": true,
+   "group": "AMP / Hi Gain",
+   "hint": "\"famous UK-style boutique amp head (HBE channel)\" (not named)"
+  },
+  {
+   "cat": "Amp",
+   "name": "Engle Saga 1",
+   "real": "ENGL Savage 120 E610 (Channel 4, contour off)",
+   "official": true,
+   "group": "AMP / Hi Gain"
+  },
+  {
+   "cat": "Amp",
+   "name": "Engle Saga 2",
+   "real": "ENGL Savage 120 E610 (Channel 4, contour on)",
+   "official": true,
+   "group": "AMP / Hi Gain"
+  },
+  {
+   "cat": "Amp",
+   "name": "Powerengle Lead",
+   "real": "ENGL Powerball II E645/2 (lead channel 4)",
+   "official": true,
+   "group": "AMP / Hi Gain"
+  },
+  {
+   "cat": "Amp",
+   "name": "Dizzle VH B",
+   "real": "Diezel VH4 (channel 3)",
+   "official": true,
+   "group": "AMP / Hi Gain"
+  },
+  {
+   "cat": "Amp",
+   "name": "Dizzle VH S",
+   "real": "Diezel VH4 (channel 3)",
+   "official": true,
+   "group": "AMP / Hi Gain"
+  },
+  {
+   "cat": "Amp",
+   "name": "Rector Dual V",
+   "real": "Mesa/Boogie Dual Rectifier (CH3, vintage)",
+   "official": true,
+   "group": "AMP / Hi Gain"
+  },
+  {
+   "cat": "Amp",
+   "name": "Rector Dual M",
+   "real": "Mesa/Boogie Dual Rectifier (CH3, modern)",
+   "official": true,
+   "group": "AMP / Hi Gain"
+  },
+  {
+   "cat": "Amp",
+   "name": "Dizzle VH+ B",
+   "real": "Diezel VH4 (channel 4)",
+   "official": true,
+   "group": "AMP / Hi Gain"
+  },
+  {
+   "cat": "Amp",
+   "name": "Dizzle VH+ S",
+   "real": "Diezel VH4 (channel 4)",
+   "official": true,
+   "group": "AMP / Hi Gain"
+  },
+  {
+   "cat": "Amp",
+   "name": "Boger XT Red V",
+   "real": "Bogner Ecstasy (red channel 3, vintage)",
+   "official": true,
+   "group": "AMP / Hi Gain"
+  },
+  {
+   "cat": "Amp",
+   "name": "Boger XT Red M",
+   "real": "Bogner Ecstasy (red channel 3, modern)",
+   "official": true,
+   "group": "AMP / Hi Gain"
+  },
+  {
+   "cat": "Amp",
+   "name": "Petrus Lead HQ",
+   "real": "Mesa/Boogie JP-2C (CH3)",
+   "official": true,
+   "group": "AMP / Hi Gain"
+  },
+  {
+   "cat": "Amp",
+   "name": "Ampage Classic",
+   "real": "Ampeg SVT",
+   "official": true,
+   "group": "AMP / Bass"
+  },
+  {
+   "cat": "Amp",
+   "name": "Ampage Flip",
+   "real": "Ampeg B-15 (Flip Top)",
+   "official": true,
+   "group": "AMP / Bass"
+  },
+  {
+   "cat": "Amp",
+   "name": "Voxy Bass",
+   "real": "VOX AC-100",
+   "official": true,
+   "group": "AMP / Bass"
+  },
+  {
+   "cat": "Amp",
+   "name": "Tang Bass",
+   "real": "Orange AD200B",
+   "official": true,
+   "group": "AMP / Bass"
+  },
+  {
+   "cat": "Amp",
+   "name": "Messe Bass 400",
+   "real": "Mesa/Boogie Bass 400",
+   "official": true,
+   "group": "AMP / Bass"
+  },
+  {
+   "cat": "Amp",
+   "name": "Power Amp",
+   "real": null,
+   "official": true,
+   "group": "AMP / Power Amp"
+  },
+  {
+   "cat": "Amp",
+   "name": "Tweed Chap",
+   "real": "Fender Tweed Champ (5F1)",
+   "official": true,
+   "group": "PRE AMP / Clean"
+  },
+  {
+   "cat": "Amp",
+   "name": "Tweed Lux",
+   "real": "Fender Tweed Deluxe (5E3, Bright channel)",
+   "official": true,
+   "group": "PRE AMP / Clean"
+  },
+  {
+   "cat": "Amp",
+   "name": "Tweed Prince",
+   "real": "Fender Tweed Princeton (5F2-A)",
+   "official": true,
+   "group": "PRE AMP / Clean"
+  },
+  {
+   "cat": "Amp",
+   "name": "Baseman Norm",
+   "real": "Fender Bassman (5F6-A, Normal channel)",
+   "official": true,
+   "group": "PRE AMP / Clean"
+  },
+  {
+   "cat": "Amp",
+   "name": "Black Twin",
+   "real": "Fender '65 Twin Reverb",
+   "official": true,
+   "group": "PRE AMP / Clean"
+  },
+  {
+   "cat": "Amp",
+   "name": "Black Deluxe",
+   "real": "Fender Blackface Deluxe Reverb (Normal channel)",
+   "official": true,
+   "group": "PRE AMP / Clean"
+  },
+  {
+   "cat": "Amp",
+   "name": "Black Deluxe+",
+   "real": "Fender Blackface Deluxe Reverb (Vibrato channel)",
+   "official": true,
+   "group": "PRE AMP / Clean"
+  },
+  {
+   "cat": "Amp",
+   "name": "Black Prince",
+   "real": "Fender Blackface Princeton (AA964)",
+   "official": true,
+   "group": "PRE AMP / Clean"
+  },
+  {
+   "cat": "Amp",
+   "name": "Black Super",
+   "real": "Fender Blackface Super Reverb (AB763)",
+   "official": true,
+   "group": "PRE AMP / Clean"
+  },
+  {
+   "cat": "Amp",
+   "name": "Black Vibra",
+   "real": "Fender Blackface Vibroverb (AA763)",
+   "official": true,
+   "group": "PRE AMP / Clean"
+  },
+  {
+   "cat": "Amp",
+   "name": "Brown King Clean",
+   "real": "Fender Brownface Vibro-King (FAT switch off)",
+   "official": true,
+   "group": "PRE AMP / Clean"
+  },
+  {
+   "cat": "Amp",
+   "name": "Brown Vibra",
+   "real": "Fender Brownface Vibrolux (6G11)",
+   "official": true,
+   "group": "PRE AMP / Clean"
+  },
+  {
+   "cat": "Amp",
+   "name": "Brown Concert",
+   "real": "Fender Brownface Concert (6G12, Vibrato input)",
+   "official": true,
+   "group": "PRE AMP / Clean"
+  },
+  {
+   "cat": "Amp",
+   "name": "Brown Super",
+   "real": "Fender Brownface Super-Amp (6G4)",
+   "official": true,
+   "group": "PRE AMP / Clean"
+  },
+  {
+   "cat": "Amp",
+   "name": "Silver Twin",
+   "real": "1970s Fender Silverface Twin Reverb (AC568, Vibrato input)",
+   "official": true,
+   "group": "PRE AMP / Clean"
+  },
+  {
+   "cat": "Amp",
+   "name": "Silver Master",
+   "real": "Fender Silverface Bandmaster (early AB763)",
+   "official": true,
+   "group": "PRE AMP / Clean"
+  },
+  {
+   "cat": "Amp",
+   "name": "Superb Dual Clean",
+   "real": "Supro Dual-Tone 1624T (CH 1)",
+   "official": true,
+   "group": "PRE AMP / Clean"
+  },
+  {
+   "cat": "Amp",
+   "name": "Voxy 15 TB",
+   "real": "VOX AC15 (vintage, Top Boost)",
+   "official": true,
+   "group": "PRE AMP / Clean"
+  },
+  {
+   "cat": "Amp",
+   "name": "Voxy 30HW Norm",
+   "real": "VOX AC30HW (Normal channel)",
+   "official": true,
+   "group": "PRE AMP / Clean"
+  },
+  {
+   "cat": "Amp",
+   "name": "Hiway 103 Norm",
+   "real": "Hiwatt DR103 (Normal channel)",
+   "official": true,
+   "group": "PRE AMP / Clean"
+  },
+  {
+   "cat": "Amp",
+   "name": "Watchman",
+   "real": "Gibson Scout",
+   "official": true,
+   "group": "PRE AMP / Clean"
+  },
+  {
+   "cat": "Amp",
+   "name": "Jazz Clean",
+   "real": null,
+   "official": true,
+   "group": "PRE AMP / Clean",
+   "hint": "\"JC clean\" 2x12 solid-state jazz-amp combo (model not named)"
+  },
+  {
+   "cat": "Amp",
+   "name": "Emperor Clean",
+   "real": "Matchless Chieftain 212 (clean sound)",
+   "official": true,
+   "group": "PRE AMP / Clean"
+  },
+  {
+   "cat": "Amp",
+   "name": "Match 30 Clean",
+   "real": "Matchless DC-30",
+   "official": true,
+   "group": "PRE AMP / Clean"
+  },
+  {
+   "cat": "Amp",
+   "name": "Tang A30 Clean",
+   "real": "Orange AD30 (CH 1)",
+   "official": true,
+   "group": "PRE AMP / Clean"
+  },
+  {
+   "cat": "Amp",
+   "name": "Superstar Clean",
+   "real": "Mesa/Boogie Lone Star (clean channel)",
+   "official": true,
+   "group": "PRE AMP / Clean"
+  },
+  {
+   "cat": "Amp",
+   "name": "Glacian Clean",
+   "real": "Bogner Shiva 20th Anniversary (clean channel)",
+   "official": true,
+   "group": "PRE AMP / Clean"
+  },
+  {
+   "cat": "Amp",
+   "name": "Dr. 38 Clean",
+   "real": "Dr. Z Maz 38 Sr. (clean sound)",
+   "official": true,
+   "group": "PRE AMP / Clean"
+  },
+  {
+   "cat": "Amp",
+   "name": "Dr. 66",
+   "real": "Dr. Z Route 66",
+   "official": true,
+   "group": "PRE AMP / Clean"
+  },
+  {
+   "cat": "Amp",
+   "name": "Pendragon Clean",
+   "real": "Grindrod Pendragon PG20C (Normal channel, bright off)",
+   "official": true,
+   "group": "PRE AMP / Clean"
+  },
+  {
+   "cat": "Amp",
+   "name": "Pendragon Clean+",
+   "real": "Grindrod Pendragon PG20C (Normal channel, bright on)",
+   "official": true,
+   "group": "PRE AMP / Clean"
+  },
+  {
+   "cat": "Amp",
+   "name": "Press Wrecker",
+   "real": "Trainwreck Express",
+   "official": true,
+   "group": "PRE AMP / Clean"
+  },
+  {
+   "cat": "Amp",
+   "name": "Pool Wrecker",
+   "real": "Trainwreck Liverpool",
+   "official": true,
+   "group": "PRE AMP / Clean"
+  },
+  {
+   "cat": "Amp",
+   "name": "Hot Kitty Clean",
+   "real": "Bad Cat Hot Cat 30 (channel 1)",
+   "official": true,
+   "group": "PRE AMP / Clean"
+  },
+  {
+   "cat": "Amp",
+   "name": "Soloist 100 Clean",
+   "real": "Soldano SLO100 (Normal channel, clean)",
+   "official": true,
+   "group": "PRE AMP / Clean"
+  },
+  {
+   "cat": "Amp",
+   "name": "Soloist 100 Clean HQ",
+   "real": "Soldano SLO100 (Normal channel, clean)",
+   "official": true,
+   "group": "PRE AMP / Clean"
+  },
+  {
+   "cat": "Amp",
+   "name": "Dumbell ODS 1",
+   "real": "Dumble Overdrive Special (Overdrive section off)",
+   "official": true,
+   "group": "PRE AMP / Clean"
+  },
+  {
+   "cat": "Amp",
+   "name": "Petrus Clean HQ",
+   "real": "Mesa/Boogie JP-2C (preamp; the official text says CH2)",
+   "official": true,
+   "group": "PRE AMP / Clean"
+  },
+  {
+   "cat": "Amp",
+   "name": "Baseman Bright",
+   "real": "Fender Bassman (5F6-A, Bright channel)",
+   "official": true,
+   "group": "PRE AMP / Drive"
+  },
+  {
+   "cat": "Amp",
+   "name": "Brown King Drive",
+   "real": "Fender Brownface Vibro-King (FAT switch on)",
+   "official": true,
+   "group": "PRE AMP / Drive"
+  },
+  {
+   "cat": "Amp",
+   "name": "Voxy 30HW TB",
+   "real": "VOX AC30HW (Top Boost channel)",
+   "official": true,
+   "group": "PRE AMP / Drive"
+  },
+  {
+   "cat": "Amp",
+   "name": "Superb Dual Drive",
+   "real": "Supro Dual-Tone 1624T (CH 1+2 linked in parallel)",
+   "official": true,
+   "group": "PRE AMP / Drive"
+  },
+  {
+   "cat": "Amp",
+   "name": "Marshell Blues",
+   "real": "Marshall 1958 \"18 Watter\" / Mini Bluesbreaker combo",
+   "official": true,
+   "group": "PRE AMP / Drive"
+  },
+  {
+   "cat": "Amp",
+   "name": "Marshell 45",
+   "real": "Marshall JTM 45 (Normal channel)",
+   "official": true,
+   "group": "PRE AMP / Drive"
+  },
+  {
+   "cat": "Amp",
+   "name": "Marshell 45+",
+   "real": "Marshall JTM 45 (High Treble channel)",
+   "official": true,
+   "group": "PRE AMP / Drive"
+  },
+  {
+   "cat": "Amp",
+   "name": "Marshell 45 Jump",
+   "real": "Marshall JTM 45 (jumped channels)",
+   "official": true,
+   "group": "PRE AMP / Drive"
+  },
+  {
+   "cat": "Amp",
+   "name": "Marshell 50",
+   "real": "Marshall JMP 50 (Normal channel)",
+   "official": true,
+   "group": "PRE AMP / Drive"
+  },
+  {
+   "cat": "Amp",
+   "name": "Marshell 50+",
+   "real": "Marshall JMP 50 (High Treble channel)",
+   "official": true,
+   "group": "PRE AMP / Drive"
+  },
+  {
+   "cat": "Amp",
+   "name": "Marshell 50 Jump",
+   "real": "Marshall JMP 50 (jumped channels)",
+   "official": true,
+   "group": "PRE AMP / Drive"
+  },
+  {
+   "cat": "Amp",
+   "name": "Marshell SLP",
+   "real": "Marshall Super Lead 1959 (Normal channel)",
+   "official": true,
+   "group": "PRE AMP / Drive"
+  },
+  {
+   "cat": "Amp",
+   "name": "Marshell SLP+",
+   "real": "Marshall Super Lead 1959 (Bright channel)",
+   "official": true,
+   "group": "PRE AMP / Drive"
+  },
+  {
+   "cat": "Amp",
+   "name": "Marshell SLP Jump",
+   "real": "Marshall Super Lead 1959 (jumped channels)",
+   "official": true,
+   "group": "PRE AMP / Drive"
+  },
+  {
+   "cat": "Amp",
+   "name": "Marshell 800",
+   "real": "Marshall JCM800",
+   "official": true,
+   "group": "PRE AMP / Drive"
+  },
+  {
+   "cat": "Amp",
+   "name": "Pendragon Drive",
+   "real": "Grindrod Pendragon PG20C (Boost channel)",
+   "official": true,
+   "group": "PRE AMP / Drive"
+  },
+  {
+   "cat": "Amp",
+   "name": "Messe IIC+",
+   "real": "Mesa/Boogie Mark II C+ (Lead channel)",
+   "official": true,
+   "group": "PRE AMP / Drive"
+  },
+  {
+   "cat": "Amp",
+   "name": "Glacian Drive",
+   "real": "Bogner Shiva 20th Anniversary (drive channel)",
+   "official": true,
+   "group": "PRE AMP / Drive"
+  },
+  {
+   "cat": "Amp",
+   "name": "Tang A30 Drive",
+   "real": "Orange AD30 (CH 2)",
+   "official": true,
+   "group": "PRE AMP / Drive"
+  },
+  {
+   "cat": "Amp",
+   "name": "Fryman B",
+   "real": null,
+   "official": true,
+   "group": "PRE AMP / Drive",
+   "hint": "\"famous UK-style boutique amp head (BE channel)\" (not named)"
+  },
+  {
+   "cat": "Amp",
+   "name": "Boger XT Blue V",
+   "real": "Bogner Ecstasy (blue channel 2, vintage)",
+   "official": true,
+   "group": "PRE AMP / Drive"
+  },
+  {
+   "cat": "Amp",
+   "name": "Boger XT Blue M",
+   "real": "Bogner Ecstasy (blue channel 2, modern)",
+   "official": true,
+   "group": "PRE AMP / Drive"
+  },
+  {
+   "cat": "Amp",
+   "name": "Soloist 100 Crunch",
+   "real": "Soldano SLO100 (Normal channel, dirty)",
+   "official": true,
+   "group": "PRE AMP / Drive"
+  },
+  {
+   "cat": "Amp",
+   "name": "Soloist 100 Crunch HQ",
+   "real": "Soldano SLO100 (Normal channel, dirty)",
+   "official": true,
+   "group": "PRE AMP / Drive"
+  },
+  {
+   "cat": "Amp",
+   "name": "Emperor Drive",
+   "real": "Matchless Chieftain 212 (driven sound)",
+   "official": true,
+   "group": "PRE AMP / Drive"
+  },
+  {
+   "cat": "Amp",
+   "name": "Dr. 38 Drive",
+   "real": "Dr. Z Maz 38 Sr. (drive sound)",
+   "official": true,
+   "group": "PRE AMP / Drive"
+  },
+  {
+   "cat": "Amp",
+   "name": "Superstar Drive",
+   "real": "Mesa/Boogie Lone Star (drive channel)",
+   "official": true,
+   "group": "PRE AMP / Drive"
+  },
+  {
+   "cat": "Amp",
+   "name": "Hot Kitty Drive",
+   "real": "Bad Cat Hot Cat 30 (channel 2)",
+   "official": true,
+   "group": "PRE AMP / Drive"
+  },
+  {
+   "cat": "Amp",
+   "name": "Dumbell ODS 2",
+   "real": "Dumble Overdrive Special (Overdrive section on)",
+   "official": true,
+   "group": "PRE AMP / Drive"
+  },
+  {
+   "cat": "Amp",
+   "name": "Petrus Crunch HQ",
+   "real": "Mesa/Boogie JP-2C (CH2)",
+   "official": true,
+   "group": "PRE AMP / Drive"
+  },
+  {
+   "cat": "Amp",
+   "name": "Marshell 900",
+   "real": "Marshall JCM900 (model 4100, CH B)",
+   "official": true,
+   "group": "PRE AMP / Hi Gain"
+  },
+  {
+   "cat": "Amp",
+   "name": "Tang R100",
+   "real": "Orange Rockerverb 100",
+   "official": true,
+   "group": "PRE AMP / Hi Gain"
+  },
+  {
+   "cat": "Amp",
+   "name": "Messe IV Lead",
+   "real": "Mesa/Boogie Mark IV (Lead channel)",
+   "official": true,
+   "group": "PRE AMP / Hi Gain"
+  },
+  {
+   "cat": "Amp",
+   "name": "Soloist 100 Lead",
+   "real": "Soldano SLO100 (Overdrive channel)",
+   "official": true,
+   "group": "PRE AMP / Hi Gain"
+  },
+  {
+   "cat": "Amp",
+   "name": "Soloist 100 Lead HQ",
+   "real": "Soldano SLO100 (Overdrive channel)",
+   "official": true,
+   "group": "PRE AMP / Hi Gain"
+  },
+  {
+   "cat": "Amp",
+   "name": "Eddie 51",
+   "real": "Peavey 5150 (Lead channel)",
+   "official": true,
+   "group": "PRE AMP / Hi Gain"
+  },
+  {
+   "cat": "Amp",
+   "name": "Fryman HB",
+   "real": null,
+   "official": true,
+   "group": "PRE AMP / Hi Gain",
+   "hint": "\"famous UK-style boutique amp head (HBE channel)\" (not named)"
+  },
+  {
+   "cat": "Amp",
+   "name": "Engle Saga 1",
+   "real": "ENGL Savage 120 E610 (Channel 4, contour off)",
+   "official": true,
+   "group": "PRE AMP / Hi Gain"
+  },
+  {
+   "cat": "Amp",
+   "name": "Engle Saga 2",
+   "real": "ENGL Savage 120 E610 (Channel 4, contour on)",
+   "official": true,
+   "group": "PRE AMP / Hi Gain"
+  },
+  {
+   "cat": "Amp",
+   "name": "Powerengle Lead",
+   "real": "ENGL Powerball II E645/2 (lead channel 4)",
+   "official": true,
+   "group": "PRE AMP / Hi Gain"
+  },
+  {
+   "cat": "Amp",
+   "name": "Dizzle VH B",
+   "real": "Diezel VH4 (channel 3)",
+   "official": true,
+   "group": "PRE AMP / Hi Gain"
+  },
+  {
+   "cat": "Amp",
+   "name": "Dizzle VH S",
+   "real": "Diezel VH4 (channel 3)",
+   "official": true,
+   "group": "PRE AMP / Hi Gain"
+  },
+  {
+   "cat": "Amp",
+   "name": "Rector Dual V",
+   "real": "Mesa/Boogie Dual Rectifier (CH3, vintage)",
+   "official": true,
+   "group": "PRE AMP / Hi Gain"
+  },
+  {
+   "cat": "Amp",
+   "name": "Rector Dual M",
+   "real": "Mesa/Boogie Dual Rectifier (CH3, modern)",
+   "official": true,
+   "group": "PRE AMP / Hi Gain"
+  },
+  {
+   "cat": "Amp",
+   "name": "Dizzle VH+ B",
+   "real": "Diezel VH4 (channel 4)",
+   "official": true,
+   "group": "PRE AMP / Hi Gain"
+  },
+  {
+   "cat": "Amp",
+   "name": "Dizzle VH+ S",
+   "real": "Diezel VH4 (channel 4)",
+   "official": true,
+   "group": "PRE AMP / Hi Gain"
+  },
+  {
+   "cat": "Amp",
+   "name": "Boger XT Red V",
+   "real": "Bogner Ecstasy (red channel 3, vintage)",
+   "official": true,
+   "group": "PRE AMP / Hi Gain"
+  },
+  {
+   "cat": "Amp",
+   "name": "Boger XT Red M",
+   "real": "Bogner Ecstasy (red channel 3, modern)",
+   "official": true,
+   "group": "PRE AMP / Hi Gain"
+  },
+  {
+   "cat": "Amp",
+   "name": "Petrus Lead HQ",
+   "real": "Mesa/Boogie JP-2C (CH3)",
+   "official": true,
+   "group": "PRE AMP / Hi Gain"
+  },
+  {
+   "cat": "Amp",
+   "name": "Ampage Classic",
+   "real": "Ampeg SVT",
+   "official": true,
+   "group": "PRE AMP / Bass"
+  },
+  {
+   "cat": "Amp",
+   "name": "Ampage Flip",
+   "real": "Ampeg B-15 (Flip Top)",
+   "official": true,
+   "group": "PRE AMP / Bass"
+  },
+  {
+   "cat": "Amp",
+   "name": "Alchemy Pre",
+   "real": "Alembic F-2B",
+   "official": true,
+   "group": "PRE AMP / Bass"
+  },
+  {
+   "cat": "Amp",
+   "name": "Voxy Bass",
+   "real": "VOX AC-100",
+   "official": true,
+   "group": "PRE AMP / Bass"
+  },
+  {
+   "cat": "Amp",
+   "name": "Tang Bass",
+   "real": "Orange AD200B",
+   "official": true,
+   "group": "PRE AMP / Bass"
+  },
+  {
+   "cat": "Amp",
+   "name": "Messe Bass 400",
+   "real": "Mesa/Boogie Bass 400",
+   "official": true,
+   "group": "PRE AMP / Bass"
+  },
+  {
+   "cat": "Amp",
+   "name": "Acoustic Pre",
+   "real": "AER Colourizer 2",
+   "official": true,
+   "group": "PRE AMP / Acoustic"
+  },
+  {
+   "cat": "Amp",
+   "name": "AC Mix CH1",
+   "real": "AER Dual Mix 2 (channel 1)",
+   "official": true,
+   "group": "PRE AMP / Acoustic"
+  },
+  {
+   "cat": "Amp",
+   "name": "AC Mix CH2",
+   "real": "AER Dual Mix 2 (channel 2)",
+   "official": true,
+   "group": "PRE AMP / Acoustic"
+  },
+  {
+   "cat": "Amp",
+   "name": "AC MG",
+   "real": null,
+   "official": true,
+   "group": "PRE AMP / Acoustic"
+  },
+  {
+   "cat": "Amp",
+   "name": "AC PZ",
+   "real": null,
+   "official": true,
+   "group": "PRE AMP / Acoustic"
+  },
+  {
+   "cat": "Cab",
+   "name": "Voxy 1x10 A",
+   "real": "VOX 1x10\" combo cabinet",
+   "official": true,
+   "group": "CAB / Guitar Cab S"
+  },
+  {
+   "cat": "Cab",
+   "name": "Voxy 1x10 B",
+   "real": "vintage VOX 1x10\" combo cabinet",
+   "official": true,
+   "group": "CAB / Guitar Cab S"
+  },
+  {
+   "cat": "Cab",
+   "name": "Voxy GRN 1x10",
+   "real": "VOX 1x10\" combo cabinet with a 10-inch Celestion Greenback speaker",
+   "official": true,
+   "group": "CAB / Guitar Cab S"
+  },
+  {
+   "cat": "Cab",
+   "name": "Voxy Custom 1x10",
+   "real": "custom VOX AC4 combo cabinet",
+   "official": true,
+   "group": "CAB / Guitar Cab S"
+  },
+  {
+   "cat": "Cab",
+   "name": "TWD 1x10",
+   "real": "vintage Fender Tweed 1x10\" combo cabinet",
+   "official": true,
+   "group": "CAB / Guitar Cab S"
+  },
+  {
+   "cat": "Cab",
+   "name": "TWD VN 1x10",
+   "real": "custom Fender Tweed 1x10\" combo cabinet with a 10-inch Celestion G10 Vintage speaker",
+   "official": true,
+   "group": "CAB / Guitar Cab S"
+  },
+  {
+   "cat": "Cab",
+   "name": "Golden 1x10",
+   "real": "vintage Gibson 1x10\" combo cabinet",
+   "official": true,
+   "group": "CAB / Guitar Cab S"
+  },
+  {
+   "cat": "Cab",
+   "name": "UK Custom 1x12",
+   "real": "custom Marshall 1x12\" cabinet",
+   "official": true,
+   "group": "CAB / Guitar Cab S"
+  },
+  {
+   "cat": "Cab",
+   "name": "TWD 1x12",
+   "real": "vintage Fender Tweed 1x12\" combo cabinet",
+   "official": true,
+   "group": "CAB / Guitar Cab S"
+  },
+  {
+   "cat": "Cab",
+   "name": "TWD Dlx 1x12",
+   "real": "Fender Tweed Deluxe 1x12\" combo cabinet with a 12-inch Jensen P12R speaker",
+   "official": true,
+   "group": "CAB / Guitar Cab S"
+  },
+  {
+   "cat": "Cab",
+   "name": "Black 1x12",
+   "real": "Fender 1x12\" combo cabinet with a 12-inch Celestion Vintage 30 speaker",
+   "official": true,
+   "group": "CAB / Guitar Cab S"
+  },
+  {
+   "cat": "Cab",
+   "name": "Black Dlx 1x12 A",
+   "real": "vintage Fender Deluxe Reverb 1x12\" combo cabinet",
+   "official": true,
+   "group": "CAB / Guitar Cab S"
+  },
+  {
+   "cat": "Cab",
+   "name": "Black Dlx 1x12 B",
+   "real": "Fender Deluxe Reverb 1x12\" combo cabinet with a Jensen C12R speaker",
+   "official": true,
+   "group": "CAB / Guitar Cab S"
+  },
+  {
+   "cat": "Cab",
+   "name": "Black Dlx 1x12 C",
+   "real": "Fender Deluxe Reverb 1x12\" combo cabinet with a custom speaker",
+   "official": true,
+   "group": "CAB / Guitar Cab S"
+  },
+  {
+   "cat": "Cab",
+   "name": "Golden 1x12",
+   "real": "vintage Gibson 1x12\" combo cabinet",
+   "official": true,
+   "group": "CAB / Guitar Cab S"
+  },
+  {
+   "cat": "Cab",
+   "name": "Boger 2x12 A",
+   "real": "Bogner 2x12\" cabinet with two 12-inch Celestion Greenback speakers",
+   "official": true,
+   "group": "CAB / Guitar Cab S"
+  },
+  {
+   "cat": "Cab",
+   "name": "Boger 2x12 B",
+   "real": "Bogner 2x12\" cabinet with two 12-inch Celestion Vintage 30 speakers",
+   "official": true,
+   "group": "CAB / Guitar Cab S"
+  },
+  {
+   "cat": "Cab",
+   "name": "Glacian 2x12 A",
+   "real": "Bogner Shiva 2x12\" cabinet",
+   "official": true,
+   "group": "CAB / Guitar Cab S"
+  },
+  {
+   "cat": "Cab",
+   "name": "Glacian 2x12 B",
+   "real": "Bogner Shiva 2x12\" cabinet with Celestion Alnico Gold speakers",
+   "official": true,
+   "group": "CAB / Guitar Cab S"
+  },
+  {
+   "cat": "Cab",
+   "name": "Tang 2x12 A",
+   "real": "custom Orange PPC212 2x12\" cabinet",
+   "official": true,
+   "group": "CAB / Guitar Cab S"
+  },
+  {
+   "cat": "Cab",
+   "name": "Tang 2x12 B",
+   "real": "Orange PPC212 2x12\" cabinet",
+   "official": true,
+   "group": "CAB / Guitar Cab S"
+  },
+  {
+   "cat": "Cab",
+   "name": "Messe 2x12",
+   "real": "custom Mesa/Boogie 2x12\" cabinet",
+   "official": true,
+   "group": "CAB / Guitar Cab S"
+  },
+  {
+   "cat": "Cab",
+   "name": "Rector 2x12 A",
+   "real": "Mesa/Boogie Rectifier 2x12\" cabinet with two 12-inch Celestion Vintage 30 speakers",
+   "official": true,
+   "group": "CAB / Guitar Cab S"
+  },
+  {
+   "cat": "Cab",
+   "name": "Rector 2x12 B",
+   "real": "Mesa/Boogie Rectifier 2x12\" cabinet with two 12-inch Celestion G12H-30 speakers",
+   "official": true,
+   "group": "CAB / Guitar Cab S"
+  },
+  {
+   "cat": "Cab",
+   "name": "Rector 2x12 C",
+   "real": "modified Mesa/Boogie Rectifier 2x12\" cabinet with two 12-inch Celestion G12M speakers",
+   "official": true,
+   "group": "CAB / Guitar Cab S"
+  },
+  {
+   "cat": "Cab",
+   "name": "Voxy 2x12 A",
+   "real": "VOX AC30 combo cabinet with two 12-inch Celestion Alnico Blue speakers",
+   "official": true,
+   "group": "CAB / Guitar Cab S"
+  },
+  {
+   "cat": "Cab",
+   "name": "Voxy 2x12 B",
+   "real": "VOX AC30 combo cabinet with two 12-inch Celestion G12H-30 speakers",
+   "official": true,
+   "group": "CAB / Guitar Cab S"
+  },
+  {
+   "cat": "Cab",
+   "name": "Voxy Cream 2x12",
+   "real": "VOX AC30 combo cabinet with two 12-inch Celestion Alnico Cream speakers",
+   "official": true,
+   "group": "CAB / Guitar Cab S"
+  },
+  {
+   "cat": "Cab",
+   "name": "Voxy Green 2x12",
+   "real": "VOX AC30 combo cabinet with two 12-inch Celestion Greenback speakers",
+   "official": true,
+   "group": "CAB / Guitar Cab S"
+  },
+  {
+   "cat": "Cab",
+   "name": "Voxy Gold 2x12",
+   "real": "VOX AC30 combo cabinet with two 12-inch Celestion Alnico Gold speakers",
+   "official": true,
+   "group": "CAB / Guitar Cab S"
+  },
+  {
+   "cat": "Cab",
+   "name": "Boger 4x10 A",
+   "real": "Bogner 4x10\" cabinet",
+   "official": true,
+   "group": "CAB / Guitar Cab L"
+  },
+  {
+   "cat": "Cab",
+   "name": "Boger 4x10 B",
+   "real": "modified Bogner 4x10\" cabinet",
+   "official": true,
+   "group": "CAB / Guitar Cab L"
+  },
+  {
+   "cat": "Cab",
+   "name": "Super 4x10 A",
+   "real": "Fender Super Reverb 4x10\" cabinet with four 10-inch Jensen speakers",
+   "official": true,
+   "group": "CAB / Guitar Cab L"
+  },
+  {
+   "cat": "Cab",
+   "name": "Super 4x10 B",
+   "real": "vintage Fender Super Reverb 4x10\" cabinet with Fender speakers",
+   "official": true,
+   "group": "CAB / Guitar Cab L"
+  },
+  {
+   "cat": "Cab",
+   "name": "Boger 4x12 A",
+   "real": "Bogner 4x12\" cabinet with four 12-inch Celestion G12T-75 speakers",
+   "official": true,
+   "group": "CAB / Guitar Cab L"
+  },
+  {
+   "cat": "Cab",
+   "name": "Boger 4x12 B",
+   "real": "Bogner 4x12\" cabinet with four 12-inch Celestion Vintage 30 speakers",
+   "official": true,
+   "group": "CAB / Guitar Cab L"
+  },
+  {
+   "cat": "Cab",
+   "name": "Dizzle 4x12 A",
+   "real": "Diezel 4x12\" cabinet with four 12-inch Celestion G12K-100 speakers",
+   "official": true,
+   "group": "CAB / Guitar Cab L"
+  },
+  {
+   "cat": "Cab",
+   "name": "Dizzle 4x12 B",
+   "real": "Diezel 4x12\" cabinet with four 12-inch Celestion Vintage 30 speakers",
+   "official": true,
+   "group": "CAB / Guitar Cab L"
+  },
+  {
+   "cat": "Cab",
+   "name": "Eddie 4x12 A",
+   "real": "EVH 5150III 4x12\" cabinet",
+   "official": true,
+   "group": "CAB / Guitar Cab L"
+  },
+  {
+   "cat": "Cab",
+   "name": "Eddie 4x12 B",
+   "real": "modified EVH 5150III 4x12\" cabinet",
+   "official": true,
+   "group": "CAB / Guitar Cab L"
+  },
+  {
+   "cat": "Cab",
+   "name": "Engle 4x12 A",
+   "real": "ENGL 4x12\" cabinet with four 12-inch Celestion Vintage 30 speakers",
+   "official": true,
+   "group": "CAB / Guitar Cab L"
+  },
+  {
+   "cat": "Cab",
+   "name": "Engle 4x12 B",
+   "real": "ENGL 4x12\" cabinet with four 12-inch Celestion Greenback speakers",
+   "official": true,
+   "group": "CAB / Guitar Cab L"
+  },
+  {
+   "cat": "Cab",
+   "name": "Fryman 4x12 A",
+   "real": "boutique UK-style brand 4x12\" cabinet with four 12-inch Celestion Greenback speakers",
+   "official": true,
+   "group": "CAB / Guitar Cab L"
+  },
+  {
+   "cat": "Cab",
+   "name": "Fryman 4x12 B",
+   "real": "boutique UK-style brand 4x12\" cabinet with four 12-inch Celestion Vintage 30 speakers",
+   "official": true,
+   "group": "CAB / Guitar Cab L"
+  },
+  {
+   "cat": "Cab",
+   "name": "UK Cream 4x12",
+   "real": "Marshall 4x12\" cabinet with four 12-inch Celestion G12H-30 speakers",
+   "official": true,
+   "group": "CAB / Guitar Cab L"
+  },
+  {
+   "cat": "Cab",
+   "name": "UK Check 4x12",
+   "real": "vintage Marshall \"Checkboard\" 4x12\" cabinet",
+   "official": true,
+   "group": "CAB / Guitar Cab L"
+  },
+  {
+   "cat": "Cab",
+   "name": "UK Green 4x12",
+   "real": "vintage Marshall 4x12\" cabinet with four 12-inch Celestion Greenback speakers",
+   "official": true,
+   "group": "CAB / Guitar Cab L"
+  },
+  {
+   "cat": "Cab",
+   "name": "UK Custom 4x12",
+   "real": "custom vintage Marshall 4x12\" cabinet with four 12-inch Electro-Voice EVM12L speakers",
+   "official": true,
+   "group": "CAB / Guitar Cab L"
+  },
+  {
+   "cat": "Cab",
+   "name": "UK Vintage 4x12",
+   "real": "vintage Marshall 4x12\" cabinet with four 12-inch Marshall speakers",
+   "official": true,
+   "group": "CAB / Guitar Cab L"
+  },
+  {
+   "cat": "Cab",
+   "name": "UK Black 4x12",
+   "real": "vintage Marshall 4x12\" cabinet with four 12-inch Celestion Blackback speakers",
+   "official": true,
+   "group": "CAB / Guitar Cab L"
+  },
+  {
+   "cat": "Cab",
+   "name": "UK 82 4x12",
+   "real": "Marshall 1982B 4x12\" cabinet",
+   "official": true,
+   "group": "CAB / Guitar Cab L"
+  },
+  {
+   "cat": "Cab",
+   "name": "Tang 4x12 A",
+   "real": "Orange PPC412 4x12\" cabinet",
+   "official": true,
+   "group": "CAB / Guitar Cab L"
+  },
+  {
+   "cat": "Cab",
+   "name": "Tang 4x12 B",
+   "real": "vintage Orange 4x12\" cabinet",
+   "official": true,
+   "group": "CAB / Guitar Cab L"
+  },
+  {
+   "cat": "Cab",
+   "name": "Tang 4x12 C",
+   "real": "custom vintage Orange 4x12\" cabinet",
+   "official": true,
+   "group": "CAB / Guitar Cab L"
+  },
+  {
+   "cat": "Cab",
+   "name": "Messe 4x12 A",
+   "real": "Mesa/Boogie 4x12\" cabinet with \"Vintage Black Shadow\" speakers",
+   "official": true,
+   "group": "CAB / Guitar Cab L"
+  },
+  {
+   "cat": "Cab",
+   "name": "Messe 4x12 B",
+   "real": "Mesa/Boogie 4x12\" cabinet with four 12-inch Celestion Vintage 30 speakers",
+   "official": true,
+   "group": "CAB / Guitar Cab L"
+  },
+  {
+   "cat": "Cab",
+   "name": "Rector 4x12 A",
+   "real": "custom Mesa/Boogie Rectifier 4x12\" cabinet with four 12-inch Eminence speakers",
+   "official": true,
+   "group": "CAB / Guitar Cab L"
+  },
+  {
+   "cat": "Cab",
+   "name": "Rector 4x12 B",
+   "real": "Mesa/Boogie Rectifier \"Traditional\" 4x12\" cabinet",
+   "official": true,
+   "group": "CAB / Guitar Cab L"
+  },
+  {
+   "cat": "Cab",
+   "name": "Rector 4x12 C",
+   "real": "Mesa/Boogie Rectifier \"Oversized\" 4x12\" cabinet",
+   "official": true,
+   "group": "CAB / Guitar Cab L"
+  },
+  {
+   "cat": "Cab",
+   "name": "Rector 4x12 D",
+   "real": "custom Mesa/Boogie Rectifier 4x12\" cabinet with four 12-inch Celestion G12M-65 speakers",
+   "official": true,
+   "group": "CAB / Guitar Cab L"
+  },
+  {
+   "cat": "Cab",
+   "name": "Ampage 2x10 A",
+   "real": "vintage Ampeg 2x10\" cabinet",
+   "official": true,
+   "group": "CAB / Bass Cab"
+  },
+  {
+   "cat": "Cab",
+   "name": "Ampage 2x10 B",
+   "real": "Ampeg SVT-210AV 2x10\" cabinet",
+   "official": true,
+   "group": "CAB / Bass Cab"
+  },
+  {
+   "cat": "Cab",
+   "name": "Ampage 2x10 C",
+   "real": "modified vintage Ampeg 2x10\" cabinet",
+   "official": true,
+   "group": "CAB / Bass Cab"
+  },
+  {
+   "cat": "Cab",
+   "name": "Ampage 2x10 D",
+   "real": "Ampeg SVT-210AV 2x10\" cabinet with Ampeg speakers",
+   "official": true,
+   "group": "CAB / Bass Cab"
+  },
+  {
+   "cat": "Cab",
+   "name": "Ampage 4x10 A",
+   "real": "vintage Ampeg 4x10\" cabinet",
+   "official": true,
+   "group": "CAB / Bass Cab"
+  },
+  {
+   "cat": "Cab",
+   "name": "Ampage 4x10 B",
+   "real": "Ampeg SVT-410HLF 4x10\" cabinet",
+   "official": true,
+   "group": "CAB / Bass Cab"
+  },
+  {
+   "cat": "Cab",
+   "name": "Ampage 4x10 C",
+   "real": "modified Ampeg SVT-410HLF 4x10\" cabinet",
+   "official": true,
+   "group": "CAB / Bass Cab"
+  },
+  {
+   "cat": "Cab",
+   "name": "Ampage 4x10 D",
+   "real": "modified vintage Ampeg 4x10\" cabinet",
+   "official": true,
+   "group": "CAB / Bass Cab"
+  },
+  {
+   "cat": "Other",
+   "name": "Dreadnought 1",
+   "real": null,
+   "official": true,
+   "group": "IR / Acoustic IR",
+   "hint": "dreadnought steel-string acoustic (body type, no make named)"
+  },
+  {
+   "cat": "Other",
+   "name": "Dreadnought 2",
+   "real": null,
+   "official": true,
+   "group": "IR / Acoustic IR",
+   "hint": "dreadnought steel-string acoustic (body type, no make named)"
+  },
+  {
+   "cat": "Other",
+   "name": "Orchestral",
+   "real": null,
+   "official": true,
+   "group": "IR / Acoustic IR",
+   "hint": "OM-type steel-string acoustic (body type, no make named)"
+  },
+  {
+   "cat": "Other",
+   "name": "Jumbo",
+   "real": null,
+   "official": true,
+   "group": "IR / Acoustic IR",
+   "hint": "jumbo steel-string acoustic (body type, no make named)"
+  },
+  {
+   "cat": "Other",
+   "name": "Hum Bird",
+   "real": null,
+   "official": true,
+   "group": "IR / Acoustic IR",
+   "hint": "iconic \"H-Bird\" steel-string acoustic (not named further)"
+  },
+  {
+   "cat": "Other",
+   "name": "Auditorium",
+   "real": null,
+   "official": true,
+   "group": "IR / Acoustic IR",
+   "hint": "GA-type steel-string acoustic (body type, no make named)"
+  },
+  {
+   "cat": "Other",
+   "name": "Classical",
+   "real": null,
+   "official": true,
+   "group": "IR / Acoustic IR",
+   "hint": "classical guitar (generic)"
+  },
+  {
+   "cat": "Other",
+   "name": "Mandolin",
+   "real": null,
+   "official": true,
+   "group": "IR / Acoustic IR",
+   "hint": "mandolin (generic)"
+  },
+  {
+   "cat": "Other",
+   "name": "Fretless Bass",
+   "real": null,
+   "official": true,
+   "group": "IR / Acoustic IR",
+   "hint": "fretless acoustic bass (generic)"
+  },
+  {
+   "cat": "Other",
+   "name": "Double Bass",
+   "real": null,
+   "official": true,
+   "group": "IR / Acoustic IR",
+   "hint": "double bass (generic)"
+  },
+  {
+   "cat": "Cab",
+   "name": "Blue 1x12 Close",
+   "real": "1x12 close back cabinet with one 12-inch Celestion Alnico Blue speaker",
+   "official": true,
+   "group": "IR / Celestion IR"
+  },
+  {
+   "cat": "Cab",
+   "name": "Blue 1x12 Open",
+   "real": "1x12 open back cabinet with one 12-inch Celestion Alnico Blue speaker",
+   "official": true,
+   "group": "IR / Celestion IR"
+  },
+  {
+   "cat": "Cab",
+   "name": "G12H-C 1x12 Close",
+   "real": "1x12 close back cabinet with one 12-inch Celestion G12H Creamback speaker",
+   "official": true,
+   "group": "IR / Celestion IR"
+  },
+  {
+   "cat": "Cab",
+   "name": "G12H-C 1x12 Open",
+   "real": "1x12 open back cabinet with one 12-inch Celestion G12H Creamback speaker",
+   "official": true,
+   "group": "IR / Celestion IR"
+  },
+  {
+   "cat": "Cab",
+   "name": "Blue 2x12 Close",
+   "real": "2x12 close back cabinet with two 12-inch Celestion Alnico Blue speakers",
+   "official": true,
+   "group": "IR / Celestion IR"
+  },
+  {
+   "cat": "Cab",
+   "name": "Blue 2x12 Open",
+   "real": "2x12 open back cabinet with two 12-inch Celestion Alnico Blue speakers",
+   "official": true,
+   "group": "IR / Celestion IR"
+  },
+  {
+   "cat": "Cab",
+   "name": "G12H-A 2x12 Close",
+   "real": "2x12 close back cabinet with two 12-inch Celestion G12H Anniversary speakers",
+   "official": true,
+   "group": "IR / Celestion IR"
+  },
+  {
+   "cat": "Cab",
+   "name": "G12H-A 2x12 Open",
+   "real": "2x12 open back cabinet with two 12-inch Celestion G12H Anniversary speakers",
+   "official": true,
+   "group": "IR / Celestion IR"
+  },
+  {
+   "cat": "Cab",
+   "name": "G12H-C 2x12 Close",
+   "real": "2x12 close back cabinet with two 12-inch Celestion G12H Creamback speakers",
+   "official": true,
+   "group": "IR / Celestion IR"
+  },
+  {
+   "cat": "Cab",
+   "name": "G12H-C 2x12 Open",
+   "real": "2x12 open back cabinet with two 12-inch Celestion G12H Creamback speakers",
+   "official": true,
+   "group": "IR / Celestion IR"
+  },
+  {
+   "cat": "Cab",
+   "name": "G12M-C 2x12 Close",
+   "real": "2x12 close back cabinet with two 12-inch Celestion G12M Creamback speakers",
+   "official": true,
+   "group": "IR / Celestion IR"
+  },
+  {
+   "cat": "Cab",
+   "name": "G12M-C 2x12 Open",
+   "real": "2x12 open back cabinet with two 12-inch Celestion G12M Creamback speakers",
+   "official": true,
+   "group": "IR / Celestion IR"
+  },
+  {
+   "cat": "Cab",
+   "name": "Green 2x12",
+   "real": "2x12 close back cabinet with two 12-inch Celestion G12M Greenback speakers",
+   "official": true,
+   "group": "IR / Celestion IR"
+  },
+  {
+   "cat": "Cab",
+   "name": "V30 2x12",
+   "real": "2x12 close back cabinet with two 12-inch Celestion Vintage 30 speakers",
+   "official": true,
+   "group": "IR / Celestion IR"
+  },
+  {
+   "cat": "Cab",
+   "name": "G12-65 4x12",
+   "real": "4x12 close back cabinet with four 12-inch Celestion G12-65 speakers",
+   "official": true,
+   "group": "IR / Celestion IR"
+  },
+  {
+   "cat": "Cab",
+   "name": "G12H-A 4x12",
+   "real": "4x12 close back cabinet with four 12-inch Celestion G12H Anniversary speakers",
+   "official": true,
+   "group": "IR / Celestion IR"
+  },
+  {
+   "cat": "Cab",
+   "name": "G12H-C 4x12",
+   "real": "4x12 close back cabinet with four 12-inch Celestion G12H Creamback speakers",
+   "official": true,
+   "group": "IR / Celestion IR"
+  },
+  {
+   "cat": "Cab",
+   "name": "G12M-C 4x12",
+   "real": "4x12 close back cabinet with four 12-inch Celestion G12M Creamback speakers",
+   "official": true,
+   "group": "IR / Celestion IR"
+  },
+  {
+   "cat": "Cab",
+   "name": "Green 4x12",
+   "real": "4x12 close back cabinet with four 12-inch Celestion G12M Greenback speakers",
+   "official": true,
+   "group": "IR / Celestion IR"
+  },
+  {
+   "cat": "Cab",
+   "name": "V30 4x12",
+   "real": "4x12 close back cabinet with four 12-inch Celestion Vintage 30 speakers",
+   "official": true,
+   "group": "IR / Celestion IR"
+  },
+  {
+   "cat": "Cab",
+   "name": "User IR 1~50",
+   "real": null,
+   "official": true,
+   "group": "IR / Celestion IR"
+  },
+  {
+   "cat": "EQ",
+   "name": "Guitar EQ 1",
+   "real": null,
+   "official": true,
+   "group": "EQ"
+  },
+  {
+   "cat": "EQ",
+   "name": "Guitar EQ 2",
+   "real": null,
+   "official": true,
+   "group": "EQ"
+  },
+  {
+   "cat": "EQ",
+   "name": "Bass EQ 1",
+   "real": null,
+   "official": true,
+   "group": "EQ"
+  },
+  {
+   "cat": "EQ",
+   "name": "Bass EQ 2",
+   "real": null,
+   "official": true,
+   "group": "EQ"
+  },
+  {
+   "cat": "EQ",
+   "name": "V-EQ",
+   "real": "Mesa/Boogie 5-band graphic EQ (Mark Series amps)",
+   "official": true,
+   "group": "EQ"
+  },
+  {
+   "cat": "EQ",
+   "name": "Graphic 7",
+   "real": null,
+   "official": true,
+   "group": "EQ",
+   "hint": "\"widely used white guitar EQ pedal\" (not named)"
+  },
+  {
+   "cat": "EQ",
+   "name": "Graphic 7B",
+   "real": null,
+   "official": true,
+   "group": "EQ",
+   "hint": "\"widely used white bass EQ pedal\" (not named)"
+  },
+  {
+   "cat": "EQ",
+   "name": "Para EQ 1",
+   "real": null,
+   "official": true,
+   "group": "EQ"
+  },
+  {
+   "cat": "EQ",
+   "name": "Para EQ 2",
+   "real": null,
+   "official": true,
+   "group": "EQ"
+  },
+  {
+   "cat": "EQ",
+   "name": "Graphic EQ",
+   "real": null,
+   "official": true,
+   "group": "EQ"
+  },
+  {
+   "cat": "Mod",
+   "name": "Aozora Chorus",
+   "real": "Arion SCH-1 Stereo Chorus",
+   "official": true,
+   "group": "MOD / Chorus"
+  },
+  {
+   "cat": "Mod",
+   "name": "Grand Choruium",
+   "real": null,
+   "official": true,
+   "group": "MOD / Chorus",
+   "hint": "chorus mode of a \"legendary 1970s ensemble chorus pedal\" (not named)"
+  },
+  {
+   "cat": "Mod",
+   "name": "Liquid C",
+   "real": null,
+   "official": true,
+   "group": "MOD / Chorus",
+   "hint": "\"legendary 4-button stereo chorus pedal\" (not named)"
+  },
+  {
+   "cat": "Mod",
+   "name": "Bass Chorus",
+   "real": null,
+   "official": true,
+   "group": "MOD / Chorus",
+   "hint": "\"famous ensemble chorus unit\" tuned for bass (not named)"
+  },
+  {
+   "cat": "Mod",
+   "name": "Liquid Dream",
+   "real": "Voodoo Lab Analog Chorus",
+   "official": true,
+   "group": "MOD / Chorus"
+  },
+  {
+   "cat": "Mod",
+   "name": "3D Chorus",
+   "real": null,
+   "official": true,
+   "group": "MOD / Chorus"
+  },
+  {
+   "cat": "Mod",
+   "name": "Flanger",
+   "real": null,
+   "official": true,
+   "group": "MOD / Flanger"
+  },
+  {
+   "cat": "Mod",
+   "name": "Bass Flanger",
+   "real": null,
+   "official": true,
+   "group": "MOD / Flanger"
+  },
+  {
+   "cat": "Mod",
+   "name": "Neg Flanger",
+   "real": null,
+   "official": true,
+   "group": "MOD / Flanger"
+  },
+  {
+   "cat": "Mod",
+   "name": "Trem Flanger",
+   "real": null,
+   "official": true,
+   "group": "MOD / Flanger"
+  },
+  {
+   "cat": "Mod",
+   "name": "Pulser",
+   "real": null,
+   "official": true,
+   "group": "MOD / Vibrato",
+   "hint": "\"super rare all-analog vintage vibrato pedal\" (not named)"
+  },
+  {
+   "cat": "Mod",
+   "name": "Grand Vibrato",
+   "real": null,
+   "official": true,
+   "group": "MOD / Vibrato",
+   "hint": "vibrato mode of a \"legendary 1970s ensemble chorus pedal\" (not named)"
+  },
+  {
+   "cat": "Mod",
+   "name": "Vibrato",
+   "real": null,
+   "official": true,
+   "group": "MOD / Vibrato"
+  },
+  {
+   "cat": "Mod",
+   "name": "Vibrato T",
+   "real": null,
+   "official": true,
+   "group": "MOD / Vibrato"
+  },
+  {
+   "cat": "Mod",
+   "name": "90 Phaser",
+   "real": "MXR M101 Phase 90",
+   "official": true,
+   "group": "MOD / Phaser"
+  },
+  {
+   "cat": "Mod",
+   "name": "Green Phaser",
+   "real": null,
+   "official": true,
+   "group": "MOD / Phaser",
+   "hint": "phase sound \"popular since 1977\" (not named)"
+  },
+  {
+   "cat": "Mod",
+   "name": "Stone Phaser",
+   "real": "Electro-Harmonix Small Stone (1970s)",
+   "official": true,
+   "group": "MOD / Phaser"
+  },
+  {
+   "cat": "Mod",
+   "name": "Notch Phaser",
+   "real": null,
+   "official": true,
+   "group": "MOD / Phaser"
+  },
+  {
+   "cat": "Mod",
+   "name": "Pan Phaser",
+   "real": null,
+   "official": true,
+   "group": "MOD / Phaser"
+  },
+  {
+   "cat": "Mod",
+   "name": "Minivibe",
+   "real": "Voodoo Lab Micro Vibe",
+   "official": true,
+   "group": "MOD / Phaser"
+  },
+  {
+   "cat": "Mod",
+   "name": "Revolver",
+   "real": "Shin-ei Uni-Vibe (vintage)",
+   "official": true,
+   "group": "MOD / Phaser"
+  },
+  {
+   "cat": "Mod",
+   "name": "Helicopter",
+   "real": "Demeter TRM-1 Tremulator",
+   "official": true,
+   "group": "MOD / Tremolo"
+  },
+  {
+   "cat": "Mod",
+   "name": "Custom Trem",
+   "real": null,
+   "official": true,
+   "group": "MOD / Tremolo"
+  },
+  {
+   "cat": "Mod",
+   "name": "Rotary",
+   "real": null,
+   "official": true,
+   "group": "MOD / Rotary",
+   "hint": "rotary speaker (generic)"
+  },
+  {
+   "cat": "Mod",
+   "name": "Classic Stereolizer",
+   "real": null,
+   "official": true,
+   "group": "MOD / Expanding"
+  },
+  {
+   "cat": "Mod",
+   "name": "Modern Stereolizer",
+   "real": null,
+   "official": true,
+   "group": "MOD / Expanding"
+  },
+  {
+   "cat": "Mod",
+   "name": "Stereo Expander",
+   "real": null,
+   "official": true,
+   "group": "MOD / Expanding"
+  },
+  {
+   "cat": "Mod",
+   "name": "Sweller",
+   "real": null,
+   "official": true,
+   "group": "MOD / Slow Attack"
+  },
+  {
+   "cat": "Mod",
+   "name": "Freeze",
+   "real": null,
+   "official": true,
+   "group": "MOD / Special"
+  },
+  {
+   "cat": "Delay",
+   "name": "Analog Delay M",
+   "real": null,
+   "official": true,
+   "group": "DLY"
+  },
+  {
+   "cat": "Delay",
+   "name": "Analog Delay S",
+   "real": null,
+   "official": true,
+   "group": "DLY"
+  },
+  {
+   "cat": "Delay",
+   "name": "BBD Delay M",
+   "real": null,
+   "official": true,
+   "group": "DLY"
+  },
+  {
+   "cat": "Delay",
+   "name": "BBD Delay S",
+   "real": null,
+   "official": true,
+   "group": "DLY"
+  },
+  {
+   "cat": "Delay",
+   "name": "Digital Delay M",
+   "real": null,
+   "official": true,
+   "group": "DLY"
+  },
+  {
+   "cat": "Delay",
+   "name": "Digital Delay S",
+   "real": null,
+   "official": true,
+   "group": "DLY"
+  },
+  {
+   "cat": "Delay",
+   "name": "Digital Delay HQ",
+   "real": null,
+   "official": true,
+   "group": "DLY",
+   "hint": "\"popular 11-mode digital reverb/delay pedal\" (not named)"
+  },
+  {
+   "cat": "Delay",
+   "name": "Tape Delay M",
+   "real": null,
+   "official": true,
+   "group": "DLY",
+   "hint": "tape echo machine (generic)"
+  },
+  {
+   "cat": "Delay",
+   "name": "Tape Delay S",
+   "real": null,
+   "official": true,
+   "group": "DLY",
+   "hint": "tape echo machine (generic)"
+  },
+  {
+   "cat": "Delay",
+   "name": "Dual Delay",
+   "real": null,
+   "official": true,
+   "group": "DLY"
+  },
+  {
+   "cat": "Delay",
+   "name": "Ping-Pong",
+   "real": null,
+   "official": true,
+   "group": "DLY"
+  },
+  {
+   "cat": "Delay",
+   "name": "Sweep Delay",
+   "real": null,
+   "official": true,
+   "group": "DLY"
+  },
+  {
+   "cat": "Delay",
+   "name": "Tremolo Delay",
+   "real": null,
+   "official": true,
+   "group": "DLY"
+  },
+  {
+   "cat": "Delay",
+   "name": "Lo-Fi Delay",
+   "real": null,
+   "official": true,
+   "group": "DLY"
+  },
+  {
+   "cat": "Delay",
+   "name": "Ring Delay",
+   "real": null,
+   "official": true,
+   "group": "DLY"
+  },
+  {
+   "cat": "Delay",
+   "name": "Reverse Delay",
+   "real": null,
+   "official": true,
+   "group": "DLY"
+  },
+  {
+   "cat": "Delay",
+   "name": "Vintage Rack",
+   "real": null,
+   "official": true,
+   "group": "DLY",
+   "hint": "1980s rack-mount delay (not named)"
+  },
+  {
+   "cat": "Delay",
+   "name": "Ambience 1",
+   "real": null,
+   "official": true,
+   "group": "DLY"
+  },
+  {
+   "cat": "Delay",
+   "name": "Ambience 2",
+   "real": null,
+   "official": true,
+   "group": "DLY"
+  },
+  {
+   "cat": "Delay",
+   "name": "Infidelay 1",
+   "real": null,
+   "official": true,
+   "group": "DLY"
+  },
+  {
+   "cat": "Delay",
+   "name": "Infidelay 2",
+   "real": null,
+   "official": true,
+   "group": "DLY"
+  },
+  {
+   "cat": "Delay",
+   "name": "Sweetie",
+   "real": null,
+   "official": true,
+   "group": "DLY",
+   "hint": "analog BBD delay pedal \"with a wine red chassis and REPEAT RATE control\" (not named)"
+  },
+  {
+   "cat": "Delay",
+   "name": "Recaller",
+   "real": "Electro-Harmonix Deluxe Memory Man (early 4-knob \"Blue Face\", SAD1024)",
+   "official": true,
+   "group": "DLY"
+  },
+  {
+   "cat": "Delay",
+   "name": "Ekopress 80",
+   "real": "Maxon AD80 Analog Delay (early MN3005 version)",
+   "official": true,
+   "group": "DLY"
+  },
+  {
+   "cat": "Delay",
+   "name": "Ekopress 900",
+   "real": "Maxon AD900 Analog Delay",
+   "official": true,
+   "group": "DLY"
+  },
+  {
+   "cat": "Delay",
+   "name": "Ekopress 999",
+   "real": "Maxon AD999 Analog Delay",
+   "official": true,
+   "group": "DLY"
+  },
+  {
+   "cat": "Delay",
+   "name": "2290 Mod",
+   "real": "TC Electronic 2290 Dynamic Digital Delay",
+   "official": true,
+   "group": "DLY"
+  },
+  {
+   "cat": "Delay",
+   "name": "2290 Ducker",
+   "real": "TC Electronic 2290 Dynamic Digital Delay (ducking)",
+   "official": true,
+   "group": "DLY"
+  },
+  {
+   "cat": "Delay",
+   "name": "Multitap Echo",
+   "real": null,
+   "official": true,
+   "group": "DLY",
+   "hint": "multi-head tape echo unit (not named)"
+  },
+  {
+   "cat": "Delay",
+   "name": "Glitch Delay",
+   "real": null,
+   "official": true,
+   "group": "DLY"
+  },
+  {
+   "cat": "Delay",
+   "name": "Icy Delay",
+   "real": null,
+   "official": true,
+   "group": "DLY"
+  },
+  {
+   "cat": "Delay",
+   "name": "Bloodless Delay",
+   "real": null,
+   "official": true,
+   "group": "DLY"
+  },
+  {
+   "cat": "Reverb",
+   "name": "Studio",
+   "real": null,
+   "official": true,
+   "group": "RVB"
+  },
+  {
+   "cat": "Reverb",
+   "name": "Club",
+   "real": null,
+   "official": true,
+   "group": "RVB"
+  },
+  {
+   "cat": "Reverb",
+   "name": "Concert",
+   "real": null,
+   "official": true,
+   "group": "RVB"
+  },
+  {
+   "cat": "Reverb",
+   "name": "Arena",
+   "real": null,
+   "official": true,
+   "group": "RVB"
+  },
+  {
+   "cat": "Reverb",
+   "name": "Small Plate",
+   "real": null,
+   "official": true,
+   "group": "RVB"
+  },
+  {
+   "cat": "Reverb",
+   "name": "Large Plate",
+   "real": null,
+   "official": true,
+   "group": "RVB"
+  },
+  {
+   "cat": "Reverb",
+   "name": "140 Plate HQ",
+   "real": "EMT 140 plate reverberator",
+   "official": true,
+   "group": "RVB"
+  },
+  {
+   "cat": "Reverb",
+   "name": "Combo Spring",
+   "real": null,
+   "official": true,
+   "group": "RVB"
+  },
+  {
+   "cat": "Reverb",
+   "name": "Tube Spring",
+   "real": null,
+   "official": true,
+   "group": "RVB"
+  },
+  {
+   "cat": "Reverb",
+   "name": "Shimmer 1",
+   "real": null,
+   "official": true,
+   "group": "RVB"
+  },
+  {
+   "cat": "Reverb",
+   "name": "Shimmer 2",
+   "real": null,
+   "official": true,
+   "group": "RVB"
+  },
+  {
+   "cat": "Reverb",
+   "name": "Cloud",
+   "real": null,
+   "official": true,
+   "group": "RVB"
+  },
+  {
+   "cat": "Reverb",
+   "name": "Silver Linings",
+   "real": null,
+   "official": true,
+   "group": "RVB"
+  },
+  {
+   "cat": "Reverb",
+   "name": "Velvet Verb HQ",
+   "real": null,
+   "official": true,
+   "group": "RVB"
+  },
+  {
+   "cat": "Other",
+   "name": "FX Loop Send",
+   "real": null,
+   "official": true,
+   "group": "FX SND"
+  },
+  {
+   "cat": "Other",
+   "name": "FX Loop Return",
+   "real": null,
+   "official": true,
+   "group": "FX RTN"
+  },
+  {
+   "cat": "Other",
+   "name": "FX Loop",
+   "real": null,
+   "official": true,
+   "group": "FX LOOP"
+  },
+  {
+   "cat": "Other",
+   "name": "Volume",
+   "real": null,
+   "official": true,
+   "group": "VOL"
+  },
+  {
+   "cat": "Other",
+   "name": "Sound Clone 01~30",
+   "real": null,
+   "official": true,
+   "group": "Sound Clone"
+  },
+  {
+   "cat": "Other",
+   "name": "NAM Slot 01~30",
+   "real": null,
+   "official": true,
+   "group": "NAM"
+  }
+ ]
+}

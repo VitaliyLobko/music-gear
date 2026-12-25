@@ -1,0 +1,564 @@
+{
+ "device": "Positive Grid Spark GO",
+ "firmware": {
+  "latest": "1.15.0.209",
+  "date": "2025-01-16",
+  "source": "https://help.positivegrid.com/hc/en-us/articles/23639946402061-Spark-GO-Firmware-Release-Notes",
+  "notes": "Official release notes (read via the Zendesk API mirror https://help.positivegrid.com/api/v2/help_center/en-us/articles/23639946402061.json; the HTML page is behind a Cloudflare check). 1.15.0.209 (Jan 16, 2025): headphone output optimized for a more balanced sound. Previous: 1.14.0.203 (May 13, 2024): louder headphone output, Spark Control X expression pedal support, fix for random DSP crash; 1.13 (May 10, 2023); 1.11 (Mar 14, 2023). Article metadata: edited 2025-01-16, updated 2026-12-16; no newer version listed as of 2026-12-25. Cross-check: the official download data (https://web-assets.positivegrid.com/sheet-to-s3/17yzhYUSgO7JQncgi0w-qGpYPlQvVRHudoxj3gZ5zmys-download.json, used by help article 24274052636429 'Download') serves spark_go_firmware_updater_mac_v1_15_0_209_bt_1_96.zip / spark-go-firmware-updater-win-v-1-15-0-209.zip, i.e. 1.15.0.209 (BT 1.96) is the current updater."
+ },
+ "sources": [
+  "https://help.positivegrid.com/hc/en-us/articles/8140276955917-Amp-Effect-List",
+  "https://help.positivegrid.com/api/v2/help_center/en-us/articles/8140276955917.json",
+  "https://www.positivegrid.com/products/spark-go",
+  "https://help.positivegrid.com/hc/en-us/articles/23639946402061-Spark-GO-Firmware-Release-Notes",
+  "https://web.archive.org/web/20250128212133/https://sparkamplovers.com/kb/spark-available-effects/",
+  "https://web-assets.positivegrid.com/sheet-to-s3/17yzhYUSgO7JQncgi0w-qGpYPlQvVRHudoxj3gZ5zmys-download.json"
+ ],
+ "official_mapping": false,
+ "notes": "Mixed. AMPS: official. Positive Grid's 'Amp & Effect List' (Spark App > Reference; edited 2026-09-09) gives an 'Inspired by' name for each amp. EFFECTS: unofficial. The same official page lists effect names only, with no originals, and so do its archived versions from 2022 and 2025. Effect mappings therefore come from the community site Spark Amp Lovers ('Spark Effects list', author Florent D., last updated 27 Aug 2022, read from a Wayback copy dated 2025-01-28 because the live page returns 403). Each of those entries is marked official:false. Where that source leaves the 'Inspired by' cell blank (Noise Gate, most reverbs) or the effect is newer than the list (Auto Wah), real=null. Spark GO uses the common Spark app library: the product page says '33 amps and 43 effects and pedals', and the Spark Amp Lovers admin writes that GO, MINI and Spark 40 get the same list. The official page has 36 amps and 51 effects. Excluded here: items marked '*' as exclusive to Spark LIVE/EDGE inputs (3 preamps: MIC Preamp 73, Acoustic Preamp, Bass DI; 8 effects: Comp 76, Mic Comp, Vocal Drive, Vocal Chorus, Vocal Echo, Vocal Mellow Reverb, Vocal Brilliant Reverb). That leaves 33 amps, which matches the spec. Effects come to 44, not 43, because 'Auto Wah' (under Comp) appears on the current official list but not on the 2022 or July 2025 versions. It looks like a later addition, and I could not confirm it works on Spark GO. Also excluded: the 'Experience Jimi Hendrix' in-app pack (6 amps and 6 effects with official 'Inspired by' names), which the official page says has been unavailable for sale since 30 April 2026. Extra field 'group' = the category exactly as shown in the Spark app/official list. Spellings of the community source were tidied only where it is an obvious typo: 'Shi-Nei Uni-vibe' -> 'Shin-ei Uni-Vibe', 'TC Electronic Pipelilne' -> 'Pipeline', 'Electro Harmonix' -> 'Electro-Harmonix'. Effect names themselves are unchanged. 'PG Original' amps (Pure Acoustic, Jumbo, Flat Acoustic) and Reverse Delay have real=null; that wording is kept in 'hint'.",
+ "models": [
+  {
+   "cat": "Amp",
+   "name": "Silver 120",
+   "real": "Roland JC120",
+   "official": true,
+   "group": "Clean"
+  },
+  {
+   "cat": "Amp",
+   "name": "Black Duo",
+   "real": "Fender Twin Reverb",
+   "official": true,
+   "group": "Clean"
+  },
+  {
+   "cat": "Amp",
+   "name": "AD Clean",
+   "real": "Orange AD 30",
+   "official": true,
+   "group": "Clean"
+  },
+  {
+   "cat": "Amp",
+   "name": "MATCH DC",
+   "real": "Matchless DC30",
+   "official": true,
+   "group": "Clean"
+  },
+  {
+   "cat": "Amp",
+   "name": "ODS 50",
+   "real": "Dumble ODS 50 HRM",
+   "official": true,
+   "group": "Clean"
+  },
+  {
+   "cat": "Amp",
+   "name": "Tweed Bass",
+   "real": "Fender Bassman",
+   "official": true,
+   "group": "Glassy"
+  },
+  {
+   "cat": "Amp",
+   "name": "AC Boost",
+   "real": "Vox AC30",
+   "official": true,
+   "group": "Glassy"
+  },
+  {
+   "cat": "Amp",
+   "name": "Checkmate",
+   "real": "Teisco Checkmate 20",
+   "official": true,
+   "group": "Glassy"
+  },
+  {
+   "cat": "Amp",
+   "name": "Two Stone SP50",
+   "real": "Two Rock Studio Pro 50",
+   "official": true,
+   "group": "Glassy"
+  },
+  {
+   "cat": "Amp",
+   "name": "American Deluxe",
+   "real": "Fender '57 Custom Deluxe",
+   "official": true,
+   "group": "Crunch"
+  },
+  {
+   "cat": "Amp",
+   "name": "Plexiglas",
+   "real": "Marshall Super Lead 100",
+   "official": true,
+   "group": "Crunch"
+  },
+  {
+   "cat": "Amp",
+   "name": "JM45",
+   "real": "Marshall JTM45",
+   "official": true,
+   "group": "Crunch"
+  },
+  {
+   "cat": "Amp",
+   "name": "Lux Verb",
+   "real": "Fender Deluxe Reverb",
+   "official": true,
+   "group": "Crunch"
+  },
+  {
+   "cat": "Amp",
+   "name": "Blues Boy",
+   "real": "Fender Blues Junior",
+   "official": true,
+   "group": "Crunch"
+  },
+  {
+   "cat": "Amp",
+   "name": "RB 101",
+   "real": "Bogner Ecstasy 101",
+   "official": true,
+   "group": "High Gain"
+  },
+  {
+   "cat": "Amp",
+   "name": "British 30",
+   "real": "Orange AD30",
+   "official": true,
+   "group": "High Gain"
+  },
+  {
+   "cat": "Amp",
+   "name": "American High Gain",
+   "real": "Mesa Boogie JP-2C",
+   "official": true,
+   "group": "High Gain"
+  },
+  {
+   "cat": "Amp",
+   "name": "SLO 100",
+   "real": "Soldano SLO-100",
+   "official": true,
+   "group": "High Gain"
+  },
+  {
+   "cat": "Amp",
+   "name": "YJM100",
+   "real": "Marshall YJM100 Signature",
+   "official": true,
+   "group": "High Gain"
+  },
+  {
+   "cat": "Amp",
+   "name": "Treadplate",
+   "real": "Mesa Boogie Triple Rectifier",
+   "official": true,
+   "group": "Metal"
+  },
+  {
+   "cat": "Amp",
+   "name": "Insane",
+   "real": "EVH 5150 III",
+   "official": true,
+   "group": "Metal"
+  },
+  {
+   "cat": "Amp",
+   "name": "SwitchAxe",
+   "real": "H&K Switch Blade",
+   "official": true,
+   "group": "Metal"
+  },
+  {
+   "cat": "Amp",
+   "name": "Rocker V",
+   "real": "Orange Rockerverb 50",
+   "official": true,
+   "group": "Metal"
+  },
+  {
+   "cat": "Amp",
+   "name": "BE 101",
+   "real": "Friedman BE100",
+   "official": true,
+   "group": "Metal"
+  },
+  {
+   "cat": "Amp",
+   "name": "Insane 6508",
+   "real": "Peavey 6505",
+   "official": true,
+   "group": "Metal"
+  },
+  {
+   "cat": "Amp",
+   "name": "Pure Acoustic",
+   "real": null,
+   "official": true,
+   "group": "Acoustic",
+   "hint": "PG Original (official: no real-world original)"
+  },
+  {
+   "cat": "Amp",
+   "name": "Fishboy",
+   "real": "Fishman Acoustic Amp",
+   "official": true,
+   "group": "Acoustic"
+  },
+  {
+   "cat": "Amp",
+   "name": "Jumbo",
+   "real": null,
+   "official": true,
+   "group": "Acoustic",
+   "hint": "PG Original (official: no real-world original)"
+  },
+  {
+   "cat": "Amp",
+   "name": "Flat Acoustic",
+   "real": null,
+   "official": true,
+   "group": "Acoustic",
+   "hint": "PG Original (official: no real-world original)"
+  },
+  {
+   "cat": "Amp",
+   "name": "RB-800",
+   "real": "Gallien-Krueger 800RB",
+   "official": true,
+   "group": "Bass"
+  },
+  {
+   "cat": "Amp",
+   "name": "Sunny 3000",
+   "real": "Sunn 300T",
+   "official": true,
+   "group": "Bass"
+  },
+  {
+   "cat": "Amp",
+   "name": "W600",
+   "real": "Eden WTP600",
+   "official": true,
+   "group": "Bass"
+  },
+  {
+   "cat": "Amp",
+   "name": "Hammer 500",
+   "real": "Aguilar Tone Hammer 500",
+   "official": true,
+   "group": "Bass"
+  },
+  {
+   "cat": "Dynamics",
+   "name": "Noise Gate",
+   "real": null,
+   "official": false,
+   "group": "Gate"
+  },
+  {
+   "cat": "Comp",
+   "name": "LA Comp",
+   "real": "Teletronix LA-2A Compressor",
+   "official": false,
+   "group": "Comp"
+  },
+  {
+   "cat": "Comp",
+   "name": "Sustain Comp",
+   "real": "Boss CS-3",
+   "official": false,
+   "group": "Comp"
+  },
+  {
+   "cat": "Comp",
+   "name": "Red Comp",
+   "real": "MXR Dyna Comp",
+   "official": false,
+   "group": "Comp"
+  },
+  {
+   "cat": "Comp",
+   "name": "Bass Comp",
+   "real": "EBS Multicomp",
+   "official": false,
+   "group": "Comp"
+  },
+  {
+   "cat": "Comp",
+   "name": "Optical Comp",
+   "real": "BBE Opto Stomp",
+   "official": false,
+   "group": "Comp"
+  },
+  {
+   "cat": "Wah",
+   "name": "Auto Wah",
+   "real": null,
+   "official": false,
+   "group": "Comp"
+  },
+  {
+   "cat": "Drive",
+   "name": "Booster",
+   "real": "MXR Micro Amp",
+   "official": false,
+   "group": "Drive"
+  },
+  {
+   "cat": "Drive",
+   "name": "Tube Drive",
+   "real": "Ibanez Tube Screamer",
+   "official": false,
+   "group": "Drive"
+  },
+  {
+   "cat": "Drive",
+   "name": "Over Drive",
+   "real": "Boss OD-3",
+   "official": false,
+   "group": "Drive"
+  },
+  {
+   "cat": "Fuzz",
+   "name": "Fuzz Face",
+   "real": "Dunlop or Arbiter Fuzz Face",
+   "official": false,
+   "group": "Drive"
+  },
+  {
+   "cat": "Dist",
+   "name": "Black Op",
+   "real": "Pro Co RAT",
+   "official": false,
+   "group": "Drive"
+  },
+  {
+   "cat": "Fuzz",
+   "name": "Bass Muff",
+   "real": "Electro-Harmonix Bass Big Muff Pi",
+   "official": false,
+   "group": "Drive"
+  },
+  {
+   "cat": "Fuzz",
+   "name": "Guitar Muff",
+   "real": "Electro-Harmonix Big Muff",
+   "official": false,
+   "group": "Drive"
+  },
+  {
+   "cat": "Fuzz",
+   "name": "Bassmaster",
+   "real": "Maestro Bass Brassmaster",
+   "official": false,
+   "group": "Drive"
+  },
+  {
+   "cat": "Drive",
+   "name": "SAB Driver",
+   "real": "Wampler Plexi-Drive",
+   "official": false,
+   "group": "Drive"
+  },
+  {
+   "cat": "Drive",
+   "name": "Clone Drive",
+   "real": "Klon Centaur",
+   "official": false,
+   "group": "Drive"
+  },
+  {
+   "cat": "Mod",
+   "name": "Tremolo",
+   "real": "Mad Professor Mellow Yellow",
+   "official": false,
+   "group": "MOD/EQ"
+  },
+  {
+   "cat": "Mod",
+   "name": "Chorus",
+   "real": "Boss CH-1 Super Chorus",
+   "official": false,
+   "group": "MOD/EQ"
+  },
+  {
+   "cat": "Mod",
+   "name": "Flanger",
+   "real": "Electro-Harmonix Electric Mistress",
+   "official": false,
+   "group": "MOD/EQ"
+  },
+  {
+   "cat": "Mod",
+   "name": "Phaser",
+   "real": "MXR M-107 Phase 100",
+   "official": false,
+   "group": "MOD/EQ"
+  },
+  {
+   "cat": "Mod",
+   "name": "Vibrato",
+   "real": "BBE Mind Bender (vibrato switch only)",
+   "official": false,
+   "group": "MOD/EQ"
+  },
+  {
+   "cat": "Mod",
+   "name": "UniVibe",
+   "real": "Shin-ei Uni-Vibe",
+   "official": false,
+   "group": "MOD/EQ"
+  },
+  {
+   "cat": "Mod",
+   "name": "Cloner Chorus",
+   "real": "Electro-Harmonix Small Clone",
+   "official": false,
+   "group": "MOD/EQ"
+  },
+  {
+   "cat": "Mod",
+   "name": "Classic Vibe",
+   "real": "Voodoo Lab Micro Vibe",
+   "official": false,
+   "group": "MOD/EQ"
+  },
+  {
+   "cat": "Mod",
+   "name": "Tremolator",
+   "real": "Demeter TRM-1 Tremulator",
+   "official": false,
+   "group": "MOD/EQ"
+  },
+  {
+   "cat": "Mod",
+   "name": "Tremolo Square",
+   "real": "TC Electronic Pipeline",
+   "official": false,
+   "group": "MOD/EQ"
+  },
+  {
+   "cat": "EQ",
+   "name": "Guitar EQ",
+   "real": "MXR M109",
+   "official": false,
+   "group": "MOD/EQ"
+  },
+  {
+   "cat": "EQ",
+   "name": "Bass EQ",
+   "real": "MXR M109",
+   "official": false,
+   "group": "MOD/EQ"
+  },
+  {
+   "cat": "Delay",
+   "name": "Digital Delay",
+   "real": "Boss DD-3 Digital Delay",
+   "official": false,
+   "group": "Delay"
+  },
+  {
+   "cat": "Delay",
+   "name": "Echo Filt",
+   "real": "Marshall Echohead EH-1",
+   "official": false,
+   "group": "Delay"
+  },
+  {
+   "cat": "Delay",
+   "name": "Vintage Delay",
+   "real": "Boss DM-3",
+   "official": false,
+   "group": "Delay"
+  },
+  {
+   "cat": "Delay",
+   "name": "Reverse Delay",
+   "real": null,
+   "official": false,
+   "group": "Delay",
+   "hint": "Positive Grid original (per community source: no real-world original)"
+  },
+  {
+   "cat": "Delay",
+   "name": "Multi Head",
+   "real": "Boss RE-20 / Roland RE-201 Space Echo",
+   "official": false,
+   "group": "Delay"
+  },
+  {
+   "cat": "Delay",
+   "name": "Echo Tape",
+   "real": "Maestro Echoplex EP-2 Tape Delay",
+   "official": false,
+   "group": "Delay"
+  },
+  {
+   "cat": "Reverb",
+   "name": "Room Studio A",
+   "real": null,
+   "official": false,
+   "group": "Reverb"
+  },
+  {
+   "cat": "Reverb",
+   "name": "Chamber",
+   "real": null,
+   "official": false,
+   "group": "Reverb"
+  },
+  {
+   "cat": "Reverb",
+   "name": "Hall Natural",
+   "real": null,
+   "official": false,
+   "group": "Reverb"
+  },
+  {
+   "cat": "Reverb",
+   "name": "Plate Short",
+   "real": null,
+   "official": false,
+   "group": "Reverb"
+  },
+  {
+   "cat": "Reverb",
+   "name": "Hall Ambient",
+   "real": null,
+   "official": false,
+   "group": "Reverb"
+  },
+  {
+   "cat": "Reverb",
+   "name": "Plate Rich",
+   "real": "EMT 140 Plate Reverb",
+   "official": false,
+   "group": "Reverb"
+  },
+  {
+   "cat": "Reverb",
+   "name": "Hall Medium",
+   "real": "Electro-Harmonix Holy Grail Reverb",
+   "official": false,
+   "group": "Reverb"
+  },
+  {
+   "cat": "Reverb",
+   "name": "Plate Long",
+   "real": "Wampler Reflection Plate Reverb",
+   "official": false,
+   "group": "Reverb"
+  },
+  {
+   "cat": "Reverb",
+   "name": "Room Studio B",
+   "real": null,
+   "official": false,
+   "group": "Reverb"
+  }
+ ]
+}
