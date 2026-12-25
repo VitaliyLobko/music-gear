@@ -222,9 +222,9 @@ const pixels = new WeakMap();
 /**
  * Початкове положення за формою (головні компоненти маски).
  * Довгий предмет: вирівняти вісь і нахилити на TILT° так, щоб важчий кінець (корпус — більше площі) був унизу.
- * Короткий (педаль, комбік) — як був.
+ * Короткий (педаль, комбік) — як був. long — довгий напевно (гітара, бас): телекастер за формою не впізнається.
  */
-function orient(c) {
+function orient(c, long = false) {
   const step = Math.max(1, Math.round(Math.max(c.width, c.height) / 200));
   const a = pixels.get(c) ?? c.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, c.width, c.height).data;
   const pts = [];
@@ -243,13 +243,14 @@ function orient(c) {
   }
   const th = 0.5 * Math.atan2(2 * xy, xx - yy);
   const tr = (xx + yy) / 2, det = Math.sqrt(((xx - yy) / 2) ** 2 + xy * xy);
-  if ((tr + det) / Math.max(1e-6, tr - det) <= LONG) return { level: 0, tilt: 0, flip: false };
+  if (!long && (tr + det) / Math.max(1e-6, tr - det) <= LONG) return { level: 0, tilt: 0, flip: false };
   // Після вирівнювання (поворот на −th) напрям осі +u стає «праворуч»
   const ux = Math.cos(th), uy = Math.sin(th);
   let side = 0;
   for (let i = 0; i < pts.length; i += 2) side += (pts[i] - cx) * ux + (pts[i + 1] - cy) * uy > 0 ? 1 : -1;
   // Корпус ліворуч — гриф праворуч угору (+TILT); корпус праворуч — гриф ліворуч угору (−TILT)
-  return { level: -th, tilt: side > 0 ? -TILT : TILT, flip: false };
+  // Завжди грифом угору-праворуч, як у каталогах: інший бік — поворот на 180°, не дзеркало (дзеркало робить гітару шульгою)
+  return { level: side > 0 ? Math.PI - th : -th, tilt: TILT, flip: false };
 }
 
 /** Спершу вирівнювання (level), потім дзеркало, потім нахил — дзеркало не подвоює кут. */
@@ -341,7 +342,7 @@ export function quotaText(month) {
  * «✨ Студія»: вирізання на сервері, далі тло, нахил і дзеркало вручну.
  * Повертає canvas 1600×900 або null; помилку сервера віддає в onError і повертає null.
  */
-export async function studioPhoto(blob, { onError } = {}) {
+export async function studioPhoto(blob, { onError, long = false } = {}) {
   const root = h('div', { class: 'viewer editor', role: 'dialog', 'aria-label': t('Студійне фото') });
   const stage = h('div', { class: 'editor-stage' }, h('p', { class: 'studio-status' }, t('Вирізаю фон…')));
   let close = null;
@@ -373,7 +374,7 @@ export async function studioPhoto(blob, { onError } = {}) {
   const small = toCanvas(item, 900);
   let backdrop = savedBackdrop();
   // Положення (x, y — частки кадру), розмір і тінь по краях — разом із нахилом у st
-  const st = { ...orient(item), x: 0, y: 0, scale: 1, shade: backdrop.shade ?? 0 };
+  const st = { ...orient(item, long), x: 0, y: 0, scale: 1, shade: backdrop.shade ?? 0 };
   const auto = st.tilt;
   const view = h('canvas', { class: 'studio-canvas' });
   let frame = 0;

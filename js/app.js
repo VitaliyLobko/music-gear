@@ -503,7 +503,7 @@ const countIn = (id) => {
  * Одне фото до запису: плитка-прев'ю (тап — фото на весь екран, порожня — вибрати), «Знайти фото» —
  * Google Картинки за назвою, «Вставити» — скопійоване зображення; на комп'ютері ще Ctrl+V і перетягування.
  */
-function photoPicker(current, { file: preset = null, query = () => '', onSearch = null } = {}) {
+function photoPicker(current, { file: preset = null, query = () => '', onSearch = null, long = () => false } = {}) {
   let file = preset;
   let removed = Boolean(preset);
   let url = null;
@@ -535,7 +535,7 @@ function photoPicker(current, { file: preset = null, query = () => '', onSearch 
     studioBusy = true;
     try {
       const { studioPhoto } = await import('./studio.js');
-      const c = await studioPhoto(blob, { onError: (err) => toast(err.message) });
+      const c = await studioPhoto(blob, { long: long(), onError: (err) => toast(err.message) });
       if (!c) return;
       const out = await new Promise((resolve) => { c.toBlob(resolve, 'image/jpeg', 0.9); });
       if (out) take(new File([out], 'studio.jpg', { type: 'image/jpeg' }));
@@ -1191,6 +1191,8 @@ function gearForm(g = null, { preset = null, file = null, onSaved = null, link =
     .filter((x, i, a) => !a.slice(0, i).some((y) => y.toLowerCase().includes(x.toLowerCase()))).join(' ');
   const pick = photoPicker(findPhoto(g?.photoId), {
     file, query: lookup,
+    // Гітара чи бас — довгий предмет: студія нахиляє і телекастер, у якого корпус широкий для розпізнавання за формою
+    long: () => isGuitar({ cat: f.inputs.cat.value }),
     onSearch: () => remember(PHOTO_FOR, JSON.stringify({ gearId: g?.id ?? null, draft: g ? null : f.values() })),
   });
   // Опис — згорнуто з першим рядком у заголовку; заповнене ШІ — розгорнуто для перевірки
