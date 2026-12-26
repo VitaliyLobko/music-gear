@@ -110,7 +110,10 @@ async function takeTabs(files) {
 /** Прийняти файли папки. Вибрали одразу папку модуля — вважати її модулем, а не всім курсом. */
 async function take(files, root) {
   await takeTabs(files.filter((x) => !x.path.length));
-  inFolder = ONE.test(root) ? files.map((f) => ({ ...f, path: [root, ...f.path] })) : files;
+  // Копії для телефона мають номер модуля в назві; тека, у якій вони лежать, лишається своя
+  const plain = files.map((f) => { const p = placeLoose(f); return p.path.length ? { ...f, path: f.path.length ? f.path : p.path, name: p.name } : f; });
+  const single = ONE.test(root) || /^м[иі]нус/i.test(root);
+  inFolder = single ? plain.map((f, i) => ({ ...f, path: files[i].path.length ? [root, ...f.path] : [root] })) : plain;
   arrange();
   return inFolder.some((f) => VIDEO.test(f.name));
 }
@@ -399,13 +402,22 @@ export function courseScreen(hooks) {
       jobBox,
       last ? h('button', { type: 'button', class: 'btn primary cr-go', onclick: () => show(last) }, t('Продовжити: {name}', { name: last.title }))
         : place0 ? h('p', { class: 'cr-none' }, t('Ви зупинилися на «{name}», але цього уроку немає на пристрої', { name: place0.title })) : null,
-      tabs, find, only, body,
+      allRow(), tabs, find, only, body,
       driveRow(),
       h('div', { class: 'cr-foot' }, phone() ? h('button', { type: 'button', class: 'btn mini', onclick: async () => { if (await addFiles()) list(true); } }, t('Додати файли')) : null,
         inFolder.length || !handle ? null : h('button', { type: 'button', class: 'btn mini quiet', onclick: () => reopen(false) }, t('Відкрити папку з відео')),
         h('button', { type: 'button', class: 'btn mini quiet', onclick: () => reopen(true) }, handle || inFolder.length ? t('Інша папка') : t('Вибрати папку з відео'))),
     ].filter(Boolean));
     window.scrollTo(0, y);
+  }
+
+  /** Телефон, відкрита папка чи флешка: забрати все одним дотиком. */
+  function allRow() {
+    const rest = lessons.filter((l) => !l.saved);
+    const modules = new Set(rest.map((l) => l.module)).size;
+    if (!phone() || !inFolder.length || !rest.length || job) return null;
+    return h('div', { class: 'cr-store' }, h('span', {}, t('Не збережено уроків: {n}. Після збереження папка чи флешка не потрібна.', { n: rest.length })),
+      h('button', { type: 'button', class: 'btn mini', onclick: () => keepLessons(rest, modules > 1 ? t('Усі уроки') : t('Уроки'), [...sounds, ...pics]) }, t('Зберегти все')));
   }
 
   /** Чи дійдуть закладки до іншого пристрою: кнопка лише тоді, коли треба щось зробити. */
