@@ -1590,6 +1590,15 @@ function renderBoard() {
   return host;
 }
 
+let learnMod = null;
+/** Вкладка «Навчання»: екран живе між render() — синхронізація не збиває вибір і звук. */
+function renderLearn() {
+  if (learnMod) return learnMod.learnScreen();
+  const host = h('div');
+  import('./learn.js').then((m) => { learnMod = m; if (host.isConnected) render(); }).catch(() => toast(t('Не вдалося відкрити уроки')));
+  return host;
+}
+
 /** З картки речі на вкладку схеми — саме цієї дошки. */
 function openBoardTab(id) {
   remember(BOARD_PICK, id);
@@ -2763,14 +2772,16 @@ const VIEWS = {
   places: { title: 'Місця', render: renderPlaces, fab: () => placeForm() },
   money: { title: 'Гроші', render: renderMoney, fab: () => wishForm() },
   board: { title: 'Педалборд', render: renderBoard },
+  learn: { title: 'Навчання', render: renderLearn },
   ask: { title: 'Порадник', render: () => renderAsk(askCtx) },
   settings: { title: 'Налаштування', render: renderSettings },
 };
 
 function render() {
   const view = VIEWS[tab];
-  // Повний екран вмикає лише схема педалборда; пішли з вкладки — повертаємо звичайний вигляд
-  if (tab !== 'board' && document.fullscreenElement) {
+  if (tab !== 'learn') learnMod?.leave();
+  // Повний екран вмикають схема педалборда й уроки; пішли з вкладки — повертаємо звичайний вигляд
+  if (tab !== 'board' && !(tab === 'learn' && learnMod?.isFull()) && document.fullscreenElement) {
     try { screen.orientation?.unlock?.(); } catch { /* нема що відпускати */ }
     document.exitFullscreen().catch(() => {});
   }
