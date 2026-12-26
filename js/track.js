@@ -6,6 +6,7 @@ import * as my from './course-notes.js';
 import { addFiles, dropTracks, keepTracks, library, needsFolder, phone, reach, watchFiles } from './course.js';
 import { advise, keyName, neckKey, readKey, ROOTS } from './backing.js';
 import { audio } from './guitar-sound.js';
+import { metalTracks } from './metal-tracks.js';
 import { openMic, share } from './recorder.js';
 
 const KEY = 'music-gear:track';
@@ -21,7 +22,7 @@ function full(x) {
   const own = my.track(x.id);
   return { ...x, bpm: own?.bpm ?? x.bpm ?? about.bpm ?? null, key: readKey(own?.key) ?? x.key, doubt: !own?.key && Boolean(about.doubt) };
 }
-const all = async () => (await library()).map(full);
+const all = async () => [...await library(), ...metalTracks()].map(full);
 const title = (x) => x.style || x.id;
 const facts = (x) => [x.key ? keyName(x.key) + (x.doubt ? '?' : '') : t('тональність?'), x.bpm ? `≈${x.bpm}` : t('темп?')].join(' · ');
 
@@ -34,6 +35,7 @@ el.preservesPitch = true;
 let gain = null;
 let now = null; // вибраний мінус
 let link = '';
+let asked = '';
 let cut = { a: null, b: null, on: false };
 let frame = 0;
 let wake = null;
@@ -56,7 +58,10 @@ function wire() {
 async function load(x) {
   if (now?.id === x.id && link) { now = x; return true; }
   let file;
+  asked = x.id;
+  if (x.built) toast(t('Застосунок грає мінус — кілька секунд…'));
   try { file = await x.file(); } catch { toast(t('Файл не відкривається: його перейменовано чи видалено')); return false; }
+  if (asked !== x.id) return false; // поки готувався, вибрали інший
   stop();
   if (link) URL.revokeObjectURL(link);
   link = URL.createObjectURL(file);
@@ -193,13 +198,13 @@ async function hear(both) {
 
 /** Шторка: «Радимо» з причиною, далі стиль, тоді мінус. want — про вправу; module — номер модуля уроку. */
 export async function choose({ want = null, module = '', onPick }) {
-  if (needsFolder()) { try { if (!(await reach())) return; } catch (err) { console.error(err); toast(t('Папка не відкрилася')); return; } }
+  if (needsFolder()) { try { await reach(); } catch (err) { console.error(err); toast(t('Папка не відкрилася')); } }
   const box = h('div', { class: 'tr-list' });
   let style = '';
   let off = () => {};
   let close = () => {};
   const row = (x, why = '') => h('button', { type: 'button', class: `tr-row${x.id === now?.id ? ' on' : ''}`, onclick: () => { close(); onPick(x); } },
-    h('b', {}, title(x)), h('span', {}, facts(x)), h('small', {}, why || [x.from, x.doubt ? t('тональність звірте з гітарою') : ''].filter(Boolean).join(' · ')));
+    h('b', {}, title(x)), h('span', {}, facts(x)), h('small', {}, why || [x.built ? t('грає застосунок') : x.from, x.doubt ? t('тональність звірте з гітарою') : ''].filter(Boolean).join(' · ')));
   async function draw() {
     const list = await all();
     const styles = [...new Set(list.map((x) => x.style || t('Інші')))].sort((a, b) => a.localeCompare(b, 'uk'));
@@ -211,9 +216,9 @@ export async function choose({ want = null, module = '', onPick }) {
     const pick = styles.length > 1 ? chips([['', t('Усі')], ...styles.map((s) => [s, s])], style, (v) => { style = v; fill(); }) : null;
     const inApp = list.filter((x) => x.saved);
     const size = (n) => t('{n} МБ', { n: Math.max(1, Math.round(n / 1e6)) });
-    const loose = phone() ? list.filter((x) => !x.saved) : [];
+    const loose = phone() ? list.filter((x) => !x.saved && !x.built) : [];
     box.replaceChildren(...[
-      !list.length ? h('p', {}, t('Мінусів ще немає. Додайте mp3: назва «Шафл - A - 105.mp3» підкаже стиль, тональність і темп.')) : null,
+      list.every((x) => x.built) ? h('p', {}, t('Своїх мінусів ще немає, метал застосунок грає сам. Додайте mp3: назва «Шафл - A - 105.mp3» підкаже стиль, тональність і темп.')) : null,
       tips.length ? h('h3', {}, t('Радимо')) : null, ...tips.map(({ track, why }) => row(track, why.map((w) => t(w)).join(' · '))),
       want && list.length && !tips.length ? h('p', { class: 'muted small' }, want.fixed ? t('Готових порад немає: ця вправа стоїть у {k}, а перевірених мінусів, що їй пасують, немає.', { k: ROOTS[(want.root + 3) % 12] }) : t('Порад немає: у мінусів невідомі темп або тональність. Їх можна вказати після вибору.')) : null,
       list.length ? h('h3', {}, t('За стилем')) : null, list.length ? pick : null, rows,
@@ -327,7 +332,7 @@ function paint() {
   card.replaceChildren(...[
     h('div', { class: 'tr-top' },
       h('button', { type: 'button', class: 'btn primary', 'aria-label': playing() ? t('Пауза') : t('Грати мінус'), onclick: toggle }, rec ? '■' : playing() ? '❚❚' : '▶'),
-      h('button', { type: 'button', class: 'tr-name', disabled: Boolean(rec), onclick: pickNew }, h('b', {}, title(now)), h('small', {}, now.from || t('Інший мінус')), h('i', {}, '▾')),
+      h('button', { type: 'button', class: 'tr-name', disabled: Boolean(rec), onclick: pickNew }, h('b', {}, title(now)), h('small', {}, now.built ? t('грає застосунок') : now.from || t('Інший мінус')), h('i', {}, '▾')),
       h('button', { type: 'button', class: 'tr-key', disabled: Boolean(rec), 'aria-label': t('Тональність і темп'), onclick: editFacts }, facts(now))),
     h('div', { class: 'tr-line' }, seek, time),
     rec ? h('p', { role: 'status' }, rec.mic ? t('Запис іде. ■ — закінчити.') : t('Відкриваю мікрофон…')) : null,

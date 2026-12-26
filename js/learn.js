@@ -28,7 +28,7 @@ const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(ui)); } catc
 
 const READING = [
   ['Знаки в табі', ['Шість ліній — струни, верхня найтонша. Цифра — лад, 0 — відкрита струна, × — глухий удар.',
-    'h — хамер: другу ноту б\'є палець лівої руки. p — pull-off: палець зриває струну. Медіатор обидва рази мовчить.',
+    'h — хамер: другу ноту б\'є палець лівої руки. p — pull-off: палець зриває струну. Медіатор обидва рази мовчить. T — тепінг: по ладу б\'є палець правої.',
     '/ і \\ — слайд угору і вниз. Маленька цифра перед нотою — звідки в неї заїхати.',
     '7↗9 — бенд: на 7-му ладу тягни струну, доки не зазвучить як 9-й. ↗¼ — ледь-ледь, ↗¾ — трохи не дотягнути до тону. ⇑ — натягни ще до удару. r — відпусти назад.',
     '~ — вібрато. PM і крапки — глуши струни ребром долоні. ↓ ↑ — удар медіатором униз і вгору.']],
@@ -172,7 +172,7 @@ const solo = () => ui.part === 'solo';
 const curBox = () => BOXES.find((b) => b.n === ui.box) ?? BOXES[0];
 const SETS = { rhythm: RHYTHM, improv: IMPROV, tech: TECH, get mine() { return Object.fromEntries(mine().groups.map((g) => [g.id, g.items])); } };
 const STYLES = [['blues', 'Блюз'], ['metal', 'Метал']];
-const TOPICS = { rhythm: STYLES, improv: [...STYLES, ['major', 'Мажор'], ['tasks', 'Завдання']], tech: [['bend', 'Бенд'], ['vibrato', 'Вібрато'], ['mute', 'Глушіння'], ['hands', 'Руки']], get mine() { return ownGroups().map((g) => [g.id, g.name]); } };
+const TOPICS = { rhythm: STYLES, improv: [...STYLES, ['major', 'Мажор'], ['tasks', 'Завдання']], tech: [['bend', 'Бенд'], ['vibrato', 'Вібрато'], ['mute', 'Глушіння'], ['hands', 'Руки'], ['tap', 'Тепінг']], get mine() { return ownGroups().map((g) => [g.id, g.name]); } };
 /** Вибрана тема: блюз чи метал спільні для ритму й імпровізації, решта — своя в кожного розділу. */
 const topic = () => (ui.part === 'mine' ? (mine().groups.find((g) => g.id === ui.mine) ?? mine().groups[0]).id : ui.part === 'tech' ? ui.tech : (ui.part === 'improv' && ui.topic) || ui.style);
 const heavy = () => topic() === 'metal' || (ui.part === 'mine' && mine().groups.find((g) => g.id === topic()).course === 'metal');
@@ -414,7 +414,8 @@ function tabRows(item, cols) {
     const strokes = item.st && row.some((i) => cols[i].notes.length);
     const pm = row.some((i) => cols[i].notes.some((n) => n.pm));
     const over = names ? 13 : 0;
-    const top = (strokes || pm ? 22 : 9) + over;
+    // Над верхньою струною буває літера прийому: їй потрібне місце
+    const top = (strokes || pm ? 22 : row.some((i) => cols[i].notes.some((n) => n.s === 'e' && n.tech)) ? 13 : 9) + over;
     const y = (s) => top + STRINGS.indexOf(s) * 12.5;
     const end = 26 + sizeOf(row) * step + 4;
     const places = [];
@@ -435,7 +436,7 @@ function tabRows(item, cols) {
         const text = n.dead ? '×' : `${n.f}`;
         const bw = Math.min(step - 1, text.length * 8 + 3);
         let extra = '';
-        if (n.tech) extra += `<text class="tech" x="${x - 0.5}" y="${y(n.s) - 3}">${n.tech === 's' ? (last[n.s] > n.f ? '\\' : '/') : n.tech}</text>`;
+        if (n.tech) extra += `<text class="tech" x="${x - 0.5}" y="${y(n.s) - 3}">${n.tech === 's' ? (last[n.s] > n.f ? '\\' : '/') : n.tech === 't' ? 'T' : n.tech}</text>`;
         last[n.s] = n.f;
         if (n.grace != null) extra += `<text class="tech" x="${cx - bw / 2 - 1}" y="${y(n.s) - 2}" style="text-anchor:end">${n.grace}${n.grace < n.f ? '/' : '\\'}</text>`;
         const tail = `${n.bend ? `${n.pre ? '⇑' : '↗'}${n.bend % 1 ? (n.bend - n.f > 1 ? '¾' : '¼') : n.bend}` : ''}${n.vib ? '~' : ''}`;
@@ -807,8 +808,9 @@ function paint() {
   function forTrack() {
     const root0 = solo() ? tonicOf(ui.key) : null;
     const about = readExample({ ...item, free: ui.part === 'improv' && topic() === 'tasks' }, ui.part, root0);
-    const calm = drill() || (ui.part === 'improv' && topic() === 'tasks');
-    const beat = calm ? 'calm' : ui.part === 'rhythm' && about.quick && topic() !== 'metal' ? 'funk' : !solo() && heavy() ? 'straight' : 'shuffle';
+    const metal = heavy() || (ui.tab === 'courses' && ui.course === 'metal') || (solo() && ui[backKey()] === 'metal');
+    const calm = !metal && drill() || (ui.part === 'improv' && topic() === 'tasks');
+    const beat = calm ? 'calm' : ui.part === 'rhythm' && about.quick && topic() !== 'metal' ? 'funk' : metal ? 'straight' : 'shuffle';
     return { id: solo() ? bpmKey : `${ui.part}-${item.id}`, key: ui.key, low: tunedDown(), want: { ...about, root: (about.root + tunedDown() + 12) % 12, feel: beat, bpm, fixed: !solo(), pin: pin(solo() ? bpmKey : `${ui.part}-${item.id}`) },
       move: solo() ? (key) => set({ key }) : null, box: (key) => { ui.tab = 'drills'; goTo({ part: 'solo', key }); } };
   }

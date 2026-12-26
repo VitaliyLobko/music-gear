@@ -158,7 +158,7 @@ function hit(ctx, out, src, when, level, decay, filter) {
   src.stop(when + decay + 0.02);
 }
 
-const DRUM = {
+export const DRUM = {
   kick(ctx, out, t) {
     const o = new OscillatorNode(ctx, { frequency: 130 });
     o.frequency.setValueAtTime(130, t);
@@ -173,7 +173,7 @@ const DRUM = {
   click(ctx, out, t, strong) { hit(ctx, out, new OscillatorNode(ctx, { type: 'square', frequency: strong ? 1500 : 1000 }), t, 0.16, 0.035); },
 };
 
-function tone(ctx, out, note, when, len, type, level, cutoff) {
+export function tone(ctx, out, note, when, len, type, level, cutoff) {
   const o = new OscillatorNode(ctx, { type, frequency: 440 * 2 ** ((note - 69) / 12) });
   const g = new GainNode(ctx, { gain: 0 });
   g.gain.setValueAtTime(0, when);

@@ -56,7 +56,7 @@ export function readExample(item, part, root = null) {
 
 const FIT = {
   shuffle: { shuffle: [3, 'шафл, як у цій вправі'], slow: [2.6, 'повільний, з тріолями'], rock: [1] },
-  straight: { rock: [3, 'рівний ритм, як у цій вправі'], straight: [3, 'рівний ритм, як у цій вправі'], funk: [1] },
+  straight: { metal: [4, 'важкий рівний ритм'], rock: [3, 'рівний ритм, як у цій вправі'], straight: [3, 'рівний ритм, як у цій вправі'], funk: [1] },
   funk: { funk: [3, 'фанк, як у цій вправі'], straight: [1] },
   calm: { slow: [3, 'повільний: є час подумати'], straight: [2, 'рівний ритм'], shuffle: [1] },
 };
