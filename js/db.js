@@ -77,9 +77,9 @@ export async function loadAll() {
 
 /**
  * changes: { store: { put: [obj], del: [id] }, blobs?: { put: [{ id, blob }], del: [id] } } —
- * усе в одній транзакції, з відміткою часу.
+ * усе в одній транзакції, з відміткою часу. detail: { quiet } — не відкривати вікно входу Google, { now } — на Диск одразу.
  */
-export async function write(changes) {
+export async function write(changes, detail = null) {
   const names = Object.keys(changes).filter((n) => STORES.includes(n));
   const blobs = changes[BLOBS];
   const now = Date.now();
@@ -102,7 +102,7 @@ export async function write(changes) {
       for (const id of blobs.del ?? []) store.delete(id);
     }
   });
-  window.dispatchEvent(new Event('db-change'));
+  window.dispatchEvent(new CustomEvent('db-change', { detail }));
 }
 
 /** Доповнити запис полями, лише якщо він ще існує. Повертає true, якщо записано. */

@@ -377,7 +377,7 @@ export function clearUndo() {
 }
 
 // Будь-який новий запис робить скасування застарілим (синхронізація цієї події не шле).
-window.addEventListener('db-change', clearUndo);
+window.addEventListener('db-change', (e) => { if (!e.detail?.quiet) clearUndo(); });
 // Синхронізація принесла чужі зміни — старий знімок для скасування перетер би новішу правку з іншого пристрою
 window.addEventListener('sync-applied', (e) => { if (e.detail?.remote) clearUndo(); });
 

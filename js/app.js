@@ -2787,7 +2787,10 @@ function render() {
   }
   $('title').textContent = t(view.title);
   $('subtitle').textContent = '';
-  $('view').replaceChildren(view.render());
+  // Той самий екран не виймати зі сторінки: відео стало б на паузу, а поле загубило б курсор
+  const screen = view.render();
+  if (screen !== $('view').firstChild) $('view').replaceChildren(screen);
+  $('tab-action').replaceChildren(...(tab === 'learn' && learnMod ? [learnMod.entry] : []));
   if (thumbIo) dropGoneThumbs();
   $('fab').hidden = !view.fab || Boolean($('view').querySelector('.empty .btn.add'));
   $('fab').classList.remove('away');

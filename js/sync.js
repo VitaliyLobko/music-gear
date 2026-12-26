@@ -472,10 +472,10 @@ export function schedule(ms = 2000) {
   timer = setTimeout(syncNow, ms);
 }
 
-window.addEventListener('db-change', () => {
+window.addEventListener('db-change', ({ detail }) => {
   if (!conf.enabled) return;
-  refreshOnSave();
-  schedule();
+  if (!detail?.quiet) refreshOnSave();
+  schedule(detail?.now ? 0 : detail?.quiet ? 5000 : 2000);
 });
 window.addEventListener('online', () => { if (conf.enabled) { preload(); schedule(500); } });
 document.addEventListener('visibilitychange', () => {

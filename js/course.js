@@ -1,17 +1,16 @@
 // Курс із власної папки: відео, повтор куска, мінуси, нотатки. Назви уроків — із самої папки, у застосунку їх нема
-import { h, chips, toast } from './ui.js';
+import { h, chips, toast, confirmSheet } from './ui.js';
 import { t } from './i18n.js';
 import { mine, mineText, setMine } from './mine.js';
+import { MARATHON } from './marathon.js';
+import * as my from './course-notes.js';
+import * as sync from './sync.js';
+import { canStore, remove, room, save, stored, walk } from './course-store.js';
 
-const KEY = 'music-gear:course';
 const VIDEO = /\.(mp4|m4v|webm|mov)$/i;
 const SOUND = /\.(mp3|m4a|ogg|wav)$/i;
 const JUNK = /\.temp\.|\.part/i;
 const KINDS = { play: 'Грати', watch: 'Подивитись', skip: 'Можна пропустити' };
-
-const state = { at: null, pos: {}, notes: {}, cuts: {} };
-try { Object.assign(state, JSON.parse(localStorage.getItem(KEY)) ?? {}); } catch { /* з початку */ }
-const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { toast(t('Нотатки не збереглися: бракує місця')); } };
 
 // ---------- доступ до папки ----------
 
@@ -30,22 +29,20 @@ function shelf(mode, work) {
 }
 
 let handle = null;
+let inFolder = []; // файли з вибраної папки
+let inApp = []; // файли у сховищі застосунку
 export const known = () => Boolean(handle || lessons.length);
-export const remembered = shelf('readonly', (s) => s.get('course')).then((x) => { handle = x ?? null; return known(); }, () => false);
-
-async function walk(dir, path, out) {
-  for await (const x of dir.values()) {
-    if (x.kind === 'directory') { if (path.length < 4) await walk(x, [...path, x.name], out); }
-    else out.push({ path, name: x.name, file: () => x.getFile() });
-  }
-  return out;
-}
+export const remembered = Promise.all([
+  shelf('readonly', (s) => s.get('course')).then((x) => { handle = x ?? null; }, () => {}),
+  stored().then((x) => { inApp = x; arrange(); }, () => {}),
+  my.ready,
+]).then(known);
 
 /** Старий спосіб: браузер віддає список файлів, але після перезапуску папку треба вибрати знову. */
 const pickOld = () => new Promise((done) => {
   const input = h('input', { type: 'file', multiple: true });
   input.webkitdirectory = true;
-  input.onchange = () => done([...input.files].map((f) => { const p = f.webkitRelativePath.split('/'); return { path: p.slice(1, -1), name: f.name, file: async () => f }; }));
+  input.onchange = () => done([...input.files].map((f) => { const p = f.webkitRelativePath.split('/'); return { root: p[0], path: p.slice(1, -1), name: f.name, file: async () => f }; }));
   input.oncancel = () => done(null);
   input.click();
 });
@@ -55,48 +52,173 @@ const pickOld = () => new Promise((done) => {
 let lessons = [];
 let sounds = [];
 const order = (a, b) => a.localeCompare(b, 'uk', { numeric: true });
-const moduleKey = (dir = '') => dir.match(/^\D*(\d+)/)?.[1] ?? 'T';
-const rank = (l) => (l.key === 'T' ? -1 : Number(l.key));
+// Номер модуля; T — теорія, M — мінуси, X — решта (вправи на техніку)
+const moduleKey = (dir = '') => dir.match(/^\D*(\d+)/)?.[1] ?? (/теор[иі]/i.test(dir) ? 'T' : /м[иі]нус/i.test(dir) ? 'M' : 'X');
+const rank = (l) => ({ T: -1, X: 99, M: 100 }[l.key] ?? Number(l.key));
 
-async function arrange(files) {
-  const good = files.filter((f) => !JUNK.test(f.name));
+const place = (f) => [...f.path, f.name].join('/');
+
+/** Скласти уроки з папки й зі сховища; збережений урок береться зі сховища. */
+function arrange() {
+  const saved = new Set(inApp.map(place));
+  const good = [...inApp.map((f) => ({ ...f, saved: true })), ...inFolder.filter((f) => !saved.has(place(f)))].filter((f) => !JUNK.test(f.name));
   lessons = good.filter((f) => VIDEO.test(f.name)).map((f) => {
     const m = f.name.replace(VIDEO, '').match(/^(\d+)\s+(.*)$/);
     const key = moduleKey(f.path[0]);
     return { ...f, key, module: f.path[0] ?? '', section: f.path.slice(1).join(' · '), title: m?.[2] ?? f.name.replace(VIDEO, ''), id: m ? `${key}/${m[1]}` : `${key}/${f.name}`, sort: f.name };
   }).sort((a, b) => rank(a) - rank(b) || order(a.module, b.module) || order(a.sort, b.sort));
   sounds = good.filter((f) => SOUND.test(f.name)).map((f) => ({ ...f, key: moduleKey(f.path[0]) }));
-  // Табулатури лежать поруч із відео — підхопити самому
-  for (const f of good.filter((x) => !x.path.length && /\.json$/i.test(x.name))) {
-    const text = await (await f.file()).text();
-    if (text === mineText()) break;
-    try { setMine(text); break; } catch { /* інший json */ }
-  }
 }
 
-/** Відкрити папку. Викликати з дотику: інакше браузер не покаже запит. false — людина передумала. */
-export async function open(fresh = false) {
+const ONE = /^(модуль|module)\s*\d|теори/i;
+/** Табулатури серед файлів — підхопити самому. */
+async function takeTabs(files) {
+  for (const f of files.filter((x) => /\.json$/i.test(x.name))) {
+    const text = await (await f.file()).text();
+    if (text === mineText()) return true;
+    try { setMine(text); return true; } catch { /* інший json */ }
+  }
+  return false;
+}
+
+/** Прийняти файли папки. Вибрали одразу папку модуля — вважати її модулем, а не всім курсом. */
+async function take(files, root) {
+  await takeTabs(files.filter((x) => !x.path.length));
+  inFolder = ONE.test(root) ? files.map((f) => ({ ...f, path: [root, ...f.path] })) : files;
+  arrange();
+  return inFolder.some((f) => VIDEO.test(f.name));
+}
+
+async function openFolder(fresh) {
+  let ok;
   if (!window.showDirectoryPicker) {
-    if (lessons.length && !fresh) return true;
     const files = await pickOld();
     if (!files) return false;
-    await arrange(files);
+    ok = await take(files, files[0]?.root ?? '');
   } else {
     let dir = fresh ? null : handle;
     if (dir && (await dir.requestPermission({ mode: 'read' })) !== 'granted') return false;
     if (!dir) {
       try { dir = await window.showDirectoryPicker({ id: 'course', mode: 'read' }); } catch (err) { if (err.name === 'AbortError') return false; throw err; }
     }
-    await arrange(await walk(dir, [], []));
-    if (lessons.length) { handle = dir; await shelf('readwrite', (s) => s.put(dir, 'course')).catch(() => {}); }
+    let files;
+    try { files = await walk(dir); } catch (err) {
+      if (err.name !== 'NotFoundError') throw err;
+      handle = null;
+      await shelf('readwrite', (s) => s.delete('course')).catch(() => {});
+      toast(t('Папку перейменовано чи видалено. Виберіть її ще раз'));
+      return false;
+    }
+    ok = await take(files, dir.name);
+    if (ok) { handle = dir; await shelf('readwrite', (s) => s.put(dir, 'course')).catch(() => {}); }
   }
-  if (!lessons.length) { toast(t('У цій папці немає відео')); return false; }
+  if (!ok) toast(t('У цій папці немає відео'));
+  return ok;
+}
+
+// Файли поодинці, без папки: модуль і номер — на початку назви, «М2-11 Урок 7.mp4», теорія — «МТ-03 …», вправи — «МУ-03 …», мінуси — «ММ-03 …»
+const LOOSE = /^[МM](\d{1,2}|Т|T|У|М)[-_ ](\d+)[-_ ]+(.*)$/i;
+function placeLoose(file) {
+  const m = file.name.match(LOOSE);
+  if (!m) return { path: [], name: file.name, file: async () => file };
+  const about = MARATHON.find((x) => String(x.n).match(/\d+/)?.[0] === m[1]);
+  const dir = /\d/.test(m[1]) ? `${t('Модуль {n}', { n: m[1] })}${about ? ` · ${t(about.name)}` : ''}` : { У: t('Вправи на техніку'), М: t('Мінуси для практики') }[m[1].toUpperCase()] ?? t('Теорія музики');
+  return { path: [dir], name: SOUND.test(file.name) ? m[3] : `${m[2]} ${m[3]}`, file: async () => file };
+}
+
+/** Додати завантажені файли й одразу зберегти: вибір файлів браузер після перезапуску не пам'ятає. */
+export async function addFiles() {
+  const files = await new Promise((done) => {
+    const input = h('input', { type: 'file', multiple: true, onchange: () => done([...input.files]), oncancel: () => done([]) });
+    input.click();
+  });
+  if (!files.length) return false;
+  const fresh = files.map(placeLoose);
+  const tabs = await takeTabs(fresh);
+  const media = fresh.filter((f) => VIDEO.test(f.name) || SOUND.test(f.name));
+  if (!media.length) { toast(tabs ? t('Приклади додано') : t('Серед цих файлів немає уроків')); return tabs && known(); }
+  const now = new Set(media.map(place));
+  inFolder = [...inFolder.filter((f) => !now.has(place(f))), ...media];
+  arrange();
+  const mineNow = (f) => now.has(place(f));
+  keepLessons(lessons.filter(mineNow), t('Уроки'), sounds.filter(mineNow));
   return true;
+}
+
+/** Відкрити уроки. Викликати з дотику: інакше браузер не покаже запит. false — людина передумала. */
+export async function open(fresh = false) {
+  if (fresh) return openFolder(true);
+  if (lessons.length && (inFolder.length || !handle)) return true;
+  // Є збережені уроки — папку відкриваємо лише тоді, коли дозвіл уже діє: без зайвих запитань
+  if (inApp.length && (await handle.queryPermission({ mode: 'read' })) !== 'granted') return true;
+  return (await openFolder(false)) || Boolean(inApp.length);
+}
+
+// ---------- збереження в застосунку ----------
+
+let job = null; // копіювання, що йде: {name, bytes, all, ctrl}
+let onJob = () => {}; // (закінчилось) => оновити екран
+const touch = matchMedia('(pointer: coarse)');
+export const phone = () => touch.matches && canStore();
+const size = (n) => (n >= 1e9 ? t('{n} ГБ', { n: (n / 1e9).toFixed(1).replace('.', ',') }) : t('{n} МБ', { n: Math.max(1, Math.round(n / 1e6)) }));
+const total = (list) => list.reduce((n, f) => n + (f.size ?? 0), 0);
+
+/** Мінуси, які екран показує для уроку: свого модуля, а як нема — найближчого попереднього. */
+function backings(l) {
+  const near = Math.max(...sounds.map(rank).filter((r) => r <= rank(l)));
+  return sounds.filter((s) => rank(s) === near);
+}
+
+async function keepLessons(list, name, extra = []) {
+  if (job) { toast(t('Спершу закінчиться попереднє збереження')); return; }
+  const mine = { name, bytes: 0, all: 0, ctrl: new AbortController() };
+  job = mine;
+  onJob();
+  let lock = null;
+  const awake = () => { if (!document.hidden) navigator.wakeLock?.request('screen').then((w) => { if (job === mine) lock = w; else w.release(); }).catch(() => {}); };
+  awake();
+  document.addEventListener('visibilitychange', awake);
+  try {
+    const files = [...new Set([...list, ...extra, ...list.flatMap(backings)])].filter((f) => !f.saved);
+    const sizes = await Promise.all(files.map(async (f) => (await f.file()).size));
+    mine.all = sizes.reduce((x, y) => x + y, 0);
+    const free = await room();
+    if (mine.all > free) { toast(t('Не вміститься: треба {a}, вільно близько {b}', { a: size(mine.all), b: size(free) }), { timeout: 8000 }); return; }
+    const safe = await navigator.storage.persist().catch(() => false);
+    let drawn = 0;
+    await save(files, mine.ctrl.signal, (bytes) => {
+      mine.bytes = bytes;
+      if (Date.now() - drawn > 250) { drawn = Date.now(); onJob(); }
+    });
+    toast(safe ? t('Збережено: {name}. Оригінал на телефоні можна видалити', { name }) : t('Збережено: {name}. Оригінал не видаляйте: браузер може прибрати збережене, коли бракуватиме місця. Щоб цього не сталося, встановіть застосунок на головний екран', { name }), { timeout: 9000 });
+  } catch (err) {
+    if (err.name === 'AbortError') toast(t('Зупинено. Уроки, що встигли, лишилися'));
+    else if (err.name === 'QuotaExceededError') toast(t('Скінчилося місце. Уроки, що встигли, лишилися'), { timeout: 8000 });
+    else { console.warn(err); toast(t('Копіювання перервалося. Натисніть ще раз — продовжить із того самого уроку'), { timeout: 8000 }); }
+  } finally {
+    document.removeEventListener('visibilitychange', awake);
+    job = null;
+    lock?.release();
+    inApp = await stored().catch(() => inApp);
+    arrange();
+    onJob(true);
+  }
+}
+
+async function dropLessons(list) {
+  if (job) { toast(t('Спершу закінчиться попереднє збереження')); return; }
+  const gone = new Set(list.map(place));
+  const left = lessons.filter((l) => l.saved && !gone.has(place(l)));
+  const needed = new Set(left.flatMap(backings).map(place));
+  try { await remove(inApp.filter((f) => gone.has(place(f)) || (SOUND.test(f.name) && !needed.has(place(f))))); } finally {
+    inApp = await stored().catch(() => []);
+    arrange();
+  }
 }
 
 const info = (l) => mine()?.lessons?.[l.id] ?? {};
 const clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
-export const lastTitle = () => state.at?.title ?? '';
+const view = { tab: 'all', only: 'all', q: '', open: null, y: 0 }; // що й де було відкрито у списку
 
 // ---------- екран ----------
 
@@ -111,77 +233,204 @@ export function courseScreen(hooks) {
   let ask = 0;
   let frame = 0;
   let saved = 0;
+  let rest = 0;
+  let lastPos = 0;
+  let onNews = () => {};
+  const jobBox = h('div', { class: 'cr-job', hidden: true });
+  let afterJob = () => {};
 
-  const free = () => { cancelAnimationFrame(frame); video?.pause(); sound?.pause(); urls.forEach((u) => URL.revokeObjectURL(u)); urls = []; video = sound = null; };
+  const free = () => { cancelAnimationFrame(frame); clearTimeout(rest); [video, sound].forEach((x) => { x?.pause(); x?.removeAttribute('src'); x?.load(); }); urls.forEach((u) => URL.revokeObjectURL(u)); urls = []; video = sound = null; };
   const url = (file) => { const u = URL.createObjectURL(file); urls.push(u); return u; };
-  const savePos = () => { if (cur && video?.duration) { state.pos[cur.id] = video.currentTime > video.duration * 0.98 ? 0 : Math.floor(video.currentTime); keep(); } };
+  // Лише коли місце змінилося: вихід із давно відкритого уроку не має перебити свіжіше з іншого пристрою
+  const savePos = () => {
+    if (!cur || !video?.duration) return;
+    const now = video.currentTime > video.duration * 0.98 ? 0 : Math.floor(video.currentTime);
+    if (now !== lastPos) { lastPos = now; my.setPlace(cur.id, cur.title, now); }
+  };
 
-  function list() {
-    savePos();
+  // Рядок поступу стоїть над списком і над уроком: копіювати можна й під час заняття
+  const jobText = h('span', {});
+  const jobBar = h('progress', { max: 1, value: 0 });
+  jobBox.append(h('div', {}, jobText, jobBar), h('button', { type: 'button', class: 'btn mini', onclick: () => job?.ctrl.abort() }, t('Зупинити')));
+  function paintJob() {
+    jobBox.hidden = !job;
+    if (!job) return;
+    jobText.textContent = job.all ? t('{name}: {a} з {b}', { name: job.name, a: size(job.bytes), b: size(job.all) }) : t('{name}: рахую…', { name: job.name });
+    jobBar.value = job.all ? job.bytes / job.all : 0;
+  }
+  onJob = (ended) => { paintJob(); if (ended) afterJob(); };
+
+  /** Рядок під модулем: зберегти в застосунку або прибрати. На комп'ютері, де папка завжди поруч, не потрібен. */
+  function storeRow(items, name) {
+    const have = items.filter((l) => l.saved);
+    const rest = items.length - have.length;
+    if (!have.length && !phone()) return null;
+    const ask2 = () => confirmSheet(t('Прибрати з застосунку?'), t('{name}: звільниться {x}. Нотатки, куски й місце зупинки лишаться. Щоб дивитися знову, знадобиться папка з відео.', { name, x: size(total(have)) }), t('Прибрати'), async () => {
+      // Урок, що на екрані, спершу закрити: відео ще тримає файл
+      if (cur && have.some((l) => place(l) === place(cur))) list();
+      await dropLessons(have).catch((err) => { console.warn(err); toast(t('Не все вдалося прибрати')); }); afterJob();
+    });
+    return h('div', { class: 'cr-store' },
+      h('span', {}, have.length ? (rest ? t('У застосунку {a} з {b} · {x}', { a: have.length, b: items.length, x: size(total(have)) }) : t('У застосунку · {x}', { x: size(total(have)) })) : t('Щоб дивитися без папки й інтернету')),
+      rest ? h('button', { type: 'button', class: 'btn mini', onclick: () => keepLessons(items, name) }, have.length ? t('Зберегти решту') : t('Зберегти')) : null,
+      have.length ? h('button', { type: 'button', class: 'btn mini quiet', onclick: ask2 }, t('Прибрати')) : null);
+  }
+
+  const when = (m) => (m.b == null ? clock(m.a) : `${clock(m.a)}–${clock(m.b)}`);
+
+  function mineRow(x, l) {
+    return h('section', { class: 'cr-mine' },
+      h('button', { type: 'button', class: 'cr-row', disabled: !l, onclick: () => show(l) }, h('span', {}, l?.title ?? (x.title || x.lesson), l ? null : h('em', {}, t('Цього уроку немає на пристрої'))), x.again ? h('small', { class: 'again' }, t('Повернутися')) : null),
+      x.note ? h('p', {}, x.note) : null,
+      x.marks.map((m) => h('button', { type: 'button', class: 'cr-jump', disabled: !l, onclick: () => show(l, m) }, h('b', {}, m.b == null ? '⚑ ' : '⟲ ', when(m)), h('span', {}, m.text))));
+  }
+
+  /** Відмітки під назвою уроку в списку. */
+  function traces(x) {
+    if (!x) return null;
+    const bits = [x.note ? t('нотатка') : '', x.marks.length ? t('закладок: {n}', { n: x.marks.length }) : ''].filter(Boolean);
+    return bits.length ? h('em', {}, bits.join(' · ')) : null;
+  }
+
+  function list(stay = false) {
+    if (cur) { savePos(); my.sharePlace(); }
     free();
     cur = null;
     hooks.play(null);
-    const groups = Map.groupBy ? Map.groupBy(lessons, (l) => l.module) : lessons.reduce((m, l) => m.set(l.module, [...(m.get(l.module) ?? []), l]), new Map());
-    const last = lessons.find((l) => l.id === state.at?.id);
-    el.replaceChildren(...[
-      h('div', { class: 'cr-head' }, h('button', { type: 'button', class: 'btn mini', onclick: hooks.close }, t('← Навчання')), h('h2', {}, t('Марафон'))),
-      last ? h('button', { type: 'button', class: 'btn primary cr-go', onclick: () => show(last) }, t('Продовжити: {name}', { name: last.title })) : null,
-      ...[...groups].map(([name, items]) => {
+    const place0 = my.at();
+    const last = lessons.find((l) => l.id === place0?.lesson);
+    view.open ??= new Set([(last ?? lessons[0])?.module]);
+    const y = stay ? window.scrollY : view.y;
+    afterJob = () => { if (el.isConnected) list(true); };
+    // Поки людина друкує в пошуку, список не чіпаємо
+    onNews = () => { if (el.isConnected && !el.contains(document.activeElement?.closest('input'))) list(true); };
+    paintJob();
+    const body = h('div', {});
+    const all = my.everything();
+    const mineOf = new Map(all.map((x) => [x.lesson, x]));
+    const marked = all.some((x) => x.again);
+    if (!marked && view.only === 'again') view.only = 'all';
+
+    function paintBody() {
+      const q = view.q.trim().toLocaleLowerCase('uk');
+      const has = (l, x) => !q || [l?.title ?? x?.title, l?.section, x?.note, ...(x?.marks ?? []).map((m) => m.text)].some((s) => s?.toLocaleLowerCase('uk').includes(q));
+      if (view.tab === 'mine') {
+        const found = all.filter((x) => has(lessons.find((l) => l.id === x.lesson), x));
+        body.replaceChildren(...(found.length ? found.map((x) => mineRow(x, lessons.find((l) => l.id === x.lesson)))
+          : [h('p', { class: 'cr-none' }, q ? t('Нічого не знайдено') : t('Тут збираються ваші закладки, куски й нотатки з усіх уроків. Закладку ставить кнопка під відео.'))]));
+        return;
+      }
+      const fits = lessons.filter((l) => has(l, mineOf.get(l.id)) && (view.only === 'all' || (view.only === 'play' ? info(l).kind === 'play' : mineOf.get(l.id)?.again)));
+      const narrow = q || view.only !== 'all';
+      const groups = fits.reduce((m, l) => m.set(l.module, [...(m.get(l.module) ?? []), l]), new Map());
+      body.replaceChildren(...[...groups].map(([name, items]) => {
         let section = null;
-        return h('details', { class: 'cr-mod', open: (last ?? lessons[0]).module === name }, h('summary', {}, name || t('Без папки'), h('small', {}, String(items.length))),
+        const box = h('details', { class: 'cr-mod', open: narrow || view.open.has(name) }, h('summary', {}, name || t('Без папки'), h('small', {}, items.some((l) => l.saved) ? '⤓ ' : '', String(items.length))),
+          narrow ? null : storeRow(items, name.split(' · ')[0] || t('Уроки')),
           items.flatMap((l) => {
             const head = l.section !== section && l.section ? h('h3', {}, l.section) : null;
             section = l.section;
             const kind = info(l).kind;
-            return [head, h('button', { type: 'button', class: `cr-row${kind === 'skip' ? ' dim' : ''}`, onclick: () => show(l) }, h('span', {}, l.title), kind ? h('small', { class: kind }, t(KINDS[kind])) : null)].filter(Boolean);
+            const x = mineOf.get(l.id);
+            return [head, h('button', { type: 'button', class: `cr-row${kind === 'skip' ? ' dim' : ''}`, onclick: () => show(l) }, h('span', {}, l.title, traces(x)),
+              x?.again ? h('small', { class: 'again' }, t('Повернутися')) : kind ? h('small', { class: kind }, t(KINDS[kind])) : null)].filter(Boolean);
           }));
-      }),
-      h('div', { class: 'cr-foot' }, h('button', { type: 'button', class: 'btn mini quiet', onclick: async () => { if (await open(true)) list(); } }, t('Інша папка'))),
+        if (!narrow) box.addEventListener('toggle', () => { if (box.open) view.open.add(name); else view.open.delete(name); });
+        return box;
+      }), ...(fits.length ? [] : [h('p', { class: 'cr-none' }, t('Нічого не знайдено'))]));
+    }
+
+    const tabs = chips([['all', t('Уроки')], ['mine', all.length ? t('Моє · {n}', { n: all.length }) : t('Моє')]], view.tab, (v) => { view.tab = v; only.hidden = v === 'mine' || !only.childElementCount; paintBody(); });
+    tabs.classList.add('segmented');
+    const kinds = [['all', t('Усі')], ...(lessons.some((l) => info(l).kind === 'play') ? [['play', t('Де грати')]] : []), ...(marked ? [['again', t('Повернутися')]] : [])];
+    const only = kinds.length > 1 ? chips(kinds, view.only, (v) => { view.only = v; paintBody(); }) : h('div', {});
+    only.classList.add('cr-only');
+    only.hidden = view.tab === 'mine' || !only.childElementCount;
+    const find = h('input', { type: 'search', class: 'cr-find', placeholder: t('Пошук: назва, нотатка, закладка'), 'aria-label': t('Пошук уроку'), oninput: () => { view.q = find.value; paintBody(); } });
+    find.value = view.q;
+    paintBody();
+    el.replaceChildren(...[
+      h('div', { class: 'cr-head' }, h('button', { type: 'button', class: 'btn mini', onclick: hooks.close }, t('← Навчання')), h('h2', {}, t('Марафон'))),
+      jobBox,
+      last ? h('button', { type: 'button', class: 'btn primary cr-go', onclick: () => show(last) }, t('Продовжити: {name}', { name: last.title }))
+        : place0 ? h('p', { class: 'cr-none' }, t('Ви зупинилися на «{name}», але цього уроку немає на пристрої', { name: place0.title })) : null,
+      tabs, find, only, body,
+      driveRow(),
+      h('div', { class: 'cr-foot' }, phone() ? h('button', { type: 'button', class: 'btn mini', onclick: async () => { if (await addFiles()) list(true); } }, t('Додати файли')) : null,
+        inFolder.length || !handle ? null : h('button', { type: 'button', class: 'btn mini quiet', onclick: () => reopen(false) }, t('Відкрити папку з відео')),
+        h('button', { type: 'button', class: 'btn mini quiet', onclick: () => reopen(true) }, handle || inFolder.length ? t('Інша папка') : t('Вибрати папку з відео'))),
     ].filter(Boolean));
+    window.scrollTo(0, y);
   }
 
-  async function show(l) {
+  /** Чи дійдуть закладки до іншого пристрою: кнопка лише тоді, коли треба щось зробити. */
+  function driveRow() {
+    const { state } = sync.status;
+    if (state === 'unconfigured') return null;
+    const need = state === 'off' || state === 'auth';
+    return h('div', { class: 'cr-drive' }, h('span', {}, need ? t('Щоб місце, закладки й нотатки були і на телефоні, і на комп’ютері, потрібен Google Диск. Відео туди не потрапляє.') : t('Місце, закладки й нотатки — у копії на Диску, спільні для ваших пристроїв')),
+      need ? h('button', { type: 'button', class: 'btn mini', onclick: () => sync.connect().then(() => { if (!cur) list(true); }, (err) => toast(err.message)) }, state === 'off' ? t('Підключити') : t('Увійти')) : null);
+  }
+
+  async function reopen(fresh) {
+    try { if (await openFolder(fresh)) list(); } catch (err) { console.error(err); toast(t('Папка не відкрилася')); }
+  }
+
+  /** mark — відкрити на закладці чи куску, інакше — де зупинилися. */
+  async function show(l, mark = null) {
     const mineAsk = ++ask;
-    savePos();
+    if (cur) { savePos(); my.sharePlace(); } else view.y = window.scrollY;
     let file;
     try { file = await l.file(); } catch { toast(t('Файл не відкривається: його перейменовано чи видалено')); return; }
     if (mineAsk !== ask) return;
     free();
     cur = l;
     loop = null;
-    state.at = { id: l.id, title: l.title, when: Date.now() };
-    keep();
+    const start = mark?.a ?? my.pos(l.id); // до setPlace: воно позначить урок найсвіжішим
+    lastPos = Math.floor(start);
+    my.setPlace(l.id, l.title, lastPos);
     const about = info(l);
-    const at = lessons.indexOf(l);
+    const at = lessons.findIndex((x) => place(x) === place(l));
 
     video = h('video', { class: 'cr-video', playsinline: true, controls: true, preload: 'metadata' });
     const player = video;
     player.src = url(file);
-    player.addEventListener('loadedmetadata', () => { if (state.pos[l.id]) player.currentTime = state.pos[l.id]; }, { once: true });
-    player.addEventListener('error', () => toast(t('Браузер не може відтворити це відео')));
-    player.addEventListener('play', () => { hooks.quiet(); sound?.pause(); cancelAnimationFrame(frame); watch(); });
-    player.addEventListener('pause', savePos);
+    player.addEventListener('loadedmetadata', () => { if (start) player.currentTime = start; if (mark) player.play().catch(() => {}); }, { once: true });
+    player.addEventListener('error', async () => {
+      if (player !== video) return;
+      // Інколи завантажувач зберігає потік MPEG-TS під назвою .mp4: у ньому кожні 188 байтів — 0x47
+      const head = new Uint8Array(await file.slice(0, 189).arrayBuffer().catch(() => new ArrayBuffer(0)));
+      toast(head[0] === 0x47 && head[188] === 0x47 ? t('Цей файл — не mp4, а потік TS. Його треба перетворити на mp4') : t('Браузер не може відтворити це відео'), { timeout: 8000 });
+    });
+    player.addEventListener('play', () => { clearTimeout(rest); hooks.quiet(); sound?.pause(); cancelAnimationFrame(frame); watch(); });
+    player.addEventListener('seeked', () => { if (player === video && player.paused) savePos(); });
+    player.addEventListener('pause', () => { if (player !== video) return; savePos(); clearTimeout(rest); rest = setTimeout(() => my.sharePlace(), 20000); });
 
+    const turn = () => { if (loop && !player.paused && (player.currentTime >= loop.b || player.currentTime < loop.a - 0.3)) player.currentTime = loop.a; };
+    // Запасний хід: коли екран малюється рідко або вкладка у фоні, кадрів для watch немає
+    player.addEventListener('timeupdate', turn);
     function watch() {
       if (player !== video || player.paused) return;
-      if (loop && (player.currentTime >= loop.b || player.currentTime < loop.a - 0.3)) player.currentTime = loop.a;
+      turn();
       if (Date.now() - saved > 5000) { saved = Date.now(); savePos(); }
       frame = requestAnimationFrame(watch);
     }
 
-    // Повтор куска
-    let a = null;
-    let b = null;
-    const cutRow = h('div', { class: 'cr-cuts' });
+    // Закладки й повтор куска
+    let a = mark?.b == null ? null : mark.a;
+    let b = mark?.b ?? null;
+    if (b != null) loop = { a, b };
+    const markBox = h('div', { class: 'cr-marks' });
     const btnA = h('button', { type: 'button', onclick: () => edge('a') });
     const btnB = h('button', { type: 'button', onclick: () => edge('b') });
     const btnL = h('button', { type: 'button', onclick: () => { loop = loop ? null : a != null && b != null ? { a, b } : null; if (loop) player.currentTime = a; paintCut(); } });
     const btnS = h('button', { type: 'button', onclick: () => {
-      const cuts = state.cuts[l.id] ?? [];
-      if (!cuts.some((c) => c.a === a && c.b === b)) state.cuts[l.id] = [...cuts, { a, b, when: Date.now() }].sort((p, q) => p.a - q.a);
-      keep();
+      if (!my.marks(l.id).some((c) => c.a === a && c.b === b)) my.addMark({ lesson: l.id, title: l.title, a, b });
       paintCut();
     } }, t('Запам’ятати'));
+    // Рука тягнеться до кнопки пізніше, ніж пролунало потрібне
+    const flag = () => { my.addMark({ lesson: l.id, title: l.title, a: Math.max(0, Math.round((player.currentTime - 2) * 10) / 10) }); paintCut(); toast(t('Закладку поставлено')); };
+    const goMark = (c) => { if (c.b == null) loop = null; else { a = c.a; b = c.b; loop = { a, b }; } player.currentTime = c.a; player.play().catch(() => {}); paintCut(); };
     function edge(which) {
       const now = Math.round(player.currentTime * 10) / 10;
       if (which === 'a') { a = now; if (b != null && b <= a + 0.4) b = null; } else if (a == null) a = Math.max(0, now - 5);
@@ -196,23 +445,28 @@ export function courseScreen(hooks) {
       btnL.textContent = t('Повтор');
       btnL.disabled = btnS.disabled = a == null || b == null;
       btnL.setAttribute('aria-pressed', String(Boolean(loop)));
-      const all = [...(about.cuts ?? []), ...(state.cuts[l.id] ?? [])];
-      cutRow.hidden = !all.length;
-      cutRow.replaceChildren(...all.map((c) => {
+      const all = [...(about.cuts ?? []).map((c) => ({ ...c, text: c.name })), ...my.marks(l.id)];
+      // Перемалювали під час підпису — повернути курсор на місце
+      const typed = markBox.contains(document.activeElement) && document.activeElement.dataset.id ? { id: document.activeElement.dataset.id, at: document.activeElement.selectionStart } : null;
+      markBox.hidden = !all.length;
+      markBox.replaceChildren(...all.map((c) => {
         const on = Boolean(loop) && loop.a === c.a && loop.b === c.b;
-        return h('span', { class: `cr-cut${on ? ' on' : ''}` },
-          h('button', { type: 'button', 'aria-pressed': String(on), onclick: () => { a = c.a; b = c.b; loop = { a, b }; player.currentTime = a; player.play(); paintCut(); } }, c.name ?? `${clock(c.a)}–${clock(c.b)}`),
-          c.name ? null : h('button', { type: 'button', class: 'x', 'aria-label': t('Прибрати кусок'), onclick: () => {
-            const old = state.cuts[l.id];
-            state.cuts[l.id] = old.filter((x) => x !== c);
-            keep();
+        const text = c.id ? h('input', { type: 'text', 'data-id': c.id, maxlength: 120, placeholder: t('Підпис'), 'aria-label': t('Підпис: {x}', { x: when(c) }), oninput: () => my.editMark(c, text.value) }) : h('span', {}, c.text);
+        if (c.id) text.value = c.text ?? '';
+        return h('div', { class: `cr-mark${on ? ' on' : ''}` },
+          h('button', { type: 'button', 'aria-pressed': String(on), onclick: () => goMark(c) }, c.b == null ? '⚑ ' : '⟲ ', when(c)), text,
+          c.id ? h('button', { type: 'button', class: 'x', 'aria-label': t('Прибрати: {x}', { x: when(c) }), onclick: async () => {
+            const old = { ...c, text: text.value };
+            await my.dropMark(c);
             paintCut();
-            toast(t('Кусок прибрано'), { action: t('Повернути'), onAction: () => { state.cuts[l.id] = old; keep(); if (cur === l) paintCut(); } });
-          } }, '✕'));
+            toast(t('Прибрано'), { action: t('Повернути'), onAction: () => { my.restoreMark(old); if (cur === l) paintCut(); } });
+          } }, '✕') : null);
       }));
+      const field = typed && markBox.querySelector(`[data-id="${CSS.escape(typed.id)}"]`);
+      if (field) { field.focus({ preventScroll: true }); field.setSelectionRange(typed.at, typed.at); }
     }
     paintCut();
-    keys = { a: () => edge('a'), b: () => edge('b'), l: () => { if (!btnL.disabled) btnL.click(); } };
+    keys = { m: flag, a: () => edge('a'), b: () => edge('b'), l: () => { if (!btnL.disabled) btnL.click(); } };
 
     const speed = chips([['0.5', '×½'], ['0.75', '×¾'], ['1', '×1']], '1', (v) => { player.playbackRate = Number(v); });
     speed.classList.add('segmented');
@@ -224,9 +478,7 @@ export function courseScreen(hooks) {
       hooks.play(d.to);
     } }, d.name))) : null;
 
-    // Мінуси цього модуля, а як своїх нема — найближчого попереднього
-    const near = Math.max(...sounds.map((s) => rank(s)).filter((r) => r <= rank(l)));
-    const mates = sounds.filter((s) => rank(s) === near);
+    const mates = backings(l);
     const track = h('div', { class: 'cr-track' });
     const backing = mates.length ? h('div', { class: 'cr-box' }, h('h3', {}, t('Мінус')), h('div', { class: 'cr-drills' }, mates.map((s) => h('button', { type: 'button', onclick: async () => {
       const f = await s.file();
@@ -240,20 +492,45 @@ export function courseScreen(hooks) {
       mySound.play().catch(() => {});
     } }, `▶ ${s.name.replace(SOUND, '')}`))), track) : null;
 
-    const note = h('textarea', { rows: 3, placeholder: t('Що вийшло, що ні, на якому ладу'), 'aria-label': t('Моя нотатка'), oninput: () => { state.notes[l.id] = { text: note.value, when: Date.now() }; keep(); } });
-    note.value = state.notes[l.id]?.text ?? '';
+    const note = h('textarea', { rows: 3, placeholder: t('Що вийшло, що ні, на якому ладу'), 'aria-label': t('Моя нотатка'), oninput: () => my.setNote(l.id, l.title, note.value) });
+    note.value = my.note(l.id);
+    const back = h('button', { type: 'button', class: 'cr-again', onclick: () => { my.setAgain(l.id, l.title, !my.again(l.id)); paintBack(); } }, t('↻ Повернутися'));
+    const paintBack = () => back.setAttribute('aria-pressed', String(my.again(l.id)));
+    paintBack();
+    // З іншого пристрою прийшло нове: оновити все, крім поля, у якому зараз друкують
+    onNews = () => {
+      if (cur !== l) return;
+      if (document.activeElement !== note) note.value = my.note(l.id);
+      paintCut();
+      paintBack();
+    };
+
+    // Один урок: спробувати або взяти лише потрібне
+    const own = h('div', { class: 'cr-box cr-own' });
+    const paintOwn = () => {
+      const now = lessons.find((x) => place(x) === place(l));
+      if (!now) { list(); return; }
+      own.replaceChildren(...[storeRow([now], t('Урок'))].filter(Boolean));
+      own.hidden = !own.childElementCount;
+    };
+    // Прибрали урок, що на екрані, — відео вже нема звідки брати
+    afterJob = () => { if (!el.isConnected || cur !== l) return; if (l.saved && !inApp.some((f) => place(f) === place(l))) list(); else paintOwn(); };
+    paintOwn();
+    paintJob();
 
     const step = (d, label) => { const to = lessons[at + d]; return h('button', { type: 'button', class: `btn${d > 0 ? ' primary' : ''}`, disabled: !to, onclick: () => show(to) }, label); };
     el.replaceChildren(...[
-      h('div', { class: 'cr-head' }, h('button', { type: 'button', class: 'btn mini', onclick: list }, t('← Уроки')), h('h2', {}, l.title), about.kind ? h('small', { class: about.kind }, t(KINDS[about.kind])) : null),
+      h('div', { class: 'cr-head' }, h('button', { type: 'button', class: 'btn mini', onclick: () => list() }, t('← Уроки')), h('h2', {}, l.title), about.kind ? h('small', { class: about.kind }, t(KINDS[about.kind])) : null),
+      jobBox,
       player,
-      h('div', { class: 'cr-tools' }, h('button', { type: 'button', class: 'btn mini', onclick: () => jump(-5) }, t('−5 с')), speed),
+      h('div', { class: 'cr-tools' }, h('button', { type: 'button', class: 'btn mini', onclick: () => jump(-5) }, t('−5 с')), speed, h('button', { type: 'button', class: 'btn mini', onclick: flag }, t('⚑ Закладка'))),
       h('div', { class: 'cr-loop' }, btnA, btnB, btnL, btnS),
-      cutRow,
+      markBox,
       about.points?.length ? h('div', { class: 'cr-box' }, h('h3', {}, t('Коротко')), h('ul', { class: 'lr-list' }, about.points.map((p) => h('li', {}, p.at == null ? p.text : h('button', { type: 'button', class: 'cr-at', onclick: () => { loop = null; paintCut(); player.currentTime = p.at; player.play(); } }, h('b', {}, clock(p.at)), ' ', p.text))))) : null,
       drillRow ? h('div', { class: 'cr-box' }, h('h3', {}, t('Зіграти')), drillRow) : null,
       backing,
-      h('div', { class: 'cr-box' }, h('h3', {}, t('Моя нотатка')), note),
+      h('div', { class: 'cr-box' }, h('div', { class: 'cr-note' }, h('h3', {}, t('Моя нотатка')), back), note),
+      own,
       h('div', { class: 'cr-next' }, step(-1, t('← Попередній')), step(1, t('Далі →'))),
     ].filter(Boolean));
     hooks.play(drills[0]?.to ?? null);
@@ -263,16 +540,17 @@ export function courseScreen(hooks) {
   const jump = (d) => { if (video) video.currentTime = Math.max(0, video.currentTime + d); };
   let keys = {};
   const typing = (e) => e.target.closest?.('input, textarea, select') || document.querySelector('.sheet');
-  /** Клавіші комп'ютера: пробіл, стрілки, A і B — краї куска, L — повтор. true — оброблено. */
+  /** Клавіші комп'ютера: пробіл, стрілки, A і B — краї куска, L — повтор, M — закладка. true — оброблено. */
   function key(e) {
     if (!video || typing(e) || e.repeat && e.key === ' ') return false;
-    const act = { Space: () => (video.paused ? video.play() : video.pause()), ArrowLeft: () => jump(-5), ArrowRight: () => jump(5), KeyA: keys.a, KeyB: keys.b, KeyL: keys.l }[e.code];
+    const act = { Space: () => (video.paused ? video.play() : video.pause()), ArrowLeft: () => jump(-5), ArrowRight: () => jump(5), KeyA: keys.a, KeyB: keys.b, KeyL: keys.l, KeyM: keys.m }[e.code];
     // На самому відео пробіл і стрілки вже обробляє браузер
     if (!act || (e.target === video && !e.code.startsWith('Key'))) return false;
     e.preventDefault();
     act();
     return true;
   }
+  const deaf = my.onRemote(() => onNews());
   list();
-  return { el, key, pause: () => { video?.pause(); sound?.pause(); }, close: () => { savePos(); free(); cur = null; } };
+  return { el, key, pause: () => { video?.pause(); sound?.pause(); }, close: () => { savePos(); my.sharePlace(); free(); cur = null; deaf(); onJob = () => {}; } };
 }

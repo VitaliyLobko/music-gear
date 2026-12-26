@@ -9,7 +9,7 @@ import { mark, question, report } from './take-report.js';
 import { askDraft } from './ask.js';
 import { MARATHON, MARATHON_MORE } from './marathon.js';
 import { mine, mineText, setMine } from './mine.js';
-import { courseScreen, known, lastTitle, open as openCourse, remembered } from './course.js';
+import { addFiles, courseScreen, known, open as openCourse, phone, remembered } from './course.js';
 
 const KEY = 'music-gear:learn';
 const VAMP = { blues: ['Am7', 'Dm7', 'Am7', 'Am7'], metal: ['A5', 'F5', 'G5', 'A5'] };
@@ -46,7 +46,21 @@ let recOpen = false;
 let root = null;
 let wrap = null; // курс із відео стоїть поруч з root: вправу перемальовують, а відео має грати далі
 let course = null;
+let looked = false; // уже перевірили, чи є папка або збережені уроки
 let frame = 0;
+
+/** Вхід у марафон — у шапці, щоб не забирати висоту в грифа. */
+export const entry = h('button', { type: 'button', hidden: true, onclick: () => {
+  if (known()) { startCourse(); return; }
+  const plan = root.querySelector('.lr-mar');
+  plan.open = true;
+  plan.scrollIntoView({ block: 'start', behavior: 'smooth' });
+} }, t('Марафон →'));
+function paintEntry() {
+  // Поки не знаємо, чи є уроки, не показуємо, щоб не блимав
+  entry.hidden = !looked || Boolean(course);
+  entry.className = known() ? 'cr-bar' : 'cr-start';
+}
 
 const courseHooks = {
   quiet: () => { if (rec) drop(); if (playing()) stop(); },
@@ -68,13 +82,14 @@ function closeCourse() {
   repaint();
 }
 
-async function startCourse(fresh) {
-  try { if (!(await openCourse(fresh))) return; } catch (err) { console.error(err); toast(t('Папка не відкрилася')); return; }
+async function startCourse(how = openCourse) {
+  try { if (!(await how())) return; } catch (err) { console.error(err); toast(t('Папка не відкрилася')); return; }
   stop();
   closeCourse();
   wrap.classList.add('in-course');
   course = courseScreen(courseHooks);
   wrap.prepend(course.el);
+  paintEntry();
   window.scrollTo(0, 0);
 }
 
@@ -83,7 +98,7 @@ export function learnScreen() {
     root = h('div', { class: 'lr' });
     wrap = h('div', { class: 'cr-wrap' }, root);
     paint();
-    remembered.then((yes) => { if (yes && !course) repaint(); });
+    remembered.then((yes) => { looked = true; if (!course) repaint(); });
   }
   return wrap;
 }
@@ -529,7 +544,11 @@ function marathon() {
   const link = (text, url) => h('a', { href: url, target: '_blank', rel: 'noopener' }, `${text} ↗`);
   const el = h('details', { class: 'lr-src lr-mar', open: ui.marathon }, h('summary', {}, t('Блюз-марафон: план і тренування')),
     h('p', {}, t('Уроки й відео — на сайті марафону, потрібен свій вхід. Тут — що з кожного модуля потренувати. Приклади наші, не з марафону. Їхня «позиція» — це наш «бокс».')),
-    h('button', { type: 'button', class: 'btn cr-open', onclick: () => startCourse(false) }, known() ? t('Відкрити уроки з відео') : t('Вибрати папку з відео')),
+    phone() && !known() ? [
+      h('button', { type: 'button', class: 'btn primary cr-open', onclick: () => startCourse(addFiles) }, t('Додати файли уроків')),
+      h('p', {}, t('Завантажте уроки на телефон, наприклад через «Збережене» в Telegram, і виберіть їх тут усі разом. Вони збережуться в застосунку: далі інтернет не потрібен, а завантажені файли можна видалити.')),
+    ] : null,
+    h('button', { type: 'button', class: 'btn cr-open', onclick: () => startCourse() }, known() ? t('Відкрити уроки з відео') : t('Вибрати папку з відео')),
     MARATHON.map((m) => h('section', { class: 'lr-mod' },
       h('h3', {}, h('i', {}, t(m.n)), t(m.name)), h('p', {}, t(m.gist)),
       h('div', { class: 'lr-mod-go' }, m.go.map(([label, to]) => h('button', { type: 'button', onclick: () => goTo(to) }, t(label))),
@@ -543,6 +562,7 @@ function marathon() {
 // ---------- екран ----------
 
 function paint() {
+  paintEntry();
   cancelAnimationFrame(frame);
   if (ui.part === 'mine' && !mine()) ui.part = 'solo';
   const list = items();
@@ -738,7 +758,6 @@ function paint() {
   const b = curBox();
   const next = nextStep(list, item);
   root.replaceChildren(...[h('div', { class: 'lr-pick' },
-    known() ? h('button', { type: 'button', class: 'cr-bar', onclick: () => startCourse(false) }, h('b', {}, t('Марафон')), h('span', {}, lastTitle() || t('уроки з відео')), '→') : null,
     segmented([['solo', t('Соло')], ['tech', t('Прийоми')], ['rhythm', t('Ритм')], ['improv', t('Імпровізація')], ...(mine() ? [['mine', t('Моє')]] : [])], ui.part, (part) => set({ part }), 'lr-parts'),
     solo() ? h('div', { class: 'lr-map' },
       h('div', { class: 'lr-head' }, h('b', {}, t('Бокс')),

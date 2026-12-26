@@ -20,6 +20,8 @@ const ASSETS = [
   './js/marathon.js',
   './js/mine.js',
   './js/course.js',
+  './js/course-store.js',
+  './js/course-notes.js',
   './js/guitar-sound.js',
   './js/listen.js',
   './js/recorder.js',
