@@ -1735,5 +1735,11 @@ span.lr-spot { padding-left: 8px; }
 .lr-form button { background: none; color: inherit; font-family: inherit; min-height: 40px; cursor: pointer; }
 .lr-full .lr-form button { min-height: 0; }
 .lr-dot.dim { opacity: .22; }
+.lr-mar p { margin: 4px 0 0; }
+.lr-mod { margin-top: 10px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
+.lr .lr-mod h3 { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 15px; }
+.lr-mod h3 i { padding: 1px 8px; border-radius: 9px; background: var(--accent-soft); color: var(--accent-2); font-size: 13px; font-style: normal; }
+.lr-mod-go { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.lr-mod-go button { min-height: 40px; padding: 4px 12px; border: 1px solid var(--line); border-radius: 12px; background: none; color: var(--text); font-size: 13px; font-weight: 600; cursor: pointer; }
 .lr :is(.lr-src, .lr-rules) h3 { margin: 12px 0 0; font-size: 14px; color: var(--text); }
 @media (max-width: 480px) { .pb-sel-cables .ico { display: block; margin: 0 0 2px; } .pb-chip > span { max-width: 98px; } .pb-tile { padding-inline: 10px; } .pb-tile b { font-size: 15px; white-space: nowrap; } }

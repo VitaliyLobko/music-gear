@@ -7,6 +7,7 @@ import { canJudge, judge } from './listen.js';
 import { openMic, wav } from './recorder.js';
 import { mark, question, report } from './take-report.js';
 import { askDraft } from './ask.js';
+import { MARATHON, MARATHON_MORE } from './marathon.js';
 
 const KEY = 'music-gear:learn';
 const VAMP = { blues: ['Am7', 'Dm7', 'Am7', 'Am7'], metal: ['A5', 'F5', 'G5', 'A5'] };
@@ -106,7 +107,7 @@ const solo = () => ui.part === 'solo';
 const curBox = () => BOXES.find((b) => b.n === ui.box) ?? BOXES[0];
 const SETS = { rhythm: RHYTHM, improv: IMPROV, tech: TECH };
 const STYLES = [['blues', 'Блюз'], ['metal', 'Метал']];
-const TOPICS = { rhythm: STYLES, improv: [...STYLES, ['major', 'Мажор'], ['tasks', 'Завдання']], tech: [['bend', 'Бенд'], ['vibrato', 'Вібрато'], ['mute', 'Глушіння']] };
+const TOPICS = { rhythm: STYLES, improv: [...STYLES, ['major', 'Мажор'], ['tasks', 'Завдання']], tech: [['bend', 'Бенд'], ['vibrato', 'Вібрато'], ['mute', 'Глушіння'], ['hands', 'Руки']] };
 /** Вибрана тема: блюз чи метал спільні для ритму й імпровізації, решта — своя в кожного розділу. */
 const topic = () => (ui.part === 'tech' ? ui.tech : (ui.part === 'improv' && ui.topic) || ui.style);
 const pickTopic = (k) => (ui.part === 'tech' ? { tech: k } : k === 'blues' || k === 'metal' ? { style: k, topic: '' } : { topic: k });
@@ -455,6 +456,26 @@ function howTo(steps) {
 const guide = (title, parts) => h('details', { class: 'lr-src' }, h('summary', {}, title),
   parts.flatMap(([name, list]) => [h('h3', {}, t(name)), h('ul', { class: 'lr-list' }, list.map((r) => h('li', {}, t(r))))]));
 
+/** План купленого марафону: про що модуль, урок на сайті й кнопки «потренувати тут». */
+function marathon() {
+  const jump = ({ topic: k, id, ...to }) => {
+    Object.assign(ui, to);
+    if (k) Object.assign(ui, pickTopic(k));
+    set(id ? { item: { ...ui.item, [slot()]: id } } : {});
+    window.scrollTo(0, 0);
+  };
+  const link = (text, url) => h('a', { href: url, target: '_blank', rel: 'noopener' }, `${text} ↗`);
+  const el = h('details', { class: 'lr-src lr-mar', open: ui.marathon }, h('summary', {}, t('Блюз-марафон: план і тренування')),
+    h('p', {}, t('Уроки й відео — на сайті марафону, потрібен свій вхід. Тут — що з кожного модуля потренувати. Приклади наші, не з марафону. Їхня «позиція» — це наш «бокс».')),
+    MARATHON.map((m) => h('section', { class: 'lr-mod' },
+      h('h3', {}, h('i', {}, t(m.n)), t(m.name)), h('p', {}, t(m.gist)),
+      h('div', { class: 'lr-mod-go' }, m.go.map(([label, to]) => h('button', { type: 'button', onclick: () => jump(to) }, t(label)))),
+      link(t('Уроки модуля'), m.url))),
+    h('div', { class: 'lr-mod' }, MARATHON_MORE.map(([name, url]) => link(t(name), url))));
+  el.addEventListener('toggle', () => { ui.marathon = el.open; keep(); });
+  return el;
+}
+
 // ---------- екран ----------
 
 function paint() {
@@ -464,7 +485,7 @@ function paint() {
   const cols = parse(item.seq, item.d);
   const bpmKey = `${slot()}-${item.id}`;
   const bpm = ui.bpm[bpmKey] ?? item.bpm;
-  const feel = solo() ? (ui[backKey()] === 'none' ? null : ui[backKey()]) : ui.part !== 'tech' && ui.backing ? (topic() === 'metal' ? 'metal' : 'blues') : null;
+  const feel = solo() ? (ui[backKey()] === 'none' ? null : ui[backKey()]) : ui.part !== 'tech' && ui.backing ? item.feel ?? (topic() === 'metal' ? 'metal' : 'blues') : null;
   const tone = item.tone ?? (ui.part === 'rhythm' ? 'metal' : ui.part === 'improv' && topic() !== 'metal' ? 'crunch' : 'lead');
 
   const btn = h('button', { type: 'button', class: 'btn primary', onclick: toggle }, t('▶ Слухати'));
@@ -682,6 +703,7 @@ function paint() {
         segmented([['none', t('Нічого')], ['blues', t('Блюз')], ['metal', t('Метал')]], ui[backKey()], (back) => set({ [backKey()]: back }))) : null,
       next ? h('button', { type: 'button', class: 'btn lr-next', 'aria-label': t('Далі: {name}', { name: next[0] }), onclick: () => { set(next[1]); window.scrollTo(0, 0); } }, h('span', {}, t('Далі: {name}', { name: next[0] })), ' →') : null),
     ui.part === 'improv' ? h('div', { class: 'lr-rules' }, h('h3', {}, t('Коли граєш своє')), h('ul', { class: 'lr-list' }, RULES[topic()].map((r) => h('li', {}, t(r))))) : null,
+    marathon(),
     guide(t('З чого почати і що далі'), ROUTE),
     guide(t('Як читати таб і кнопки'), READING),
   ].filter(Boolean));
