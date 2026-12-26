@@ -117,27 +117,32 @@ function svg(w, height, body, label) {
 
 // ---------- карта грифа: де лежить вибраний бокс ----------
 
+/** Приклад лежить нижче боксу (нижній бокс 5) — показуємо ту саму форму на октаву нижче. */
+const isLow = (lo, cols) => lo >= 12 && Math.max(...cols.flatMap((c) => c.notes.map((n) => n.f))) < lo;
 const boxFrets = (b) => { const all = b.frets.flat().map((f) => f + boxShift(b, ui.key)); return [Math.min(...all), Math.max(...all)]; };
 
-/** Увесь гриф у мініатюрі: порожок, струни, мітки. Яскраво — вибраний бокс, блідо — він же на 12 ладів нижче. */
-function neckMap() {
+/** Увесь гриф у мініатюрі: порожок, струни, мітки. Яскраво — де грається приклад, блідо — та сама форма на 12 ладів вище чи нижче. */
+function neckMap(cols) {
   const LAST = 17;
   const left = 18;
   const step = (340 - left - 4) / LAST;
   const x = (f) => (f ? left + (f - 0.5) * step : left - 9);
   const y = (s) => 6 + STRINGS.indexOf(s) * 8;
   const box = curBox();
-  const [lo, hi] = boxFrets(box);
+  const [top] = boxFrets(box);
+  const down = isLow(top, cols) ? 12 : 0;
+  const [lo, hi] = boxFrets(box).map((f) => f - down);
   let body = '';
   const zone = (a, z, cls) => { const x1 = a ? left + (a - 1) * step : 1; return `<rect class="lr-zone${cls}" x="${x1}" y="1" width="${left + z * step - x1}" height="50" rx="6"/>`; };
   if (lo >= 12) body += zone(lo - 12, hi - 12, '');
+  if (down) body += zone(lo + 12, hi + 12, '');
   body += zone(lo, hi, ' on');
   for (let f = 0; f <= LAST; f++) body += `<line class="${f ? 'lr-fret' : 'lr-nut'}" x1="${left + f * step}" x2="${left + f * step}" y1="6" y2="46"/>`;
   for (const f of [3, 5, 7, 9, 15, 17]) body += `<circle class="lr-inlay" cx="${x(f)}" cy="26" r="2.6"/>`;
   body += `<circle class="lr-inlay" cx="${x(12)}" cy="18" r="2.6"/><circle class="lr-inlay" cx="${x(12)}" cy="34" r="2.6"/>`;
   for (const s of STRINGS) body += `<line class="lr-wire" x1="${left}" x2="336" y1="${y(s)}" y2="${y(s)}"/>`;
   const tonic = ui.key === 'Em' ? 4 : 9;
-  for (const [s, f] of boxNotes(box, boxShift(box, ui.key))) body += `<circle class="lr-pin${midi({ s, f }) % 12 === tonic ? ' root' : ''}" cx="${x(f)}" cy="${y(s)}" r="3.3"/>`;
+  for (const [s, f] of boxNotes(box, boxShift(box, ui.key) - down)) body += `<circle class="lr-pin${midi({ s, f }) % 12 === tonic ? ' root' : ''}" cx="${x(f)}" cy="${y(s)}" r="3.3"/>`;
   const marks = [0, 3, 5, 7, 9, 12, 15, 17].filter((f) => Math.abs(f - lo) > 1 && Math.abs(f - hi) > 1);
   for (const f of [...marks, lo, hi]) body += `<text class="lr-svg-t${f === lo || f === hi ? ' on' : ''}" x="${x(f)}" y="63">${f}</text>`;
   const el = svg(340, 66, body, t('Бокс {n} на грифі: лади {a}–{b}', { n: box.n, a: lo, b: hi }));
@@ -159,9 +164,8 @@ function fretboard(item, cols) {
   if (solo()) {
     const b = curBox();
     const shape = boxNotes(b, boxShift(b, ui.key));
-    const frets = cols.flatMap((c) => c.notes.map((n) => n.f));
     // Нижній бокс 5 (зв'язка 5→1) — та сама форма на октаву нижче
-    const low = b.n === 5 && Math.max(...frets) < Math.min(...shape.map(([, f]) => f)) ? 12 : 0;
+    const low = isLow(Math.min(...shape.map(([, f]) => f)), cols) ? 12 : 0;
     shape.forEach(([s, f], i) => { add(s, f - low, false); used.get(`${s}${f - low}`).finger = b.fingers.flat()[i]; });
   }
   for (const c of cols) for (const n of c.notes) if (!n.dead) add(n.s, n.f, solo());
@@ -206,7 +210,7 @@ function stroke(st, t, n) {
 function tabRows(item, cols) {
   const W = drawWidth();
   // Довга нота займає більше місця: під нею рахуються долі, які вона тримає
-  const weight = (c) => (c.notes.length ? Math.max(1, ...c.notes.map((n) => 1 + (n.bend ? 0.8 : 0) + (n.vib ? 0.45 : 0) + (n.grace == null ? 0 : 0.4))) : 0.7) + Math.min(1.7, Math.max(0, c.dur - 1) * 0.55);
+  const weight = (c) => (c.notes.length ? Math.max(1, ...c.notes.map((n) => 1 + (n.bend ? 0.8 : 0) + (n.vib ? 0.45 : 0) + (n.grace == null ? 0 : 0.8))) : 0.7) + Math.min(1.7, Math.max(0, c.dur - 1) * 0.55);
   // Рядок рветься лише на цілій долі: так видно, де яка доля
   const groups = [];
   cols.forEach((c, i) => {
@@ -245,7 +249,7 @@ function tabRows(item, cols) {
     for (const i of row) {
       const c = cols[i];
       const w = weight(c) * step;
-      const cx = x + step * 0.5;
+      const cx = x + step * (c.notes.some((n) => n.grace != null) ? 1.3 : 0.5);
       if (i && Math.abs(c.t / 4 - Math.round(c.t / 4)) < 1e-6) body += `<line class="lr-barline" x1="${x - 1}" x2="${x - 1}" y1="${y('e')}" y2="${y('E')}"/>`;
       places.push({ i, c, cx, right: x + w });
       const picked = c.notes.some((n) => !n.tech);
@@ -435,7 +439,7 @@ function paint() {
       h('div', { class: 'lr-head' }, h('b', {}, t('Бокс')),
         segmented(BOXES.map((x) => [x.n, String(x.n)]), b.n, (box) => set({ box }), 'lr-boxes'),
         segmented([['Am', 'Am'], ['Em', 'Em']], ui.key, (key) => set({ key }))),
-      neckMap()) : segmented([['blues', t('Блюз')], ['metal', t('Метал')]], ui.style, (style) => set({ style })),
+      neckMap(cols)) : segmented([['blues', t('Блюз')], ['metal', t('Метал')]], ui.style, (style) => set({ style })),
     solo() ? segmented(BOX_GROUPS.map(([k, n]) => [k, t(n)]), ui.group, (group) => set({ group }), 'lr-groups') : null,
     itemRow),
     h('div', { class: 'lr-card' },
