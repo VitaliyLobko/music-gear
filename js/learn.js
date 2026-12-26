@@ -8,6 +8,8 @@ import { openMic, wav } from './recorder.js';
 import { mark, question, report } from './take-report.js';
 import { askDraft } from './ask.js';
 import { MARATHON, MARATHON_MORE } from './marathon.js';
+import { mine, mineText, setMine } from './mine.js';
+import { courseScreen, known, lastTitle, open as openCourse, remembered } from './course.js';
 
 const KEY = 'music-gear:learn';
 const VAMP = { blues: ['Am7', 'Dm7', 'Am7', 'Am7'], metal: ['A5', 'F5', 'G5', 'A5'] };
@@ -42,15 +44,52 @@ let take = null;
 let recOpen = false;
 
 let root = null;
+let wrap = null; // курс із відео стоїть поруч з root: вправу перемальовують, а відео має грати далі
+let course = null;
 let frame = 0;
 
+const courseHooks = {
+  quiet: () => { if (rec) drop(); if (playing()) stop(); },
+  play: (to) => {
+    root.hidden = !to;
+    if (!to || (to.part === 'mine' && !mine()?.groups.some((g) => g.id === to.topic))) { root.hidden = true; return; }
+    goTo(to, false);
+  },
+  close: () => closeCourse(),
+};
+
+function closeCourse() {
+  if (!course) return;
+  course.close();
+  course.el.remove();
+  course = null;
+  root.hidden = false;
+  wrap.classList.remove('in-course');
+  repaint();
+}
+
+async function startCourse(fresh) {
+  try { if (!(await openCourse(fresh))) return; } catch (err) { console.error(err); toast(t('Папка не відкрилася')); return; }
+  stop();
+  closeCourse();
+  wrap.classList.add('in-course');
+  course = courseScreen(courseHooks);
+  wrap.prepend(course.el);
+  window.scrollTo(0, 0);
+}
+
 export function learnScreen() {
-  if (!root) { root = h('div', { class: 'lr' }); paint(); }
-  return root;
+  if (!root) {
+    root = h('div', { class: 'lr' });
+    wrap = h('div', { class: 'cr-wrap' }, root);
+    paint();
+    remembered.then((yes) => { if (yes && !course) repaint(); });
+  }
+  return wrap;
 }
 
 /** Пішли з вкладки — тиша і звичайний вигляд. */
-export function leave() { drop(); stop(); if (full) setFull(false); }
+export function leave() { drop(); stop(); course?.pause(); if (full) setFull(false); }
 
 // ---------- на весь екран: альбомна орієнтація ----------
 
@@ -95,6 +134,7 @@ wide.addEventListener('change', () => { if (root) repaint(); });
 // Комп'ютер: пробіл — слухати / стоп, стрілки — сусідній приклад
 document.addEventListener('keydown', (e) => {
   if (!root?.isConnected || e.ctrlKey || e.altKey || e.metaKey || document.querySelector('.sheet') || e.target.closest?.('input, textarea, select')) return;
+  if (course) { course.key(e); return; }
   if (e.key === ' ') { e.preventDefault(); if (!e.repeat) root.querySelector('.lr-play .btn').click(); return; }
   const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
   const list = items();
@@ -105,12 +145,12 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) stop(
 
 const solo = () => ui.part === 'solo';
 const curBox = () => BOXES.find((b) => b.n === ui.box) ?? BOXES[0];
-const SETS = { rhythm: RHYTHM, improv: IMPROV, tech: TECH };
+const SETS = { rhythm: RHYTHM, improv: IMPROV, tech: TECH, get mine() { return Object.fromEntries(mine().groups.map((g) => [g.id, g.items])); } };
 const STYLES = [['blues', 'Блюз'], ['metal', 'Метал']];
-const TOPICS = { rhythm: STYLES, improv: [...STYLES, ['major', 'Мажор'], ['tasks', 'Завдання']], tech: [['bend', 'Бенд'], ['vibrato', 'Вібрато'], ['mute', 'Глушіння'], ['hands', 'Руки']] };
+const TOPICS = { rhythm: STYLES, improv: [...STYLES, ['major', 'Мажор'], ['tasks', 'Завдання']], tech: [['bend', 'Бенд'], ['vibrato', 'Вібрато'], ['mute', 'Глушіння'], ['hands', 'Руки']], get mine() { return mine().groups.map((g) => [g.id, g.name]); } };
 /** Вибрана тема: блюз чи метал спільні для ритму й імпровізації, решта — своя в кожного розділу. */
-const topic = () => (ui.part === 'tech' ? ui.tech : (ui.part === 'improv' && ui.topic) || ui.style);
-const pickTopic = (k) => (ui.part === 'tech' ? { tech: k } : k === 'blues' || k === 'metal' ? { style: k, topic: '' } : { topic: k });
+const topic = () => (ui.part === 'mine' ? (mine().groups.find((g) => g.id === ui.mine) ?? mine().groups[0]).id : ui.part === 'tech' ? ui.tech : (ui.part === 'improv' && ui.topic) || ui.style);
+const pickTopic = (k) => (ui.part === 'mine' ? { mine: k } : ui.part === 'tech' ? { tech: k } : k === 'blues' || k === 'metal' ? { style: k, topic: '' } : { topic: k });
 const items = () => (solo() ? boxItems(curBox(), ui.group, ui.key) : SETS[ui.part][topic()]);
 /** Форму, секвенції й переходи вчать рівними нотами: супровід (і свінг) там окремий і типово вимкнений. */
 const drill = () => ui.part === 'tech' || (solo() && ['form', 'seqs', 'moves'].includes(ui.group));
@@ -133,7 +173,7 @@ function nextStep(list, item) {
   const after = list[list.indexOf(item) + 1];
   if (after) return [after.name, { item: { ...ui.item, [slot()]: after.id } }];
   if (!solo()) {
-    const more = ui.part === 'tech' && TOPICS.tech[TOPICS.tech.findIndex(([k]) => k === topic()) + 1];
+    const more = ['tech', 'mine'].includes(ui.part) && TOPICS[ui.part][TOPICS[ui.part].findIndex(([k]) => k === topic()) + 1];
     return more ? [t(more[1]), pickTopic(more[0])] : null;
   }
   const group = BOX_GROUPS[BOX_GROUPS.findIndex(([k]) => k === ui.group) + 1];
@@ -257,7 +297,7 @@ function fretboard(item, cols) {
   STRINGS.forEach((s, i) => { body += `<line class="lr-wire" x1="${left}" x2="${W - 8}" y1="${y(s)}" y2="${y(s)}" stroke-width="${1 + i * 0.35}"/>`; });
   for (const n of list) {
     const m = midi(n, item.drop);
-    const label = !ui.fingers || ['improv', 'tech'].includes(ui.part) ? names[m % 12] : solo() ? (n.finger ?? '·') : n.hand ? [...n.hand].sort().join('·') : '·';
+    const label = !ui.fingers || ['improv', 'tech', 'mine'].includes(ui.part) ? names[m % 12] : solo() ? (n.finger ?? '·') : n.hand ? [...n.hand].sort().join('·') : '·';
     body += `<g class="lr-dot${m % 12 === tonic ? ' root' : ''}${n.extra ? ' extra' : ''}${key.includes(`${n.s}${n.f}`) ? ' key' : ''}${n.part ? ` p-${n.part}` : ''}" data-n="${n.s}${n.f}" data-m="${m}"><circle cx="${x(n.f)}" cy="${y(n.s)}" r="${Math.min(8, step / 2 - 0.5)}"/>${n.part === 'ab' ? `<path d="M${x(n.f)} ${y(n.s) - 8}a8 8 0 0 1 0 16"/>` : ''}<text x="${x(n.f)}" y="${y(n.s) + 4}">${label}</text></g>`;
   }
   // Слайд переходу — стрілка вздовж струни
@@ -456,22 +496,46 @@ function howTo(steps) {
 const guide = (title, parts) => h('details', { class: 'lr-src' }, h('summary', {}, title),
   parts.flatMap(([name, list]) => [h('h3', {}, t(name)), h('ul', { class: 'lr-list' }, list.map((r) => h('li', {}, t(r))))]));
 
+/** Свої приклади з файла: завантажити, замінити, прибрати. */
+function ownFile() {
+  const put = (text) => { stop(); drop(); setMine(text); if (ui.part === 'mine' && !mine()) ui.part = 'solo'; keep(); paint(); };
+  const input = h('input', { type: 'file', accept: '.json,application/json', hidden: true, onchange: async () => {
+    const file = input.files[0];
+    input.value = '';
+    if (!file) return;
+    try {
+      put(await file.text());
+      goTo({ part: 'mine', topic: mine().groups[0].id });
+      toast(t('Додано прикладів: {n}', { n: mine().groups.reduce((n, g) => n + g.items.length, 0) }));
+    } catch (err) { console.warn(err.message); toast(t('Це не файл із прикладами або він пошкоджений. Нічого не змінено')); }
+  } });
+  const own = mine();
+  return h('div', { class: 'lr-mod' }, h('h3', {}, t('Мої приклади')),
+    h('p', {}, own ? own.title : t('Табулатури з ваших матеріалів. Файл лишається на цьому пристрої: у копію на Диску й на сайт він не потрапляє.')),
+    h('div', { class: 'lr-mod-go' }, h('button', { type: 'button', onclick: () => input.click() }, own ? t('Замінити файл') : t('Завантажити файл')),
+      own ? h('button', { type: 'button', onclick: () => { const old = mineText(); put(null); toast(t('Мої приклади прибрано'), { action: t('Повернути'), onAction: () => put(old) }); } }, t('Прибрати')) : null, input));
+}
+
+/** Перейти до вправи з плану. */
+function goTo({ topic: k, id, ...to }, top = true) {
+  Object.assign(ui, to);
+  if (k) Object.assign(ui, pickTopic(k));
+  set(id ? { item: { ...ui.item, [slot()]: id } } : {});
+  if (top) window.scrollTo(0, 0);
+}
+
 /** План купленого марафону: про що модуль, урок на сайті й кнопки «потренувати тут». */
 function marathon() {
-  const jump = ({ topic: k, id, ...to }) => {
-    Object.assign(ui, to);
-    if (k) Object.assign(ui, pickTopic(k));
-    set(id ? { item: { ...ui.item, [slot()]: id } } : {});
-    window.scrollTo(0, 0);
-  };
   const link = (text, url) => h('a', { href: url, target: '_blank', rel: 'noopener' }, `${text} ↗`);
   const el = h('details', { class: 'lr-src lr-mar', open: ui.marathon }, h('summary', {}, t('Блюз-марафон: план і тренування')),
     h('p', {}, t('Уроки й відео — на сайті марафону, потрібен свій вхід. Тут — що з кожного модуля потренувати. Приклади наші, не з марафону. Їхня «позиція» — це наш «бокс».')),
+    h('button', { type: 'button', class: 'btn cr-open', onclick: () => startCourse(false) }, known() ? t('Відкрити уроки з відео') : t('Вибрати папку з відео')),
     MARATHON.map((m) => h('section', { class: 'lr-mod' },
       h('h3', {}, h('i', {}, t(m.n)), t(m.name)), h('p', {}, t(m.gist)),
-      h('div', { class: 'lr-mod-go' }, m.go.map(([label, to]) => h('button', { type: 'button', onclick: () => jump(to) }, t(label)))),
+      h('div', { class: 'lr-mod-go' }, m.go.map(([label, to]) => h('button', { type: 'button', onclick: () => goTo(to) }, t(label))),
+        (mine()?.groups ?? []).filter((g) => g.module === m.n).map((g) => h('button', { type: 'button', class: 'own', onclick: () => goTo({ part: 'mine', topic: g.id }) }, t('Моє: {name}', { name: g.name })))),
       link(t('Уроки модуля'), m.url))),
-    h('div', { class: 'lr-mod' }, MARATHON_MORE.map(([name, url]) => link(t(name), url))));
+    h('div', { class: 'lr-mod' }, MARATHON_MORE.map(([name, url]) => link(t(name), url))), ownFile());
   el.addEventListener('toggle', () => { ui.marathon = el.open; keep(); });
   return el;
 }
@@ -480,13 +544,14 @@ function marathon() {
 
 function paint() {
   cancelAnimationFrame(frame);
+  if (ui.part === 'mine' && !mine()) ui.part = 'solo';
   const list = items();
   const item = list.find((x) => x.id === ui.item[slot()]) ?? list[0];
   const cols = parse(item.seq, item.d);
   const bpmKey = `${slot()}-${item.id}`;
   const bpm = ui.bpm[bpmKey] ?? item.bpm;
   const feel = solo() ? (ui[backKey()] === 'none' ? null : ui[backKey()]) : ui.part !== 'tech' && ui.backing ? item.feel ?? (topic() === 'metal' ? 'metal' : 'blues') : null;
-  const tone = item.tone ?? (ui.part === 'rhythm' ? 'metal' : ui.part === 'improv' && topic() !== 'metal' ? 'crunch' : 'lead');
+  const tone = item.tone ?? (ui.part === 'rhythm' ? 'metal' : ui.part === 'mine' || (ui.part === 'improv' && topic() !== 'metal') ? 'crunch' : 'lead');
 
   const btn = h('button', { type: 'button', class: 'btn primary', onclick: toggle }, t('▶ Слухати'));
   const bpmText = h('b', {}, String(Math.round(bpm * (ui.slow ? 0.5 : 1))));
@@ -535,6 +600,7 @@ function paint() {
   }
 
   function run(extra = {}, done) {
+    course?.pause();
     const now = (ui.bpm[bpmKey] ?? item.bpm) * (ui.slow ? 0.5 : 1);
     play({ cols, bpm: now, tone, drop: item.drop, ring: item.ring, feel, chords: solo() ? VAMP[ui[backKey()]] : item.chords, shift: solo() ? (KEYS.indexOf(ui.key) + 6) % 12 - 6 : 0,
       pad: ui.part !== 'rhythm', click: ui[clickKey()], gap: ui.gap, ...extra }, (finished) => { cancelAnimationFrame(frame); light(-1); btn.textContent = t('▶ Слухати'); done?.(finished); });
@@ -579,7 +645,9 @@ function paint() {
       const { y, sr, zero } = take;
       const current = take;
       setTimeout(() => {
-        try { current.result = judge({ y, sr, cols, drop: item.drop, at: (b) => warp(b) * spb, zero, clicks: [4, 3, 2, 1].map((b) => zero - b * spb), until }); } catch (err) { console.error(err); }
+        try { current.result = judge({ y, sr, cols, drop: item.drop, at: (b) => warp(b) * spb, zero, clicks: [4, 3, 2, 1].map((b) => zero - b * spb), until });
+          // Ритм у файлі приблизний — судити про час нема за чим
+          if (item.loose && current.result.ok) { current.result.spread = null; for (const n of current.result.notes) n.off = null; } } catch (err) { console.error(err); }
         current.busy = false;
         if (take === current && !playing()) { paint(); showTake(); } else if (take === current) current.late = true;
       }, 60);
@@ -616,6 +684,7 @@ function paint() {
     return h('div', { class: 'lr-rec' },
       segmented([['phones', t('У навушниках')], ['speaker', t('З динаміка')]], ui.recOut, (recOut) => { ui.recOut = recOut; keep(); paint(); }),
       h('p', { class: 'lr-rec-hint' }, ui.recOut === 'phones' ? t('Чуєш клік і супровід, у запис іде лише гітара. Телефон — біля підсилювача.') : t('Чутно лише відлік, далі тиша: стеж за підсвіткою. Так видно й загальне запізнення.')),
+      item.loose ? h('p', { class: 'lr-rec-hint' }, t('Ритм тут приблизний, тож оцінюються лише ноти, бенди й вібрато. Щоб їх упізнати, грай близько до прикладу.')) : null,
       fair ? null : h('p', { class: 'lr-rec-hint' }, t('Тут можна лише послухати себе: акорди, глушіння й власні фрази застосунок не оцінює.')),
       h('button', { type: 'button', class: 'btn lr-rec-go', onclick: record }, mine ? t('● Записати ще раз') : t('● Почати запис')),
       mine ? h('div', { class: 'lr-rec-play' },
@@ -669,7 +738,8 @@ function paint() {
   const b = curBox();
   const next = nextStep(list, item);
   root.replaceChildren(...[h('div', { class: 'lr-pick' },
-    segmented([['solo', t('Соло')], ['tech', t('Прийоми')], ['rhythm', t('Ритм')], ['improv', t('Імпровізація')]], ui.part, (part) => set({ part }), 'lr-parts'),
+    known() ? h('button', { type: 'button', class: 'cr-bar', onclick: () => startCourse(false) }, h('b', {}, t('Марафон')), h('span', {}, lastTitle() || t('уроки з відео')), '→') : null,
+    segmented([['solo', t('Соло')], ['tech', t('Прийоми')], ['rhythm', t('Ритм')], ['improv', t('Імпровізація')], ...(mine() ? [['mine', t('Моє')]] : [])], ui.part, (part) => set({ part }), 'lr-parts'),
     solo() ? h('div', { class: 'lr-map' },
       h('div', { class: 'lr-head' }, h('b', {}, t('Бокс')),
         segmented(BOXES.map((x) => [x.n, String(x.n)]), b.n, (box) => set({ box }), 'lr-boxes'),
@@ -688,7 +758,7 @@ function paint() {
       neck,
       h('div', { class: 'lr-opts' },
         option('slow', t('Темп ×½')), option('gap', t('Моя черга')), option(clickKey(), t('Клік')),
-        ['improv', 'tech'].includes(ui.part) ? null : option('fingers', t('Пальці')),
+        ['improv', 'tech', 'mine'].includes(ui.part) ? null : option('fingers', t('Пальці')),
         ['solo', 'tech'].includes(ui.part) ? null : option('backing', t('Супровід')),
         h('button', { type: 'button', 'aria-pressed': String(recOpen), onclick: () => { if (full) { recOpen = true; record(); return; } recOpen = !recOpen; stop(); paint(); if (recOpen) showTake(); } }, t('● Записати себе')),
         h('button', { type: 'button', class: 'lr-full-on', onclick: () => setFull(true) }, t('⤢ На весь екран'))),
@@ -697,8 +767,8 @@ function paint() {
       bars.length ? h('div', { class: 'lr-form' }, bars) : null,
       swings(feel, cols) ? h('p', { class: 'lr-swing' }, h('b', {}, t('Свінг.')), ' ', t('Під блюз рівні восьмі звучать «довга — коротка».')) : null,
       h('p', { class: 'lr-note' }, noteText(t(item.note), neck, item.drop)),
-      h('p', { class: 'lr-origin' }, origin(item.src)),
-      howTo(item.steps ?? HOW[howKey()]),
+      h('p', { class: 'lr-origin' }, ui.part === 'mine' ? (item.loose ? t('З вашого файла · ритм доданий нами, звірте на слух') : t('З вашого файла')) : origin(item.src)),
+      howTo(item.steps ?? HOW[howKey()] ?? HOW.mine),
       solo() ? h('div', { class: 'lr-head', style: 'margin:10px 0 0' }, h('span', { class: 'muted small' }, t('Супровід')),
         segmented([['none', t('Нічого')], ['blues', t('Блюз')], ['metal', t('Метал')]], ui[backKey()], (back) => set({ [backKey()]: back }))) : null,
       next ? h('button', { type: 'button', class: 'btn lr-next', 'aria-label': t('Далі: {name}', { name: next[0] }), onclick: () => { set(next[1]); window.scrollTo(0, 0); } }, h('span', {}, t('Далі: {name}', { name: next[0] })), ' →') : null),
