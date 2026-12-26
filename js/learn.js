@@ -11,6 +11,7 @@ import { mark, question, report } from './take-report.js';
 import { askDraft } from './ask.js';
 import { MARATHON, MARATHON_MORE, METAL } from './marathon.js';
 import { addMine, dropMine, mine, mineFiles } from './mine.js';
+import { isDone, toggleDone } from './progress.js';
 import { pin } from './course-notes.js';
 import { addFiles, courseScreen, hasVideo, known, open as openCourse, phone, remembered, showModule, watchFiles } from './course.js';
 
@@ -579,11 +580,19 @@ const home = () => ui.tab === 'courses' && !ui.ex;
 const ownGroups = () => (mine()?.groups ?? []).filter((g) => g.course === ui.course);
 
 /** Курси — план за модулями, вправи — усе, що є, за розділами. */
-const tabs = () => segmented([['courses', t('Курси')], ['drills', t('Вправи')]], ui.tab, (tab) => {
+const tabs = () => segmented([...Object.entries(COURSES).map(([k, [name]]) => [k, t(name)]), ['drills', t('Вправи')]], ui.tab === 'drills' ? 'drills' : ui.course, (v) => {
   track.stop();
-  set({ tab, ex: false, ...(tab === 'drills' && ui.part === 'mine' ? { part: 'solo' } : {}) });
+  set(v === 'drills' ? { tab: v, ex: false, ...(ui.part === 'mine' ? { part: 'solo' } : {}) } : { tab: 'courses', course: v, ex: false });
   window.scrollTo(0, 0);
 }, 'lr-tabs');
+
+/** Ключі позначок «вийшло» для всього, куди веде кнопка плану. */
+function keysOf({ part, box, group, topic: k, id }) {
+  const at = part === 'solo' ? `${box}-${group}` : `${part}-${k}`;
+  const ids = id ? [id] : (part === 'solo' ? boxItems(BOXES.find((b) => b.n === box), group, ui.key) : SETS[part][k]).map((x) => x.id);
+  return ids.map((x) => `${at}/${x}`);
+}
+const passed = (keys) => keys.filter(isDone).length;
 
 const videoKey = (m) => (Number(m.n) ? m.n : 'T');
 
@@ -592,22 +601,31 @@ function courseHome() {
   const [, plan] = COURSES[ui.course];
   const link = (text, url) => h('a', { href: url, target: '_blank', rel: 'noopener' }, `${text} ↗`);
   const own = ownGroups();
-  const ownButton = (g) => h('button', { type: 'button', class: 'own', onclick: () => goTo({ part: 'mine', topic: g.id }) }, g.name, h('small', {}, String(g.items.length)));
+  /** Кнопка плану: скільки вийшло з кількох вправ, ✓ — усе. */
+  const step = (label, to, cls = '') => {
+    const keys = keysOf(to);
+    const n = passed(keys);
+    return h('button', { type: 'button', class: `${cls}${n === keys.length ? ' done' : ''}`, onclick: () => goTo(to) }, label, n === keys.length ? h('small', {}, '✓') : keys.length > 1 ? h('small', {}, n ? `${n}/${keys.length}` : String(keys.length)) : null);
+  };
+  const ownButton = (g) => step(g.name, { part: 'mine', topic: g.id }, 'own');
+  const keysIn = (m) => [...new Set([...own.filter((g) => g.module === m.n).map((g) => ({ part: 'mine', topic: g.id })), ...m.go.map(([, to]) => to)].flatMap(keysOf))];
+  const all = [...new Set(plan.flatMap(keysIn))];
   const last = ui.last?.[ui.course];
   const there = last && (last.to.part !== 'mine' || own.some((g) => g.id === last.to.topic));
   const spare = own.filter((g) => !plan.some((m) => m.n === g.module));
   return [
-    segmented(Object.entries(COURSES).map(([k, [name]]) => [k, t(name)]), ui.course, (course) => set({ course }), 'lr-courses'),
-    there ? h('button', { type: 'button', class: 'btn primary lr-go-on', onclick: () => goTo(last.to) }, t('Продовжити: {name}', { name: last.name })) : null,
+    h('div', { class: 'lr-top' }, tabs(),
+      there ? h('button', { type: 'button', class: 'btn primary lr-go-on', onclick: () => goTo(last.to) }, t('Продовжити: {name}', { name: last.name })) : null,
+      h('small', {}, t('Вийшло {a} з {b}', { a: passed(all), b: all.length }))),
     ui.course === 'blues' && !known() ? h('section', { class: 'lr-mod lr-video' }, h('h3', {}, t('Уроки з відео')),
       h('p', {}, phone() ? t('Папка з уроками на телефоні чи флешці — «Вибрати папку», там потім «Зберегти все». Окремі файли, наприклад із Telegram, — «Додати файли».') : t('Виберіть папку з уроками марафону: відео відкриється поруч із вправою.')),
       h('div', { class: 'lr-mod-go' }, h('button', { type: 'button', class: 'own', onclick: () => startCourse() }, t('Вибрати папку')),
         phone() ? h('button', { type: 'button', onclick: () => startCourse(addFiles) }, t('Додати файли')) : null)) : null,
     h('div', { class: 'lr-plan' }, plan.map((m) => h('section', { class: 'lr-mod' },
-      h('h3', {}, h('i', {}, t(m.n)), t(m.name)), h('p', {}, t(m.gist)),
+      h('h3', {}, h('i', {}, t(m.n)), t(m.name), h('small', {}, `${passed(keysIn(m))}/${keysIn(m).length}`)), h('p', {}, t(m.gist)),
       h('div', { class: 'lr-mod-go' }, ui.course === 'blues' && known() && hasVideo(videoKey(m)) ? h('button', { type: 'button', class: 'video', onclick: () => startCourse(openCourse, videoKey(m)) }, t('▶ Відео')) : null,
         own.filter((g) => g.module === m.n).map(ownButton),
-        m.go.map(([label, to]) => h('button', { type: 'button', onclick: () => goTo(to) }, t(label)))),
+        m.go.map(([label, to]) => step(t(label), to))),
       m.url ? link(t('Урок на сайті марафону'), m.url) : null)),
     spare.length ? h('section', { class: 'lr-mod' }, h('h3', {}, t('Ще з ваших файлів')), h('div', { class: 'lr-mod-go' }, spare.map(ownButton))) : null,
     ui.course === 'blues' && known() ? h('section', { class: 'lr-mod' }, h('h3', {}, t('Усі відео')), h('p', {}, t('Уся папка: пошук, вправи на техніку, ваші закладки й нотатки.')),
@@ -632,7 +650,7 @@ function paint() {
   if (ui.part === 'mine' && (!mine() || (ui.tab === 'drills' && !course))) { ui.part = 'solo'; ui.ex = false; }
   root.classList.toggle('lr-home', home());
   if (home()) {
-    root.replaceChildren(...[tabs(), ...courseHome(), guide(t('З чого почати і що далі'), ROUTE), guide(t('Як читати таб і кнопки'), READING)].filter(Boolean));
+    root.replaceChildren(...[...courseHome(), guide(t('З чого почати і що далі'), ROUTE), guide(t('Як читати таб і кнопки'), READING)].filter(Boolean));
     return;
   }
   const list = items();
@@ -834,7 +852,7 @@ function paint() {
   const itemRow = list.length > 1 ? chips(list.map((x) => [x.id, x.name]), item.id, (id) => set({ item: { ...ui.item, [slot()]: id } })) : null;
   if (itemRow) {
     itemRow.classList.add('lr-items');
-    list.forEach((x, i) => { const sub = x.sub ?? x.bar; if (sub) itemRow.children[i].append(h('small', {}, sub)); });
+    list.forEach((x, i) => { itemRow.children[i].classList.toggle('done', isDone(`${slot()}/${x.id}`)); const sub = x.sub ?? x.bar; if (sub) itemRow.children[i].append(h('small', {}, sub)); });
     scrollRow(itemRow);
   }
   // Розділів у власному файлі буває багато: тоді ряд гортається вбік, а назви лишаються цілі
@@ -889,6 +907,15 @@ function paint() {
       solo() ? h('div', { class: 'lr-head', style: 'margin:10px 0 0' }, h('span', { class: 'muted small' }, t('Супровід')),
         segmented([['none', t('Нічого')], ['blues', t('Блюз')], ['metal', t('Метал')]], ui[backKey()], (back) => set({ [backKey()]: back }))) : null,
       feel ? h('label', { class: 'tr-vol lr-vol' }, t('Гучність супроводу'), bandVol) : null,
+      h('button', { type: 'button', class: `btn lr-done${isDone(here(item)) ? ' on' : ''}`, 'aria-pressed': String(isDone(here(item))), onclick: async (e) => {
+        const el = e.currentTarget;
+        try { await toggleDone(here(item)); } catch { toast(t('Не збереглося')); return; }
+        // Лише позначка: перемальовувати картку не можна — обірвало б звук
+        const on = isDone(here(item));
+        el.classList.toggle('on', on);
+        el.setAttribute('aria-pressed', String(on));
+        itemRow?.children[list.indexOf(item)]?.classList.toggle('done', on);
+      } }, t('✓ Вийшло')),
       h('div', { class: 'lr-steps' },
         prev ? h('button', { type: 'button', class: 'btn lr-prev', 'aria-label': t('Назад: {name}', { name: t(prev[0]) }), onclick: () => { if (list[0] === item) trail.pop(); set(prev[1]); window.scrollTo(0, 0); } }, '← ', h('span', {}, t(prev[0]))) : null,
         next ? h('button', { type: 'button', class: 'btn lr-next', 'aria-label': t('Далі: {name}', { name: next[0] }), onclick: () => stepOn(item, next) }, h('span', {}, t('Далі: {name}', { name: next[0] })), ' →') : null)),

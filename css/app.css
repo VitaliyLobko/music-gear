@@ -1638,7 +1638,7 @@ body:has(.pb-full) { overflow: hidden; }
 .lr-tab .n.took-off rect { fill: color-mix(in srgb, var(--fill) 55%, var(--surface)); }
 .lr-tab .n.took-bad rect { fill: color-mix(in srgb, var(--shoot) 45%, var(--surface)); }
 .lr-tab .n.hit.hit rect { fill: var(--buy); }
-.lr-rec-on :is(.lr-pick, .lr-bpm, .lr-opts, .lr-rec, .lr-form, .lr-steps) { opacity: .45; pointer-events: none; }
+.lr-rec-on :is(.lr-pick, .lr-bpm, .lr-opts, .lr-rec, .lr-form, .lr-steps, .lr-done) { opacity: .45; pointer-events: none; }
 .lr-list { margin: 8px 0 0; padding-left: 20px; font-size: 14px; }
 .lr-list li + li { margin-top: 3px; }
 .lr-list li::marker { color: var(--accent-2); font-weight: 700; }
@@ -1747,8 +1747,18 @@ span.lr-spot { padding-left: 8px; }
 .lr-mod h3 i { padding: 1px 8px; border-radius: 9px; background: var(--accent-soft); color: var(--accent-2); font-size: 13px; font-style: normal; }
 .lr-mod-go { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 .lr-mod a { display: inline-block; margin-right: 14px; padding: 8px 0 0; color: var(--accent-2); font-size: 13px; }
-.lr .lr-courses button { font-weight: 700; }
-.lr-go-on { width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lr-top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.lr .lr-top .chips.segmented { flex: 1 1 320px; margin: 0; }
+.lr-top small { flex: none; color: var(--muted); font-size: 13px; }
+.lr-mod h3 small { margin-left: auto; color: var(--muted); font-size: 13px; font-weight: 500; }
+.lr-mod-go button.done, .lr-items button.done:not(.on) { border-color: var(--buy); }
+.lr-mod-go button.done small { color: var(--buy); opacity: 1; }
+.lr-items button.done::after { content: '✓'; position: absolute; top: 2px; right: 6px; font-size: 11px; }
+.lr-items button { position: relative; }
+.lr-done { width: 100%; margin-top: 10px; }
+.lr-done.on { border-color: var(--buy); background: color-mix(in srgb, var(--buy) 24%, transparent); }
+.lr-full .lr-done { display: none; }
+.lr-go-on { flex: 0 1 auto; width: auto; min-height: 40px; padding: 4px 16px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lr-file { display: flex; align-items: center; gap: 10px; margin-top: 8px; font-size: 14px; }
 .lr-file span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .lr-file .btn { flex: none; width: auto; }

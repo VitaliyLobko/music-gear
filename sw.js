@@ -36,6 +36,7 @@ const ASSETS = [
   './js/config.js',
   './js/db.js',
   './js/sync.js',
+  './js/progress.js',
   './js/google-token.js',
   './js/google-renew.js',
   './js/ui.js',
