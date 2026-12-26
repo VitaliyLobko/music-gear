@@ -206,7 +206,7 @@ let master = null;
 let now = null;
 
 /** Під блюз рівні восьмі звучать «довга — коротка». */
-export const swings = (feel, cols) => feel === 'blues' && swingable(cols);
+export const swings = (feel, cols) => feel === 'blues' && swingable(cols) && cols.some((c) => c.t % 1 > 0.4);
 const swingable = (cols) => cols.every((c) => Math.abs(c.t * 2 - Math.round(c.t * 2)) < 1e-6);
 /** Шафл: друга восьма приходить на третю частину тріолі. */
 const swung = (b) => { const w = Math.floor(b + 1e-9); const x = b - w; return w + (x < 0.5 ? x * 4 / 3 : 2 / 3 + (x - 0.5) * 2 / 3); };

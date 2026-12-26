@@ -1,23 +1,31 @@
 // Вкладка «Навчання»: соло за боксами, ритм та імпровізація. Приклад видно на грифі й у табі та чути.
 import { h, chips, scrollRow } from './ui.js';
 import { t } from './i18n.js';
-import { BOXES, BOX_GROUPS, STRINGS, RHYTHM, IMPROV, RULES, SOURCES, boxItems, boxNotes, boxShift, parse } from './lesson-data.js';
+import { BOXES, BOX_GROUPS, STRINGS, RHYTHM, IMPROV, RULES, boxItems, boxNotes, boxShift, parse } from './lesson-data.js';
 import { play, stop, playing, position, ping, midi, swings } from './guitar-sound.js';
 
 const KEY = 'music-gear:learn';
 const NAMES = ['C', 'C#', 'D', 'E♭', 'E', 'F', 'F#', 'G', 'G#', 'A', 'B♭', 'B'];
 const VAMP = { blues: ['Am7', 'Dm7', 'Am7', 'Am7'], metal: ['A5', 'F5', 'G5', 'A5'] };
 
-const ui = { part: 'solo', box: 1, group: 'licks', key: 'Am', style: 'blues', item: {}, back: 'blues', backForm: 'none', backing: true, slow: false, click: false, gap: false, fingers: false, bpm: {} };
+const ui = { part: 'solo', box: 1, group: 'form', key: 'Am', style: 'blues', item: {}, back: 'blues', backForm: 'none', backing: true, slow: false, click: false, clickForm: true, gap: false, fingers: false, bpm: {} };
 try { Object.assign(ui, JSON.parse(localStorage.getItem(KEY)) ?? {}); } catch { /* приватний режим — з початку */ }
 const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(ui)); } catch { /* не збереглося — не біда */ } };
 
-const READING = ['Рахуй уголос нижній рядок: «1 і 2 і». Цифра — удар клацання, «і» — рівно посередині між ударами.',
-  'Одне ребро під нотами — восьмі, дві на долю. Два ребра — шістнадцяті, чотири на долю: «1 · і ·».',
-  '«3» — тріоль: три рівні ноти на долю, «1 · ·». «6» — шість нот на долю.',
-  'Паличка без ребра — нота на цілу долю.',
-  'Горизонтальна лінія — нота тягнеться далі. Бліді цифри під нею — долі, які треба дотримати.',
-  'Бліда цифра без ноти — пауза.'];
+const READING = [
+  ['Знаки в табі', ['Шість ліній — струни, верхня найтонша. Цифра — лад, 0 — відкрита струна, × — глухий удар.',
+    'h — хамер: другу ноту б\'є палець лівої руки. p — pull-off: палець зриває струну. Медіатор обидва рази мовчить.',
+    '/ і \\ — слайд угору і вниз. Маленька цифра перед нотою — звідки в неї заїхати.',
+    '7↗9 — бенд: на 7-му ладу тягни струну, доки не зазвучить як 9-й. ↗¼ — ледь-ледь. ⇑ — натягни ще до удару. r — відпусти назад.',
+    '~ — вібрато. PM і крапки — глуши струни ребром долоні. ↓ ↑ — удар медіатором униз і вгору.']],
+  ['Ритм', ['Рахуй уголос нижній рядок: «1 і 2 і». Цифра — удар кліка, «і» — рівно посередині між ударами.',
+    'Одне ребро під нотами — восьмі, дві на долю. Два ребра — шістнадцяті, чотири на долю: «1 · і ·».',
+    '«3» — тріоль: три рівні ноти на долю, «1 · ·». «6» — шість нот на долю.',
+    'Паличка без ребра — нота на цілу долю. Лінія — нота тягнеться далі, бліді цифри під нею — долі, які треба дотримати. Бліда цифра без ноти — пауза.']],
+  ['Кнопки', ['«Моя черга» — після прикладу стільки ж тиші: повтори сам, і так по колу.',
+    '«Темп ×½» — удвічі повільніше. «ціль» під темпом — до якої швидкості дійти, коли виходить чисто.',
+    '«Пальці» — номери пальців лівої руки: 1 — вказівний, 4 — мізинець.']],
+];
 
 let root = null;
 let frame = 0;
@@ -80,8 +88,11 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) stop(
 const solo = () => ui.part === 'solo';
 const curBox = () => BOXES.find((b) => b.n === ui.box) ?? BOXES[0];
 const items = () => (solo() ? boxItems(curBox(), ui.group, ui.key) : (ui.part === 'rhythm' ? RHYTHM : IMPROV)[ui.style]);
-/** Форму й секвенції вчать рівними нотами: супровід (і свінг) там окремий і типово вимкнений. */
-const backKey = () => (['form', 'seqs'].includes(ui.group) ? 'backForm' : 'back');
+/** Форму, секвенції й переходи вчать рівними нотами: супровід (і свінг) там окремий і типово вимкнений. */
+const drill = () => solo() && ['form', 'seqs', 'moves'].includes(ui.group);
+const backKey = () => (drill() ? 'backForm' : 'back');
+/** Без супроводу такт тримає клік, тож у вправах він типово ввімкнений. */
+const clickKey = () => (drill() ? 'clickForm' : 'click');
 const slot = () => (solo() ? `${ui.box}-${ui.group}` : `${ui.part}-${ui.style}`);
 
 /** Новий вибір. Якщо звук ішов — одразу грає нове, щоб не тягнутись до «Слухати» щоразу. */
@@ -122,7 +133,7 @@ const isLow = (lo, cols) => lo >= 12 && Math.max(...cols.flatMap((c) => c.notes.
 const boxFrets = (b) => { const all = b.frets.flat().map((f) => f + boxShift(b, ui.key)); return [Math.min(...all), Math.max(...all)]; };
 
 /** Увесь гриф у мініатюрі: порожок, струни, мітки. Яскраво — де грається приклад, блідо — та сама форма на 12 ладів вище чи нижче. */
-function neckMap(cols) {
+function neckMap(item, cols) {
   const LAST = 17;
   const left = 18;
   const step = (340 - left - 4) / LAST;
@@ -131,21 +142,23 @@ function neckMap(cols) {
   const box = curBox();
   const [top] = boxFrets(box);
   const down = isLow(top, cols) ? 12 : 0;
-  const [lo, hi] = boxFrets(box).map((f) => f - down);
+  // Перехід — дві форми двома кольорами, інакше одна
+  const shapes = item.shapes ?? [[box, boxShift(box, ui.key) - down]];
+  const spans = shapes.map(([b, n]) => { const f = b.frets.flat(); return [Math.min(...f) + n, Math.max(...f) + n]; });
+  const ends = spans.flat();
   let body = '';
   const zone = (a, z, cls) => { const x1 = a ? left + (a - 1) * step : 1; return `<rect class="lr-zone${cls}" x="${x1}" y="1" width="${left + z * step - x1}" height="50" rx="6"/>`; };
-  if (lo >= 12) body += zone(lo - 12, hi - 12, '');
-  if (down) body += zone(lo + 12, hi + 12, '');
-  body += zone(lo, hi, ' on');
+  if (!item.shapes) for (const d of [-12, 12]) if (spans[0][0] + d > 0 && spans[0][1] + d <= LAST) body += zone(spans[0][0] + d, spans[0][1] + d, '');
+  spans.forEach(([a, z], k) => { body += zone(a, z, k ? ' on b' : ' on'); });
   for (let f = 0; f <= LAST; f++) body += `<line class="${f ? 'lr-fret' : 'lr-nut'}" x1="${left + f * step}" x2="${left + f * step}" y1="6" y2="46"/>`;
   for (const f of [3, 5, 7, 9, 15, 17]) body += `<circle class="lr-inlay" cx="${x(f)}" cy="26" r="2.6"/>`;
   body += `<circle class="lr-inlay" cx="${x(12)}" cy="18" r="2.6"/><circle class="lr-inlay" cx="${x(12)}" cy="34" r="2.6"/>`;
   for (const s of STRINGS) body += `<line class="lr-wire" x1="${left}" x2="336" y1="${y(s)}" y2="${y(s)}"/>`;
   const tonic = ui.key === 'Em' ? 4 : 9;
-  for (const [s, f] of boxNotes(box, boxShift(box, ui.key) - down)) body += `<circle class="lr-pin${midi({ s, f }) % 12 === tonic ? ' root' : ''}" cx="${x(f)}" cy="${y(s)}" r="3.3"/>`;
-  const marks = [0, 3, 5, 7, 9, 12, 15, 17].filter((f) => Math.abs(f - lo) > 1 && Math.abs(f - hi) > 1);
-  for (const f of [...marks, lo, hi]) body += `<text class="lr-svg-t${f === lo || f === hi ? ' on' : ''}" x="${x(f)}" y="63">${f}</text>`;
-  const el = svg(340, 66, body, t('Бокс {n} на грифі: лади {a}–{b}', { n: box.n, a: lo, b: hi }));
+  shapes.forEach(([b, n], k) => { for (const [s, f] of boxNotes(b, n)) body += `<circle class="lr-pin${k ? ' b' : ''}${midi({ s, f }) % 12 === tonic ? ' root' : ''}" cx="${x(f)}" cy="${y(s)}" r="3.3"/>`; });
+  const marks = [0, 3, 5, 7, 9, 12, 15, 17].filter((f) => ends.every((e) => Math.abs(f - e) > 1));
+  for (const f of new Set([...marks, ...ends])) body += `<text class="lr-svg-t${ends.includes(f) ? ' on' : ''}" x="${x(f)}" y="63">${f}</text>`;
+  const el = svg(340, 66, body, spans.map(([a, z], k) => t('Бокс {n} на грифі: лади {a}–{b}', { n: shapes[k][0].n, a, b: z })).join(', '));
   // Дотик до грифа — бокс, чия середина найближче
   el.addEventListener('click', (e) => {
     const r = el.getBoundingClientRect();
@@ -161,7 +174,15 @@ function neckMap(cols) {
 function fretboard(item, cols) {
   const used = new Map();
   const add = (s, f, extra) => { const k = `${s}${f}`; if (!used.has(k)) used.set(k, { s, f, extra }); };
-  if (solo()) {
+  if (item.shapes) {
+    item.shapes.forEach(([b, n], k) => boxNotes(b, n).forEach(([s, f], i) => {
+      add(s, f, false);
+      const d = used.get(`${s}${f}`);
+      const finger = b.fingers.flat()[i];
+      d.part = d.part ? 'ab' : 'ab'[k];
+      d.finger = d.finger && d.finger !== finger ? `${d.finger}·${finger}` : finger;
+    }));
+  } else if (solo()) {
     const b = curBox();
     const shape = boxNotes(b, boxShift(b, ui.key));
     // Нижній бокс 5 (зв'язка 5→1) — та сама форма на октаву нижче
@@ -190,7 +211,15 @@ function fretboard(item, cols) {
   for (const n of list) {
     const m = midi(n, item.drop);
     const label = ui.fingers && solo() ? (n.finger ?? '·') : NAMES[m % 12];
-    body += `<g class="lr-dot${m % 12 === tonic ? ' root' : ''}${n.extra ? ' extra' : ''}${key.includes(`${n.s}${n.f}`) ? ' key' : ''}" data-n="${n.s}${n.f}" data-m="${m}"><circle cx="${x(n.f)}" cy="${y(n.s)}" r="${Math.min(8, step / 2 - 0.5)}"/><text x="${x(n.f)}" y="${y(n.s) + 4}">${label}</text></g>`;
+    body += `<g class="lr-dot${m % 12 === tonic ? ' root' : ''}${n.extra ? ' extra' : ''}${key.includes(`${n.s}${n.f}`) ? ' key' : ''}${n.part ? ` p-${n.part}` : ''}" data-n="${n.s}${n.f}" data-m="${m}"><circle cx="${x(n.f)}" cy="${y(n.s)}" r="${Math.min(8, step / 2 - 0.5)}"/>${n.part === 'ab' ? `<path d="M${x(n.f)} ${y(n.s) - 8}a8 8 0 0 1 0 16"/>` : ''}<text x="${x(n.f)}" y="${y(n.s) + 4}">${label}</text></g>`;
+  }
+  // Слайд переходу — стрілка вздовж струни
+  const at = jump(item, cols);
+  if (at > 0) {
+    const [a, b] = [cols[at - 1].notes[0], cols[at].notes[0]];
+    const s = Math.sign(b.f - a.f);
+    const [x1, x2] = [x(a.f) + s * 9, x(b.f) - s * 10];
+    body += `<line class="lr-jump-line" x1="${x1}" x2="${x2 - s * 5}" y1="${y(a.s)}" y2="${y(a.s)}"/><path class="lr-jump-head" d="M${x2} ${y(a.s)}l${-s * 8} -5v10z"/>`;
   }
   for (let f = first; f <= hi; f++) body += `<text class="lr-svg-t" x="${x(f)}" y="110">${f === first ? t('лад {n}', { n: f }) : f}</text>`;
   const el = svg(W, 113, body, t('Ноти на грифі'));
@@ -199,6 +228,9 @@ function fretboard(item, cols) {
 }
 
 // ---------- табулатура ----------
+
+/** Колонка, куди приїжджає слайд переходу: до неї — перший бокс, з неї — другий. */
+const jump = (item, cols) => (item.way ? cols.findIndex((c) => c.notes[0]?.tech === 's') : -1);
 
 /** Напрямок удару: alt — через один, down — лише вниз, g8/g16 — за місцем у долі (на долю завжди вниз). */
 function stroke(st, t, n) {
@@ -211,14 +243,21 @@ function tabRows(item, cols) {
   const W = drawWidth();
   // Довга нота займає більше місця: під нею рахуються долі, які вона тримає
   const weight = (c) => (c.notes.length ? Math.max(1, ...c.notes.map((n) => 1 + (n.bend ? 0.8 : 0) + (n.vib ? 0.45 : 0) + (n.grace == null ? 0 : 0.8))) : 0.7) + Math.min(1.7, Math.max(0, c.dur - 1) * 0.55);
-  // Рядок рветься лише на цілій долі: так видно, де яка доля
-  const groups = [];
-  cols.forEach((c, i) => {
-    const whole = Math.abs(c.t - Math.round(c.t)) < 1e-6;
-    if (whole || !groups.length) groups.push([]);
-    groups[groups.length - 1].push(i);
-  });
   const sizeOf = (list) => list.reduce((sum, i) => sum + weight(cols[i]), 0);
+  const names = !solo() && new Set(item.chords).size > 1 ? item.chords : null;
+  let cap = (W - 32) / 24.4;
+  // Рядок рветься на цілій долі, а де над тактами акорди — на такті (якщо такт узагалі влазить)
+  const chunks = (every) => {
+    const out = [];
+    cols.forEach((c, i) => {
+      const at = c.t / every;
+      if (Math.abs(at - Math.round(at)) < 1e-6 || !out.length) out.push([]);
+      out[out.length - 1].push(i);
+    });
+    return out;
+  };
+  const byBar = names ? chunks(4) : [];
+  const groups = byBar.length && byBar.every((g) => sizeOf(g) <= cap) ? byBar : chunks(1);
   const split = (cap) => {
     const out = [];
     let size = Infinity;
@@ -231,16 +270,18 @@ function tabRows(item, cols) {
     return out;
   };
   // Рядків — якнайменше, але приблизно однакових; крок один на всі: рівні ноти й виглядають рівними
-  let cap = (W - 32) / 24.4;
   let rows = split(cap);
   for (let next; (next = split(cap -= 0.5)).length === rows.length && Math.max(...next.map(sizeOf)) <= cap;) rows = next;
   const step = Math.min(38, (W - 32) / Math.max(...rows.map(sizeOf)));
   const low = item.drop ? 'D' : 'E';
   let picks = 0;
+  const slide = jump(item, cols);
+  const last = {};
   return rows.map((row) => {
     const strokes = item.st && row.some((i) => cols[i].notes.length);
     const pm = row.some((i) => cols[i].notes.some((n) => n.pm));
-    const top = strokes || pm ? 22 : 9;
+    const over = names ? 13 : 0;
+    const top = (strokes || pm ? 22 : 9) + over;
     const y = (s) => top + STRINGS.indexOf(s) * 12.5;
     const end = 26 + sizeOf(row) * step + 4;
     const places = [];
@@ -251,20 +292,23 @@ function tabRows(item, cols) {
       const w = weight(c) * step;
       const cx = x + step * (c.notes.some((n) => n.grace != null) ? 1.3 : 0.5);
       if (i && Math.abs(c.t / 4 - Math.round(c.t / 4)) < 1e-6) body += `<line class="lr-barline" x1="${x - 1}" x2="${x - 1}" y1="${y('e')}" y2="${y('E')}"/>`;
+      if (names && Math.abs(c.t / 4 - Math.round(c.t / 4)) < 1e-6) body += `<text class="lr-chord" x="${x + 2}" y="10">${names[Math.round(c.t / 4) % names.length]}</text>`;
       places.push({ i, c, cx, right: x + w });
+      if (i === slide - 1) body += `<rect class="lr-jump" x="${cx - 12}" y="${y(c.notes[0].s) - 9}" width="${step + 24}" height="18" rx="8"/>`;
       const picked = c.notes.some((n) => !n.tech);
-      if (strokes && picked) body += `<text class="lr-svg-t" x="${cx}" y="11">${stroke(item.st, c.t, picks)}</text>`;
+      if (strokes && picked) body += `<text class="lr-svg-t" x="${cx}" y="${11 + over}">${stroke(item.st, c.t, picks)}</text>`;
       if (picked) picks++;
       for (const n of c.notes) {
         const text = n.dead ? '×' : `${n.f}`;
         const bw = Math.min(step - 1, text.length * 8 + 3);
         let extra = '';
-        if (n.tech) extra += `<text class="tech" x="${x - 0.5}" y="${y(n.s) - 3}">${n.tech === 's' ? '/' : n.tech}</text>`;
+        if (n.tech) extra += `<text class="tech" x="${x - 0.5}" y="${y(n.s) - 3}">${n.tech === 's' ? (last[n.s] > n.f ? '\\' : '/') : n.tech}</text>`;
+        last[n.s] = n.f;
         if (n.grace != null) extra += `<text class="tech" x="${cx - bw / 2 - 1}" y="${y(n.s) - 2}" style="text-anchor:end">${n.grace}${n.grace < n.f ? '/' : '\\'}</text>`;
         const tail = `${n.bend ? `${n.pre ? '⇑' : '↗'}${n.bend % 1 ? '¼' : n.bend}` : ''}${n.vib ? '~' : ''}`;
         if (tail) extra += `<text class="tech" x="${cx + bw / 2 + 1}" y="${y(n.s) + 4}" style="text-anchor:start">${tail}</text>`;
         const cover = tail ? tail.length * 7 + 2 : 0;
-        body += `<g class="n" data-i="${i}"><rect x="${cx - bw / 2}" y="${y(n.s) - 6.5}" width="${bw + cover}" height="13" rx="3"/><text x="${cx}" y="${y(n.s) + 4.5}">${text}</text>${extra}</g>`;
+        body += `<g class="n${slide < 0 ? '' : i < slide ? ' p-a' : ' p-b'}" data-i="${i}"><rect x="${cx - bw / 2}" y="${y(n.s) - 6.5}" width="${bw + cover}" height="13" rx="3"/><text x="${cx}" y="${y(n.s) + 4.5}">${text}</text>${extra}</g>`;
       }
       if (pm && c.notes.some((n) => n.pm)) body += `<text class="lr-svg-t" x="${cx}" y="${y('E') + 15}">·</text>`;
       x += w;
@@ -305,6 +349,14 @@ function rhythm(places, top) {
     for (let b = beat(c) + 1; b < c.t + c.dur - EPS; b++) out += `<text class="lr-count held" x="${cx + (right - cx) * (b - c.t) / c.dur}" y="${top + 21}">${(b % 4) + 1}</text>`;
   });
   return out;
+}
+
+/** Рядок над табом: з якого боксу в який і де саме переїжджає рука. */
+function wayLine(item, cols) {
+  const at = jump(item, cols);
+  const [a, b] = [cols[at - 1].notes[0], cols[at].notes[0]];
+  return h('p', { class: 'lr-way' }, h('b', { class: 'p-a' }, t('Бокс {n}', { n: item.way[0] })), ' → ', h('b', { class: 'p-b' }, t('Бокс {n}', { n: item.way[1] })),
+    h('span', {}, t('слайд по струні {s}: {a} → {b}', { s: a.s, a: a.f, b: b.f })));
 }
 
 /** Звідки приклад: з чийого уроку й що саме, або що це вправа курсу. */
@@ -381,13 +433,18 @@ function paint() {
   const neck = fretboard(item, cols);
   const rows = tabRows(item, cols);
   const tab = h('div', { class: 'lr-tab', style: `--row:${Math.max(...rows.map((r) => r.viewBox.baseVal.height / r.viewBox.baseVal.width))}` }, rows);
-  const bars = item.form ? item.chords.map((c) => h('span', {}, c)) : [];
+  // Кілька акордів в одному прикладі: на грифі яскравий лише той, що звучить або вибраний
+  const chordal = new Set(item.seq.match(/@\w+/g)).size > 1;
+  const focus = (i) => { if (chordal) neck.querySelectorAll('[data-n]').forEach((d) => d.classList.toggle('dim', !cols[i].notes.some((n) => `${n.s}${n.f}` === d.dataset.n))); };
+  focus(0);
+  const bars = !item.form && !chordal ? [] : item.chords.map((c, k) => (chordal
+    ? h('button', { type: 'button', onclick: () => { if (!playing()) focus(cols.findIndex((x) => x.t >= k * 4 - 1e-6)); } }, c) : h('span', {}, c)));
 
   function toggle() {
     if (playing()) { stop(); return; }
     const now = (ui.bpm[bpmKey] ?? item.bpm) * (ui.slow ? 0.5 : 1);
     play({ cols, bpm: now, tone, drop: item.drop, ring: item.ring, feel, chords: solo() ? VAMP[ui[backKey()]] : item.chords, shift: solo() && ui.key === 'Em' ? -5 : 0,
-      pad: ui.part !== 'rhythm', click: ui.click, gap: ui.gap }, () => { cancelAnimationFrame(frame); light(-1); btn.textContent = t('▶ Слухати'); });
+      pad: ui.part !== 'rhythm', click: ui[clickKey()], gap: ui.gap }, () => { cancelAnimationFrame(frame); light(-1); btn.textContent = t('▶ Слухати'); });
     btn.textContent = t('■ Стоп');
     // Гриф сховався під нижнє меню — під'їхати, щоб таб і гриф було видно разом
     const hidden = full ? 0 : neck.getBoundingClientRect().bottom - (document.querySelector('.tabs')?.getBoundingClientRect().top ?? innerHeight);
@@ -402,6 +459,7 @@ function paint() {
     lit = i;
     root.querySelectorAll('.hit').forEach((e) => e.classList.remove('hit'));
     if (i < 0) { bars.forEach((e) => e.classList.remove('on')); return; }
+    if (cols[i].notes.length > 2) focus(i);
     for (const n of cols[i].notes) neck.querySelector(`[data-n="${n.s}${n.f}"]`)?.classList.add('hit');
     for (const r of rows) {
       const marks = r.querySelectorAll(`[data-i="${i}"]`);
@@ -439,10 +497,11 @@ function paint() {
       h('div', { class: 'lr-head' }, h('b', {}, t('Бокс')),
         segmented(BOXES.map((x) => [x.n, String(x.n)]), b.n, (box) => set({ box }), 'lr-boxes'),
         segmented([['Am', 'Am'], ['Em', 'Em']], ui.key, (key) => set({ key }))),
-      neckMap(cols)) : segmented([['blues', t('Блюз')], ['metal', t('Метал')]], ui.style, (style) => set({ style })),
+      neckMap(item, cols)) : segmented([['blues', t('Блюз')], ['metal', t('Метал')]], ui.style, (style) => set({ style })),
     solo() ? segmented(BOX_GROUPS.map(([k, n]) => [k, t(n)]), ui.group, (group) => set({ group }), 'lr-groups') : null,
     itemRow),
     h('div', { class: 'lr-card' },
+      item.way ? wayLine(item, cols) : null,
       tab,
       h('div', { class: 'lr-play' }, btn,
         h('div', { class: 'lr-bpm' },
@@ -451,7 +510,7 @@ function paint() {
           h('button', { type: 'button', 'aria-label': t('Швидше'), onclick: () => changeBpm(5) }, '+'))),
       neck,
       h('div', { class: 'lr-opts' },
-        option('slow', t('Темп ×½')), option('gap', t('Моя черга')), option('click', t('Клік')),
+        option('slow', t('Темп ×½')), option('gap', t('Моя черга')), option(clickKey(), t('Клік')),
         solo() ? option('fingers', t('Пальці')) : option('backing', t('Супровід')),
         h('button', { type: 'button', class: 'lr-full-on', onclick: () => setFull(true) }, t('⤢ На весь екран'))),
       h('button', { type: 'button', class: 'btn lr-full-off', 'aria-label': t('Звичайний вигляд'), onclick: () => setFull(false) }, '✕'),
@@ -463,9 +522,8 @@ function paint() {
       solo() ? h('div', { class: 'lr-head', style: 'margin:10px 0 0' }, h('span', { class: 'muted small' }, t('Грає разом')),
         segmented([['none', t('Нічого')], ['blues', t('Блюз')], ['metal', t('Метал')]], ui[backKey()], (back) => set({ [backKey()]: back }))) : null,
       next ? h('button', { type: 'button', class: 'btn lr-next', 'aria-label': t('Далі: {name}', { name: next[0] }), onclick: () => { set(next[1]); window.scrollTo(0, 0); } }, h('span', {}, t('Далі: {name}', { name: next[0] })), ' →') : null),
-    ui.part === 'improv' ? h('ul', { class: 'lr-list' }, RULES[ui.style].map((r) => h('li', {}, t(r)))) : null,
-    h('details', { class: 'lr-src' }, h('summary', {}, t('Як читати ритм')), h('ul', { class: 'lr-list' }, READING.map((r) => h('li', {}, t(r))))),
-    solo() ? null : h('details', { class: 'lr-src' }, h('summary', {}, t('Звідки матеріал')),
-      SOURCES[ui.part].map(([name, url]) => h('a', { href: url, target: '_blank', rel: 'noopener' }, name))),
+    ui.part === 'improv' ? h('div', { class: 'lr-rules' }, h('h3', {}, t('Коли граєш своє')), h('ul', { class: 'lr-list' }, RULES[ui.style].map((r) => h('li', {}, t(r))))) : null,
+    h('details', { class: 'lr-src' }, h('summary', {}, t('Як читати таб')),
+      READING.flatMap(([title, list]) => [h('h3', {}, t(title)), h('ul', { class: 'lr-list' }, list.map((r) => h('li', {}, t(r))))])),
   ].filter(Boolean));
 }

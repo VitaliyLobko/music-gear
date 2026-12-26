@@ -159,7 +159,7 @@ const LICKS = {
     from('chalk', 'all', L('1.4', 'Прийом', 'Спуск із pull-off', 'e8p5 B8p5 G7b9/1 G5~/1', 'Медіатор б\'є раз на струну. Після швидких восьмих — дві ноти по цілій долі: не квапся.')),
     from('london', 'all', L('1.5', 'Відповідь', 'Низ із подвійною нотою', 'A5g7/1 D5 D7 G5+B5/1 D7/1', 'Перша нота — слайдом {A5} → {A7}. {G5} і {B5} бери одним пальцем разом.')),
     from('bar12', 'notes', L('1.6', 'Фраза', 'Ціла фраза з відповіддю', 'B5 e8b10/1 e5 B5 B8b10/1 e5 G7b9r7/.25p5/.25 D7 G5 D7~/2', 'Такт питання, такт відповіді. На сторінці вона записана на 12-му ладу.')),
-    from('london', 'all', L('1.7', 'Пасаж', 'Спуск через усі струни', 'e8/.25 e5/.25 B8/.25 B5/.25 G7/.25 B8/.25 B5/.25 G7/.25 G5/.25 D7/.25 G7/.25 G5/.25 D7/.25 D5/.25 A7/.25 D7/.25 D5/.25 A7/.25 A5/.25 E8/.25 E5/1 -/2', 'Шістнадцяті: чотири ноти на долю, весь бокс згори донизу з «петлями» назад. Починай з половинного темпу.')),
+    from('london', 'all', L('1.7', 'Пасаж', 'Спуск через усі струни', 'e8/.25 e5/.25 B8/.25 B5/.25 G7/.25 B8/.25 B5/.25 G7/.25 G5/.25 D7/.25 G7/.25 G5/.25 D7/.25 D5/.25 A7/.25 D7/.25 D5/.25 A7/.25 A5/.25 E8/.25 E5/1 -/2', 'Шістнадцяті: чотири ноти на долю, весь бокс згори донизу з «петлями» назад.')),
   ],
   2: [
     L('2.1', 'Питання', 'Бенд у квінту', 'B8 B10 e8 e10b12~/2.5', 'Бенд {n:D→E} безіменним і тримати: звучить відкрито.'),
@@ -193,21 +193,43 @@ const LICKS = {
   ],
 };
 
-const M = (id, name, seq, note) => ({ id, name, seq, move: true, d: 0.5, bpm: 70, note });
+/** Перехід: фраза в одному боксі, на 4-й долі слайд, з нового такту — вже в іншому, кінець — тоніка. */
+const M = (a, b, seq, note) => ({ id: `m${a}${b}`, name: `${a} → ${b}`, sub: note[0], way: [a, b], seq, d: 0.5, bpm: 70, note: note[1] });
 const MOVES = {
-  1: [M('m12', '1 → 2', 'G5 G7 B5 B8 e5 e8 G7s9 B8 B10 e8 e10~/3', 'Слайд {7→9} по третій струні переводить руку в бокс 2.')],
-  2: [M('m23', '2 → 3', 'D7 D10 G7 G9 G9s12 B10 B13 e10 e12~/3', 'Слайд {9→12} по третій струні.')],
-  3: [M('m34', '3 → 4', 'D10 D12 G9 G12 G12s14 B13 B15 e12 e15~/3', 'Слайд {12→14} по третій струні — одразу в тоніку.')],
-  4: [M('m45', '4 → 5', 'G12 G14 B13 B15 e12 e15s17~/4.5', 'Слайд {15→17} по першій струні у верхню тоніку.')],
-  5: [M('m51', '5 → 1', 'E3s5 E8 A5 A7~/2', 'Нижній бокс 5: слайд {3→5} по шостій струні. Лад {5} спільний для обох боксів.')],
+  1: [M(1, 2, 'D5 D7 G5 G7 B5 B8 G7s9 B8 B10 e8 e10 B10~/2', ['вгору', 'Безіменний їде по третій струні {7→9}, і вказівний уже стоїть на {B8}.']),
+    M(2, 1, 'e10 e8 B10 B8 e8 B8 G9s7 G5 D7 D5 G5 D7~/2', ['вниз', 'Той самий шлях назад: безіменний {9→7}, далі вказівний на {G5}.'])],
+  2: [M(2, 3, 'D7 D10 G7 G9 B8 B10 G9s12 B10 B13 e10 e12 B10~/2', ['вгору', 'Довгий слайд {9→12} безіменним. Дивись на лад, куди їдеш, а не на палець.']),
+    M(3, 2, 'e12 e10 B13 B10 B13 B10 G12s9 G7 D10 G7 D10 D7~/2', ['вниз', 'Слайд {12→9} безіменним, вказівний лягає на {G7}. Кінець — нижня тоніка {D7}.'])],
+  3: [M(3, 4, 'D10 D12 G9 G12 B10 B13 G12s14 B13 B15 e12 B13 G14~/2', ['вгору', 'Слайд {12→14} приводить одразу в тоніку {G14}.']),
+    M(4, 3, 'e15 e12 B15 B13 e12 B13 G14s12 G9 D12 D10 D12 A12~/2', ['вниз', 'З тоніки {G14} слайд {14→12}, далі вниз до тоніки {A12}.'])],
+  4: [M(4, 5, 'G12 G14 B13 B15 e12 B15 e15s17 e15 B17 B15 G17 G14~/2', ['вгору', 'Слайд {15→17} по першій струні у верхню тоніку {e17}.']),
+    M(5, 4, 'G14 G17 B15 B17 e15 B17 e17s15 e12 B15 B13 B15 G14~/2', ['вниз', 'З верхньої тоніки {e17} слайд {17→15}, далі вказівний на {e12}.'])],
+  5: [M(5, 1, 'E3 E5 A3 A5 D2 D5 A5s7 D5 D7 G5 G7 D7~/2', ['вгору', 'Нижній бокс 5: слайд {5→7} по п\'ятій струні. Після нього починається бокс 1.']),
+    M(1, 5, 'G7 G5 D7 D5 D7 D5 A7s5 A3 E5 E3 A3 E5~/2', ['вниз', 'Слайд {7→5} по п\'ятій струні, кінець — найнижча тоніка {E5}.'])],
 };
 
+/** Обидві форми переходу: [бокс, зсув ладів]. Бокс 5 поруч із 1 — той, що на октаву нижче. */
+function wayShapes([a, b], key) {
+  const pair = [a, b].map((n) => { const x = BOXES[n - 1]; return [x, a + b === 6 && n === 5 ? -12 : 0]; });
+  const top = Math.max(...pair.flatMap(([x, low]) => x.frets.flat().map((f) => f + low)));
+  return pair.map(([x, low]) => [x, low + (key === 'Em' ? emShift(top) : 0), low]);
+}
+
 export const BOX_GROUPS = [['form', 'Форма'], ['licks', 'Лики'], ['wheels', 'Вертушки'], ['seqs', 'Секвенції'], ['moves', 'Перехід']];
+
+// Швидким ликам — повільніший початок: [темп, ціль]; решта починається з 80
+const TEMPO = { 1.4: [70, 100], 1.6: [70, 90], 1.7: [50, 80], 2.3: [65, 90], 2.4: [65, 90], 3.2: [60, 85], 3.5: [55, 80], 5.5: [70, 100], 5.6: [70, 100] };
+for (const x of Object.values(LICKS).flat()) if (TEMPO[x.id]) [x.bpm, x.goal] = TEMPO[x.id];
 
 /** Усе, що грають у боксі, у вибраній тональності. */
 export function boxItems(b, group, key) {
   const up = boxNotes(b, boxShift(b, key));
   const place = (x) => {
+    if (x.way) {
+      const shapes = wayShapes(x.way, key);
+      const n = shapes[0][1] - shapes[0][2];
+      return { ...x, shapes, seq: shiftSeq(x.seq, n), note: shiftNote(x.note, n) };
+    }
     const n = key !== 'Em' ? 0 : x.move ? emShift(maxFret(x.seq)) : boxShift(b, key);
     return { ...x, seq: x.move ? shiftSeq(x.seq, n) : x.seq, note: shiftNote(x.note, n) };
   };
@@ -313,20 +335,6 @@ const IDEAS = { rb6: 'shuffle', rb7: 'shuffle', rb5: 'shuffle', rm1: 'down', rm2
 for (const x of [RHYTHM, IMPROV].flatMap((p) => [...p.blues, ...p.metal])) if (IDEAS[x.id]) x.src = [...PAGE[IDEAS[x.id]], 'idea'];
 for (const [id, page] of [['i10', 'rock'], ['i11', 'metal']]) IMPROV.metal.find((x) => x.id === id).src = [...PAGE[page], 'all'];
 
-/** Лише сторінки, за якими матеріал справді звірено. */
-export const SOURCES = {
-  rhythm: [
-    ['Галоп і зворотний галоп — Guitar World', 'https://www.guitarworld.com/lessons/gallop-rhythms-heavy-metal-guitar-part-1'],
-    ['Даунпікінг і акценти — Guitar World', 'https://guitarworld.com/lessons/james-hetfield-downpicking'],
-    ['Метал-ритм, 3+3+2 — Premier Guitar', 'https://www.premierguitar.com/lessons/rock/master-heavy-metal-rhythms'],
-    ['Шафл і мінорний блюз — Guitar Player', 'https://www.guitarplayer.com/technique/how-to-play-the-blues-chords-patterns-and-fills-for-major-and-minor-blues'],
-  ],
-  improv: [
-    ['Питання й відповідь, тоніки акордів — Acoustic Guitar', 'https://acousticguitar.com/blues-soloing-basics-learn-to-improvise-on-the-12-bar-minor-pentatonic-scale/'],
-    ['Форма ААВ — Premier Guitar', 'https://www.premierguitar.com/lessons/blue-horizons-the-lyric-form'],
-    ['Розвиток мотиву — Guitar World', 'https://guitarworld.com/lessons/artist-lessons/jared-james-nichols-call-and-response-blues-phrasing'],
-    ['Терції й септими — Premier Guitar', 'https://www.premierguitar.com/lessons/blues/blues-guitar-playing-the-changes'],
-    ['Фригійський лад — Guitar World', 'https://guitarworld.com/lessons/metal-life-how-use-dark-sound-phrygian-mode-s-flatted-intervals'],
-    ['Гармонічний мінор — Guitar World', 'https://www.guitarworld.com/lessons/harmonic-minor-and-beyond-great-scales-heavy-metal-guitar-playing'],
-  ],
-};
+// Від простого до складного: спершу опорні ноти й короткі фрази, цілі соло — наприкінці
+const ORDER = { blues: 'br b1 b2 b3 b4 b5 b6 b7 b8 b9 bm ba bg bs', metal: 'i1 i2 i7 i9 i8 i5 i6 i10 i11 i3 i4' };
+for (const [style, ids] of Object.entries(ORDER)) IMPROV[style].sort((a, b) => ids.split(' ').indexOf(a.id) - ids.split(' ').indexOf(b.id));
