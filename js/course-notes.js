@@ -129,6 +129,15 @@ export async function dropMark(rec) {
 /** Повернути прибране: новий id, бо старий уже з надгробком. */
 export const restoreMark = ({ lesson, title, a, b, text }) => addMark({ lesson, title, a, ...(b == null ? {} : { b }), text });
 
+// ---------- мінуси ----------
+
+/** Виправлені людиною тональність і темп мінуса: { key: 'Am', bpm }. */
+export const track = (id) => recs.get(`${P}track:${id}`) ?? null;
+export const setTrack = (id, fields) => set(`track:${id}`, fields);
+/** Мінус, закріплений за вправою. */
+export const pin = (exercise) => recs.get(`${P}pin:${exercise}`)?.track ?? '';
+export const setPin = (exercise, id) => set(`pin:${exercise}`, { track: id });
+
 /** Усе моє за уроками: [{lesson, title, note, again, marks}]. */
 export function everything() {
   const by = new Map();

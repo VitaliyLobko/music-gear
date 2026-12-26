@@ -35,6 +35,19 @@ export async function openMic(ctx) {
   } catch (err) { off(); throw err; }
 }
 
+/** Віддати запис: телефон — у «Поділитися», комп'ютер — у завантаження. */
+export async function share(y, sr, gain, name) {
+  const blob = wav(y, sr, gain);
+  const file = new File([blob], name, { type: blob.type });
+  if (navigator.canShare?.({ files: [file] })) { try { await navigator.share({ files: [file] }); return; } catch (err) { if (err.name === 'AbortError') return; } }
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+}
+
 /** Запис файлом: WAV, 16 біт, моно. */
 export function wav(y, sr, gain = 1) {
   const v = new DataView(new ArrayBuffer(44 + y.length * 2));

@@ -24,7 +24,7 @@ const GO = { mine: (g, i) => ({ part: 'mine', topic: g, id: i }), solo: (g, i) =
 function lecture(x) {
   const go = (d) => { const m = str(d.to, 60).match(/^(mine|solo|rhythm|improv|tech):([a-z0-9-]+)\/([a-z0-9-]+)$/); if (!m) throw new Error('to'); return { name: str(d.name, 40), to: GO[m[1]](m[2], m[3]) }; };
   if (x.kind != null && !['play', 'watch', 'skip'].includes(x.kind)) throw new Error('kind');
-  return { kind: x.kind, points: x.points ? list(x.points, 20).map((p) => (typeof p === 'string' ? { text: str(p, 300) } : { text: str(p.text, 300), at: num(p.at, 0, 36000) })) : [],
+  return { kind: x.kind, pics: x.pics ? list(x.pics, 40).map((p) => str(p, 200).normalize('NFC')) : [], points: x.points ? list(x.points, 20).map((p) => (typeof p === 'string' ? { text: str(p, 300) } : { text: str(p.text, 300), at: num(p.at, 0, 36000) })) : [],
     play: x.play ? list(x.play, 12).map(go) : [], cuts: x.cuts ? list(x.cuts, 40).map((c) => ({ name: str(c.name, 40), a: num(c.a, 0, 36000), b: num(c.b, c.a + 0.4, 36000) })) : [] };
 }
 
@@ -36,7 +36,9 @@ export function read(text) {
   const f = JSON.parse(text);
   if (f?.kind !== 'music-gear-lessons' || f.v !== 1) throw new Error('kind');
   const lessons = Object.fromEntries(Object.entries(f.lessons ?? {}).slice(0, 400).map(([k, v]) => [str(k, 40), lecture(v)]));
-  return { title: str(f.title, 80), lessons, groups: unique(list(f.groups, 12).map((g) => ({
+  // Мінуси: темп, виміряний зі звуку, і позначка, що тональність треба звірити з гітарою
+  const tracks = Object.fromEntries(Object.entries(f.tracks ?? {}).slice(0, 300).map(([k, v]) => [str(k, 160).normalize('NFC'), { ...(v.bpm == null ? {} : { bpm: num(v.bpm, 30, 260) }), doubt: v.doubt === true }]));
+  return { title: str(f.title, 80), lessons, tracks, groups: unique(list(f.groups, 12).map((g) => ({
     id: id(g.id), name: str(g.name, 24), module: g.module == null ? '' : str(g.module, 8), items: unique(list(g.items, 60).map(lesson)) }))) };
 }
 

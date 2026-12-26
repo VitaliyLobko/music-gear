@@ -4,12 +4,15 @@ import { t } from './i18n.js';
 import { BOXES, BOX_GROUPS, STRINGS, RHYTHM, IMPROV, TECH, HOW, ROUTE, RULES, boxItems, boxNotes, boxShift, handOf, KEYS, noteNames, parse, tonicOf } from './lesson-data.js';
 import { audio, clock, play, stop, playing, position, ping, midi, swings } from './guitar-sound.js';
 import { canJudge, judge } from './listen.js';
-import { openMic, wav } from './recorder.js';
+import { openMic, share } from './recorder.js';
+import * as track from './track.js';
+import { readExample } from './backing.js';
 import { mark, question, report } from './take-report.js';
 import { askDraft } from './ask.js';
 import { MARATHON, MARATHON_MORE } from './marathon.js';
 import { mine, mineText, setMine } from './mine.js';
-import { addFiles, courseScreen, known, open as openCourse, phone, remembered } from './course.js';
+import { pin } from './course-notes.js';
+import { addFiles, courseScreen, known, open as openCourse, phone, remembered, watchFiles } from './course.js';
 
 const KEY = 'music-gear:learn';
 const VAMP = { blues: ['Am7', 'Dm7', 'Am7', 'Am7'], metal: ['A5', 'F5', 'G5', 'A5'] };
@@ -33,6 +36,7 @@ const READING = [
     'Список «Am» біля номерів боксів — тональність соло. Форми й лики ті самі, лише зсуваються по грифу, і супровід їде за ними.',
     '«Клік» — метроном: удар на кожну долю, перша доля такту вища. Чотири удари перед початком звучать завжди.',
     '«Супровід» — барабани, бас і акорди. Без нього чути, чи рівно граєш ти сам.',
+    '«♫ Мінус» — ваш трек із папки марафону. «Радимо» враховує ритм, темп і тональність вправи, у «Соло» гриф сам стає в тональність мінуса. Разом із прикладом мінус не грає: у них різний темп.',
     '«Моя черга» — після прикладу стільки ж тиші: повтори сам, і так по колу.',
     '«Темп ×½» — удвічі повільніше. «ціль» під темпом — до якої швидкості дійти, коли виходить чисто.',
     '«Пальці» — номери пальців лівої руки: 1 — вказівний, 2 — середній, 3 — безіменний, 4 — мізинець, 0 — відкрита струна. Кілька однакових цифр на одному ладу — баре: притисни їх одним пальцем.']],
@@ -42,6 +46,7 @@ const READING = [
 let rec = null;
 let take = null;
 let recOpen = false;
+let trackOpen = false; // картка «Мінус»
 
 let root = null;
 let wrap = null; // курс із відео стоїть поруч з root: вправу перемальовують, а відео має грати далі
@@ -62,8 +67,12 @@ function paintEntry() {
   entry.className = known() ? 'cr-bar' : 'cr-start';
 }
 
+// Уроки можна додати й зі списку мінусів
+watchFiles(paintEntry);
+
 const courseHooks = {
-  quiet: () => { if (rec) drop(); if (playing()) stop(); },
+  quiet: () => { track.stop(); if (rec) drop(); if (playing()) stop(); },
+  choose: (l, onPick) => track.choose({ module: l.key, onPick }),
   play: (to) => {
     root.hidden = !to;
     if (!to || (to.part === 'mine' && !mine()?.groups.some((g) => g.id === to.topic))) { root.hidden = true; return; }
@@ -85,6 +94,7 @@ function closeCourse() {
 async function startCourse(how = openCourse) {
   try { if (!(await how())) return; } catch (err) { console.error(err); toast(t('Папка не відкрилася')); return; }
   stop();
+  track.stop();
   closeCourse();
   wrap.classList.add('in-course');
   course = courseScreen(courseHooks);
@@ -104,7 +114,7 @@ export function learnScreen() {
 }
 
 /** Пішли з вкладки — тиша і звичайний вигляд. */
-export function leave() { drop(); stop(); course?.pause(); if (full) setFull(false); }
+export function leave() { drop(); stop(); track.stop(); course?.pause(); if (full) setFull(false); }
 
 // ---------- на весь екран: альбомна орієнтація ----------
 
@@ -150,12 +160,14 @@ wide.addEventListener('change', () => { if (root) repaint(); });
 document.addEventListener('keydown', (e) => {
   if (!root?.isConnected || e.ctrlKey || e.altKey || e.metaKey || document.querySelector('.sheet') || e.target.closest?.('input, textarea, select')) return;
   if (course) { course.key(e); return; }
-  if (e.key === ' ') { e.preventDefault(); if (!e.repeat) root.querySelector('.lr-play .btn').click(); return; }
+  // Пробіл керує тим, що востаннє вмикали: мінусом чи прикладом
+  if (e.key === ' ') { e.preventDefault(); if (e.repeat) return; if (track.playing() || (trackOpen && byTrack && !playing())) track.toggle(); else root.querySelector('.lr-play .btn').click(); return; }
   const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
   const list = items();
   const to = step && list[Math.max(0, list.findIndex((x) => x.id === ui.item[slot()])) + step];
   if (to) { e.preventDefault(); set({ item: { ...ui.item, [slot()]: to.id } }); }
 });
+let byTrack = false;
 document.addEventListener('visibilitychange', () => { if (document.hidden) stop(); });
 
 const solo = () => ui.part === 'solo';
@@ -621,6 +633,8 @@ function paint() {
 
   function run(extra = {}, done) {
     course?.pause();
+    track.stop();
+    byTrack = false;
     const now = (ui.bpm[bpmKey] ?? item.bpm) * (ui.slow ? 0.5 : 1);
     play({ cols, bpm: now, tone, drop: item.drop, ring: item.ring, feel, chords: solo() ? VAMP[ui[backKey()]] : item.chords, shift: solo() ? (KEYS.indexOf(ui.key) + 6) % 12 - 6 : 0,
       pad: ui.part !== 'rhythm', click: ui[clickKey()], gap: ui.gap, ...extra }, (finished) => { cancelAnimationFrame(frame); light(-1); btn.textContent = t('▶ Слухати'); done?.(finished); });
@@ -635,6 +649,7 @@ function paint() {
   async function record() {
     if (rec) return;
     stop();
+    track.stop();
     const mine = { dropped: false };
     rec = mine;
     const sound = audio();
@@ -687,12 +702,7 @@ function paint() {
   }
 
   async function saveTake() {
-    const blob = wav(take.y, take.sr, take.gain);
-    const file = new File([blob], `${item.id}-${Math.round(take.bpm)}bpm.wav`, { type: blob.type });
-    if (navigator.canShare?.({ files: [file] })) { try { await navigator.share({ files: [file] }); return; } catch (err) { if (err.name === 'AbortError') return; } }
-    const url = URL.createObjectURL(blob);
-    h('a', { href: url, download: file.name }).click();
-    setTimeout(() => URL.revokeObjectURL(url), 10000);
+    await share(take.y, take.sr, take.gain, `${item.id}-${Math.round(take.bpm)}bpm.wav`);
   }
 
   function recCard() {
@@ -716,6 +726,17 @@ function paint() {
       mine?.result?.ok ? h('button', { type: 'button', class: 'btn lr-rec-ask', onclick: () => askDraft(question(rowsOf, title)) }, t('Спитати Порадника')) : null,
       h('p', { class: 'muted small' }, t('Запис лише в пам\'яті телефона і зникне, коли закриєш застосунок. Порадникові йдуть тільки цифри.')));
   }
+
+  /** Що на екрані — для порад і підказки, чи збігаються лади з мінусом. */
+  function forTrack() {
+    const root0 = solo() ? tonicOf(ui.key) : null;
+    const about = readExample({ ...item, free: ui.part === 'improv' && topic() === 'tasks' }, ui.part, root0);
+    const calm = drill() || (ui.part === 'improv' && topic() === 'tasks');
+    const beat = calm ? 'calm' : ui.part === 'rhythm' && about.quick && topic() !== 'metal' ? 'funk' : topic() === 'metal' && !solo() ? 'straight' : 'shuffle';
+    return { id: solo() ? bpmKey : `${ui.part}-${item.id}`, key: ui.key, want: { ...about, feel: beat, bpm, fixed: !solo(), pin: pin(solo() ? bpmKey : `${ui.part}-${item.id}`) },
+      move: solo() ? (key) => set({ key }) : null, box: (key) => goTo({ part: 'solo', key }) };
+  }
+  const quietAll = () => { byTrack = true; drop(); if (playing()) stop(); course?.pause(); };
 
   let lit = -1;
   let shown = rows[0];
@@ -780,7 +801,10 @@ function paint() {
         ['improv', 'tech', 'mine'].includes(ui.part) ? null : option('fingers', t('Пальці')),
         ['solo', 'tech'].includes(ui.part) ? null : option('backing', t('Супровід')),
         h('button', { type: 'button', 'aria-pressed': String(recOpen), onclick: () => { if (full) { recOpen = true; record(); return; } recOpen = !recOpen; stop(); paint(); if (recOpen) showTake(); } }, t('● Записати себе')),
+        // На весь екран картка схована: там ця кнопка вмикає й зупиняє вибраний мінус
+        h('button', { type: 'button', 'data-track': '', 'aria-pressed': String(trackOpen), onclick: () => { if (full && track.loaded()) { track.toggle(); return; } if (full) { setFull(false); trackOpen = true; } else trackOpen = !trackOpen; if (!trackOpen) track.stop(); paint(); if (trackOpen) { track.openTracks(); root.querySelector('.tr')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } } }, t('♫ Мінус')),
         h('button', { type: 'button', class: 'lr-full-on', onclick: () => setFull(true) }, t('⤢ На весь екран'))),
+      trackOpen ? track.trackCard(forTrack, quietAll) : null,
       recOpen ? recCard() : null,
       h('button', { type: 'button', class: 'btn lr-full-off', 'aria-label': t('Звичайний вигляд'), onclick: () => setFull(false) }, '✕'),
       bars.length ? h('div', { class: 'lr-form' }, bars) : null,
