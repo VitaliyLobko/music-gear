@@ -12,6 +12,7 @@ const ASSETS = [
   './js/ask.js',
   './js/studio.js',
   './js/board.js',
+  './js/board-wires.js',
   './js/power.js',
   './js/learn.js',
   './js/lesson-data.js',

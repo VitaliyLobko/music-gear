@@ -4,6 +4,7 @@ import { h, sheet, toast, fmt, vibrate, form, fieldError } from './ui.js';
 import { t } from './i18n.js';
 import { OUT_VOLTS, powerPlan } from './power.js';
 import { knobRow } from './presets.js';
+import { looseWire, routeWires } from './board-wires.js';
 
 const NS = 'http://www.w3.org/2000/svg';
 const svg = (tag, attrs = {}) => {
@@ -89,7 +90,7 @@ export function powerOf(items, num) {
  * Малює дошку: педалі, кабелі, гнізда гітари й підсилювача. interactive — тягати й вибирати.
  * Повертає { el, redraw(rig), pedalEl(id) }.
  */
-function boardView(board, api, { interactive = false, onTap = null, onMove = null, onDrop = null } = {}) {
+function boardView(board, api, { interactive = false, onTap = null, onWire = null, onMove = null, onDrop = null } = {}) {
   const [W, H] = sizeOf(board);
   let rig = board.rig ?? [];
   const stage = h('div', { class: `pb-stage${interactive ? ' live' : ''}`, style: `aspect-ratio:${W} / ${H};--ar:${W / H}` });
@@ -122,24 +123,53 @@ function boardView(board, api, { interactive = false, onTap = null, onMove = nul
     el.style.height = `${(l / H) * 100}%`;
     el.style.transform = `rotate(${r.rot ?? 0}deg)`;
   };
-  const cables = () => {
+  let routed = { key: '', wires: [] };
+  let selected = null;
+  /** Кабелі в обхід корпусів. dragging — id педалі, яку тягнуть: її кабелі йдуть вільною дугою, решта лежить, як лежала. */
+  const cables = (dragging = null) => {
+    const links = signalLinks(rig, board.loopHost).links
+      .map((l) => ({ ...l, from: l.a[0], to: l.b[0], a0: l.a, b0: l.b, a: point(l.a), b: point(l.b) })).filter((l) => l.a && l.b);
+    if (!dragging) {
+      const boxes = rig.map((r) => { const [w, l] = boxOf(r, api.findGear(r.id)); return { x0: r.x - w / 2, y0: r.y - l / 2, x1: r.x + w / 2, y1: r.y + l / 2 }; });
+      const key = JSON.stringify([boxes, links]);
+      if (key !== routed.key) routed = { key, wires: routeWires({ W, H, boxes, links }) };
+    }
     under.replaceChildren();
     over.replaceChildren();
-    const { links } = signalLinks(rig, board.loopHost);
-    for (const link of links) {
-      const p = point(link.a);
-      const q = point(link.b);
-      if (!p || !q) continue;
-      // Кабель виходить із гнізда по нормалі, провисає дугою; що далі педалі — то довша дуга
-      const d = Math.min(8, Math.max(2, Math.hypot(q.x - p.x, q.y - p.y) * 0.45));
-      const path = `M${p.x} ${p.y} C${p.x + p.nx * d} ${p.y + p.ny * d} ${q.x + q.nx * d} ${q.y + q.ny * d} ${q.x} ${q.y}`;
+    links.forEach((link, i) => {
+      const loose = dragging && (link.from === dragging || link.to === dragging);
+      const d = loose || !routed.wires[i] ? looseWire(link.a, link.b) : routed.wires[i].d;
       const cls = link.loop ? 'loop' : 'main';
-      under.append(svg('path', { d: path, class: `pb-wire-edge ${cls}` }), svg('path', { d: path, class: `pb-wire ${cls}` }),
-        svg('path', { d: path, class: `pb-sig ${cls}` }));
-      for (const e of [p, q]) {
+      const wire = svg('g', { class: 'pb-link' });
+      wire.dataset.from = link.from;
+      wire.dataset.to = link.to;
+      wire.dataset.wire = `${link.a0.join('.')}>${link.b0.join('.')}`;
+      wire.append(svg('path', { d, class: `pb-wire-edge ${cls}` }), svg('path', { d, class: `pb-wire ${cls}` }),
+        svg('path', { d, class: `pb-sig ${cls}` }));
+      if (onWire) {
+        // Широка невидима смуга: по тонкому кабелю пальцем не влучити
+        const hit = svg('path', { d, class: 'pb-wire-hit' });
+        hit.addEventListener('click', () => onWire({ key: wire.dataset.wire, a: link.a0, b: link.b0 }));
+        wire.append(hit);
+      }
+      under.append(wire);
+      for (const e of [link.a, link.b]) {
         over.append(svg('line', { x1: e.x, y1: e.y, x2: e.x + e.nx * 1.1, y2: e.y + e.ny * 1.1, class: 'pb-plug' }));
       }
+    });
+    highlight();
+  };
+  /** Вибраний кабель або кабелі вибраної педалі — яскраві й зверху, решта приглушена. */
+  const highlight = () => {
+    const match = (el) => Boolean(selected) && (el.dataset.wire === selected || el.dataset.from === selected || el.dataset.to === selected);
+    const on = [...under.children].some(match);
+    under.classList.toggle('has-sel', on);
+    for (const el of [...under.children]) {
+      const hot = match(el);
+      el.classList.toggle('hot', hot);
+      if (hot) under.append(el);
     }
+    return on;
   };
   const redraw = (next = rig) => {
     rig = next.filter((r) => api.findGear(r.id));
@@ -189,7 +219,7 @@ function boardView(board, api, { interactive = false, onTap = null, onMove = nul
         r.y = Math.min(H, Math.max(0, start.y + dy / u));
         place(el, r, api.findGear(id));
         cancelAnimationFrame(frame);
-        frame = requestAnimationFrame(() => { cables(); onMove?.(rig); });
+        frame = requestAnimationFrame(() => { cables(id); onMove?.(rig); });
       };
       const up = () => {
         el.removeEventListener('pointermove', move);
@@ -197,7 +227,7 @@ function boardView(board, api, { interactive = false, onTap = null, onMove = nul
         el.removeEventListener('pointercancel', up);
         el.classList.remove('dragging');
         // Кинута педаль — поверх сусідів: інакше наступний дотик дістанеться тій, на яку її поклали
-        if (moved) { el.parentElement?.append(el); onDrop?.(rig, id); return; }
+        if (moved) { cancelAnimationFrame(frame); cables(); el.parentElement?.append(el); onDrop?.(rig, id); return; }
         const now = Date.now();
         const double = lastTap.id === id && now - lastTap.at < 320;
         lastTap = { id, at: now };
@@ -210,7 +240,7 @@ function boardView(board, api, { interactive = false, onTap = null, onMove = nul
   }
 
   redraw(rig);
-  return { el: stage, redraw, size: [W, H], els, setBoard: (b) => { board = b; } };
+  return { el: stage, redraw, size: [W, H], els, setBoard: (b) => { board = b; }, select: (id) => { selected = id; return highlight(); } };
 }
 
 /** Вільне місце для нової педалі: рядами згори, справа наліво (сигнал іде від гітари справа); не влізла — пробуємо боком. */
@@ -332,6 +362,7 @@ export function boardScreen(boardId, api, { rebuild = null } = {}) {
   let board = api.findGear(boardId);
   let rig = (board.rig ?? []).filter((r) => api.findGear(r.id)).map((r) => ({ ...r }));
   let selected = null;
+  let wire = null; // вибраний кабель: { key, a, b }: кінці — [id, гніздо]
   let leftOut = 0;
   const persist = async (patch = {}) => {
     board = { ...api.findGear(boardId), rig: rig.map(({ id, x, y, rot, loop }) => ({ id, x: +x.toFixed(2), y: +y.toFixed(2), rot: rot ?? 0, ...(loop ? { loop: true } : {}) })), ...patch };
@@ -343,6 +374,12 @@ export function boardScreen(boardId, api, { rebuild = null } = {}) {
     onTap: (id, double) => {
       if (double) { rotate(id); return; }
       selected = selected === id ? null : id;
+      paint();
+    },
+    onWire: (w) => {
+      const same = wire?.key === w.key && !selected;
+      selected = null;
+      wire = same ? null : w;
       paint();
     },
     onDrop: () => persist(),
@@ -543,11 +580,21 @@ export function boardScreen(boardId, api, { rebuild = null } = {}) {
     document.addEventListener('pointercancel', up);
   };
 
+  /** Кінець кабелю словами: гітара, підсилювач або педаль із гніздом SEND/RETURN. */
+  const wireEnd = ([id, jack]) => {
+    if (id === 'IN') return t('🎸 Гітара');
+    if (id === 'AMP') return t('🔊 Підсилювач');
+    const g = api.findGear(id);
+    return `${g ? short(g, api) : '?'}${{ send: ' (SEND)', ret: ' (RETURN)' }[jack] ?? ''}`;
+  };
   // replaceChildren пише null як текст «null» — порожні місця прибираємо
   const fill = (el, items) => el.replaceChildren(...items.filter(Boolean));
   function paint() {
     view.setBoard(board);
     view.redraw(rig);
+    if (selected) wire = null;
+    // Порядок змінився — такого кабелю вже може не бути
+    if (!view.select(selected ?? wire?.key ?? null)) wire = null;
     const cur = curSound();
     view.el.classList.toggle('has-snd', Boolean(cur));
     for (const [id, el] of view.els) {
@@ -572,7 +619,10 @@ export function boardScreen(boardId, api, { rebuild = null } = {}) {
 
     const sel = selected && api.findGear(selected);
     const r = sel && rig.find((x) => x.id === selected);
-    fill(selBar, (sel ? [
+    fill(selBar, (wire ? [
+      h('b', { class: 'pb-sel-name' }, wireEnd(wire.a), ' → ', wireEnd(wire.b)),
+      h('span', { class: 'muted small' }, t('Кабель іде за порядком звуку: переставте назви нижче — і він перекладеться сам')),
+    ] : sel ? [
       h('b', { class: 'pb-sel-name' }, api.gearTitle(sel)),
       cur ? soundPedal(cur, sel) : api.presets?.(sel) ?? null,
       h('div', { class: 'pb-sel-acts' },
@@ -581,7 +631,7 @@ export function boardScreen(boardId, api, { rebuild = null } = {}) {
         h('button', { type: 'button', class: 'btn mini', onclick: () => setHost(sel.id) }, board.loopHost === sel.id ? t('Без петлі') : t('Петля через неї')),
         h('button', { type: 'button', class: 'btn mini', onclick: () => api.gearDetail(sel.id) }, t('Картка')),
         h('button', { type: 'button', class: 'btn mini quiet danger', onclick: () => remove(sel.id) }, t('Прибрати'))),
-    ] : rig.length ? [h('span', { class: 'muted small' }, t('Тягніть педаль пальцем; дотик — дії, два дотики — поворот. Гітара праворуч, підсилювач ліворуч'))] : []));
+    ] : rig.length ? [h('span', { class: 'muted small' }, t('Тягніть педаль пальцем; дотик — дії, два дотики — поворот; дотик до кабелю — звідки й куди він іде. Гітара праворуч, підсилювач ліворуч'))] : []));
 
     const rest = api.pedals().filter((g) => !rig.some((x) => x.id === g.id));
     // Порожня дошка: що це дає і одна головна кнопка замість смугастого прямокутника

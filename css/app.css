@@ -1303,10 +1303,14 @@ body[data-tab="ask"] { padding-bottom: calc(var(--tabs-h) + env(safe-area-inset-
   box-shadow: 0 0 0 calc(var(--u) * .45) #2b2e33, 0 0 0 calc(var(--u) * .55) #5c6068, 0 calc(var(--u) * 1.2) calc(var(--u) * 2.4) rgb(0 0 0 / .6); }
 .pb-cables, .pb-plugs { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
 .pb-plugs { z-index: 2; }
-.pb-pedals { position: absolute; inset: 0; z-index: 1; }
+.pb-pedals { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
+.pb-stage.live .pb-pedal { pointer-events: auto; }
+.pb-wire-hit { fill: none; stroke: transparent; stroke-width: 1.7; pointer-events: stroke; cursor: pointer; }
 .pb-wire-edge { fill: none; stroke: #120d05; stroke-width: .78; stroke-linecap: round; }
 .pb-wire { fill: none; stroke: #d9a441; stroke-width: .5; stroke-linecap: round; }
 .pb-wire.loop { stroke: #3fb6a8; }
+.pb-link { transition: opacity .2s; }
+.pb-cables.has-sel .pb-link:not(.hot) { opacity: .3; }
 .pb-sig { fill: none; stroke: #fff6d8; stroke-width: .22; stroke-linecap: round; stroke-dasharray: .35 3.2; opacity: .85; animation: pb-flow 1.4s linear infinite; }
 .pb-sig.loop { stroke: #d8fff9; }
 @keyframes pb-flow { to { stroke-dashoffset: -3.55; } }
