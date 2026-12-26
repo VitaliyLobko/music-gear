@@ -53,9 +53,10 @@ function boxOf(r, g) {
 
 /**
  * Кабелі за порядком сигналу: гітара → педалі → підсилювач; педалі з позначкою «петля» — між SEND і RETURN педалі-господаря.
- * Без господаря позначка «петля» не діє — педаль іде в основний ланцюжок.
+ * Без господаря позначка «петля» не діє — педаль іде в основний ланцюжок. Відключені (off) стоять на дошці без кабелів.
  */
-export function signalLinks(rig, hostId) {
+export function signalLinks(all, hostId) {
+  const rig = all.filter((r) => !r.off);
   const host = rig.some((r) => r.id === hostId) && rig.some((r) => r.loop && r.id !== hostId) ? hostId : null;
   const loop = host ? rig.filter((r) => r.loop && r.id !== host) : [];
   const main = rig.filter((r) => !loop.includes(r));
@@ -149,7 +150,7 @@ function boardView(board, api, { interactive = false, onTap = null, onWire = nul
       if (onWire) {
         // Широка невидима смуга: по тонкому кабелю пальцем не влучити
         const hit = svg('path', { d, class: 'pb-wire-hit' });
-        hit.addEventListener('click', () => onWire({ key: wire.dataset.wire, a: link.a0, b: link.b0 }));
+        hit.addEventListener('click', () => onWire({ key: wire.dataset.wire, a: link.a0, b: link.b0, loop: Boolean(link.loop) }));
         wire.append(hit);
       }
       under.append(wire);
@@ -189,7 +190,8 @@ function boardView(board, api, { interactive = false, onTap = null, onWire = nul
         pedals.append(el);
       }
       place(el, r, g);
-      el.classList.toggle('in-loop', Boolean(r.loop) && board.loopHost && r.id !== board.loopHost);
+      el.classList.toggle('unplugged', Boolean(r.off));
+      el.classList.toggle('in-loop', Boolean(r.loop) && !r.off && board.loopHost && r.id !== board.loopHost);
       el.classList.toggle('host', r.id === board.loopHost);
     }
     for (const [id, el] of els) if (!seen.has(id)) { el.remove(); els.delete(id); }
@@ -362,10 +364,10 @@ export function boardScreen(boardId, api, { rebuild = null } = {}) {
   let board = api.findGear(boardId);
   let rig = (board.rig ?? []).filter((r) => api.findGear(r.id)).map((r) => ({ ...r }));
   let selected = null;
-  let wire = null; // вибраний кабель: { key, a, b }: кінці — [id, гніздо]
+  let wire = null; // вибраний кабель: { key, a, b, loop }: кінці — [id, гніздо]
   let leftOut = 0;
   const persist = async (patch = {}) => {
-    board = { ...api.findGear(boardId), rig: rig.map(({ id, x, y, rot, loop }) => ({ id, x: +x.toFixed(2), y: +y.toFixed(2), rot: rot ?? 0, ...(loop ? { loop: true } : {}) })), ...patch };
+    board = { ...api.findGear(boardId), rig: rig.map(({ id, x, y, rot, loop, off }) => ({ id, x: +x.toFixed(2), y: +y.toFixed(2), rot: rot ?? 0, ...(loop ? { loop: true } : {}), ...(off ? { off: true } : {}) })), ...patch };
     view.setBoard(board);
     await api.save({ gear: { put: [board] } });
   };
@@ -389,6 +391,7 @@ export function boardScreen(boardId, api, { rebuild = null } = {}) {
   const selBar = h('div', { class: 'pb-sel' });
   const intro = h('div', { class: 'pb-intro' });
   const summary = h('div', { class: 'pb-summary' });
+  const offRow = h('div', { class: 'pb-offs' });
   const chainHead = h('p', { class: 'pb-chain-head small muted' }, t('Порядок звуку — від гітари до підсилювача. Тягніть назву, щоб переставити'));
 
   // Звук на всю дошку: ШІ каже, які педалі ввімкнути й як поставити ручки. Звуки живуть на записі дошки: sounds = [{ id, name, pedals: { id: { on, knobs, tip } }, note, source }]
@@ -443,7 +446,7 @@ export function boardScreen(boardId, api, { rebuild = null } = {}) {
   };
   const sndClass = (cur, id) => (!cur ? '' : !cur.pedals[id] ? 'snd-none' : cur.pedals[id].on ? 'snd-on' : 'snd-off');
   const soundInfo = (s) => {
-    const ids = rig.map((r) => r.id);
+    const ids = rig.filter((r) => !r.off).map((r) => r.id);
     const on = ids.filter((id) => s.pedals[id]?.on).length;
     const miss = ids.filter((id) => !s.pedals[id]).map((id) => short(api.findGear(id), api));
     return h('div', { class: 'pb-snd-info' },
@@ -490,6 +493,29 @@ export function boardScreen(boardId, api, { rebuild = null } = {}) {
     if (!board.loopHost) { toast(t('Спершу виберіть педаль із SEND/RETURN і натисніть «Петля через неї»')); return; }
     const r = rig.find((x) => x.id === id);
     r.loop = !r.loop;
+    persist();
+    paint();
+  };
+  /** Вийняти педаль з ланцюга (сусіди з'єднуються напряму) або повернути на те саме місце в порядку звуку. */
+  const togglePlug = (id) => {
+    const r = rig.find((x) => x.id === id);
+    r.off = !r.off;
+    vibrate();
+    persist();
+    paint();
+    if (r.off && id === board.loopHost) toast(t('Петля йшла через цю педаль, тож педалі петлі тепер в основному ланцюжку'));
+  };
+  /** Вставити педаль у вибраний кабель: вона стає в порядку звуку між його кінцями. */
+  const plugInto = (id, { a, b, loop }) => {
+    const r = rig.find((x) => x.id === id);
+    const rest = rig.filter((x) => x !== r);
+    const at = b[1] === 'in' ? rest.findIndex((x) => x.id === b[0]) : a[1] === 'out' ? rest.findIndex((x) => x.id === a[0]) + 1 : rest.length;
+    rest.splice(at, 0, r);
+    rig = rest;
+    r.off = false;
+    r.loop = loop;
+    selected = id;
+    vibrate();
     persist();
     paint();
   };
@@ -568,8 +594,9 @@ export function boardScreen(boardId, api, { rebuild = null } = {}) {
       document.removeEventListener('pointercancel', up);
       if (!active) return;
       chip.classList.remove('dragging');
-      const order = [...strip.querySelectorAll('.pb-chip')].map((x) => x.dataset.id);
-      rig.sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
+      // Відключені лишаються на своїх місцях у порядку, переставляються лише підключені
+      const order = [...strip.querySelectorAll('.pb-chip')].map((x) => rig.find((r) => r.id === x.dataset.id));
+      rig = rig.map((r) => (r.off ? r : order.shift()));
       // Дотик після перетягування — не вибір
       chip.addEventListener('click', (ev) => ev.stopImmediatePropagation(), { once: true, capture: true });
       persist();
@@ -604,6 +631,11 @@ export function boardScreen(boardId, api, { rebuild = null } = {}) {
     // Ланцюжок у порядку сигналу: петля — одразу після господаря
     const { signal, list: chain } = ordered();
     strip.replaceChildren(h('span', { class: 'pb-chip-end' }, '🎸'), ...chain.map((r) => chainChip(r, signal)), h('span', { class: 'pb-chip-end' }, '🔊'));
+    const unplugged = rig.filter((x) => x.off);
+    if (unplugged.length) strip.append(offRow);
+    offRow.replaceChildren(h('span', { class: 'muted small' }, t('Без кабелів:')), ...unplugged.map((x) => h('button', {
+      type: 'button', class: `pb-off${x.id === selected ? ' on' : ''}`, onclick: () => { selected = selected === x.id ? null : x.id; paint(); },
+    }, short(api.findGear(x.id), api))));
 
     soundBox.hidden = !rig.length;
     soundBtn.disabled = soundBusy;
@@ -621,17 +653,20 @@ export function boardScreen(boardId, api, { rebuild = null } = {}) {
     const r = sel && rig.find((x) => x.id === selected);
     fill(selBar, (wire ? [
       h('b', { class: 'pb-sel-name' }, wireEnd(wire.a), ' → ', wireEnd(wire.b)),
-      h('span', { class: 'muted small' }, t('Кабель іде за порядком звуку: переставте назви нижче — і він перекладеться сам')),
+      h('span', { class: 'muted small' }, t('Вставити сюди педаль — вона стане між ними, решта кабелів перекладеться сама:')),
+      h('div', { class: 'pb-sel-acts' }, rig.filter((x) => x.id !== wire.a[0] && x.id !== wire.b[0] && !(wire.loop && x.id === board.loopHost)).sort((x, y) => Boolean(y.off) - Boolean(x.off))
+        .map((x) => h('button', { type: 'button', class: `btn mini${x.off ? ' on' : ''}`, onclick: () => plugInto(x.id, wire) }, x.off ? '🔌 ' : '', short(api.findGear(x.id), api)))),
     ] : sel ? [
       h('b', { class: 'pb-sel-name' }, api.gearTitle(sel)),
       cur ? soundPedal(cur, sel) : api.presets?.(sel) ?? null,
       h('div', { class: 'pb-sel-acts' },
+        h('button', { type: 'button', class: `btn mini${r.off ? ' on' : ''}`, onclick: () => togglePlug(sel.id) }, '🔌 ', r.off ? t('Підключити') : t('Відключити')),
         h('button', { type: 'button', class: 'btn mini', onclick: () => rotate(sel.id) }, '↻ ', t('Повернути')),
-        board.loopHost !== sel.id ? h('button', { type: 'button', class: `btn mini${r.loop ? ' on' : ''}`, onclick: () => toggleLoop(sel.id) }, r.loop ? t('З петлі') : t('У петлю')) : null,
-        h('button', { type: 'button', class: 'btn mini', onclick: () => setHost(sel.id) }, board.loopHost === sel.id ? t('Без петлі') : t('Петля через неї')),
+        r.off ? null : board.loopHost !== sel.id ? h('button', { type: 'button', class: `btn mini${r.loop ? ' on' : ''}`, onclick: () => toggleLoop(sel.id) }, r.loop ? t('З петлі') : t('У петлю')) : null,
+        r.off ? null : h('button', { type: 'button', class: 'btn mini', onclick: () => setHost(sel.id) }, board.loopHost === sel.id ? t('Без петлі') : t('Петля через неї')),
         h('button', { type: 'button', class: 'btn mini', onclick: () => api.gearDetail(sel.id) }, t('Картка')),
         h('button', { type: 'button', class: 'btn mini quiet danger', onclick: () => remove(sel.id) }, t('Прибрати'))),
-    ] : rig.length ? [h('span', { class: 'muted small' }, t('Тягніть педаль пальцем; дотик — дії, два дотики — поворот; дотик до кабелю — звідки й куди він іде. Гітара праворуч, підсилювач ліворуч'))] : []));
+    ] : rig.length ? [h('span', { class: 'muted small' }, t('Тягніть педаль пальцем; дотик — дії, два дотики — поворот; дотик до кабелю — вставити в нього педаль. Гітара праворуч, підсилювач ліворуч'))] : []));
 
     const rest = api.pedals().filter((g) => !rig.some((x) => x.id === g.id));
     // Порожня дошка: що це дає і одна головна кнопка замість смугастого прямокутника

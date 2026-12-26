@@ -1656,7 +1656,7 @@ function syncCare() {
 function chainText(g) {
   const b = state.gear.find((x) => x.cat === 'board' && active(x) && x.rig?.some((r) => r.id === g.id));
   if (!b) return '';
-  return b.rig.map((r) => {
+  return b.rig.filter((r) => !r.off).map((r) => {
     const x = findGear(r.id);
     return x ? `${gearTitle(x)}${r.loop && b.loopHost && r.id !== b.loopHost ? ` (${t('у петлі ефектів')})` : ''}` : null;
   }).filter(Boolean).join(' → ');

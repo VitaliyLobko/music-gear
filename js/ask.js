@@ -28,7 +28,7 @@ const EXAMPLES = [
 function boardSpots(ctx) {
   const spots = new Map();
   for (const b of ctx.state().gear.filter((x) => ctx.active(x) && x.cat === 'board')) {
-    const rig = (b.rig ?? []).filter((r) => ctx.findGear(r.id));
+    const rig = (b.rig ?? []).filter((r) => ctx.findGear(r.id) && !r.off);
     const host = rig.some((r) => r.id === b.loopHost) && rig.some((r) => r.loop && r.id !== b.loopHost) ? b.loopHost : null;
     const loop = host ? rig.filter((r) => r.loop && r.id !== host) : [];
     const order = rig.filter((r) => !loop.includes(r)).flatMap((r) => (r.id === host ? [r, ...loop] : [r]));
@@ -50,7 +50,9 @@ export function boardText(ctx) {
   const name = (g) => ctx.gearTitle(g);
   const out = [];
   for (const b of ctx.state().gear.filter((x) => ctx.active(x) && x.cat === 'board' && x.rig?.length)) {
-    const rig = b.rig.filter((r) => ctx.findGear(r.id));
+    const all = b.rig.filter((r) => ctx.findGear(r.id));
+    const rig = all.filter((r) => !r.off);
+    const off = all.filter((r) => r.off);
     const host = rig.some((r) => r.id === b.loopHost) && rig.some((r) => r.loop && r.id !== b.loopHost) ? b.loopHost : null;
     const loop = host ? rig.filter((r) => r.loop && r.id !== host) : [];
     const main = rig.filter((r) => !loop.includes(r));
@@ -58,7 +60,8 @@ export function boardText(ctx) {
     out.push(`${t('Педалборд')} «${name(b)}»${size}.`);
     out.push(`${t('Порядок сигналу')}: ${[t('гітара'), ...main.map((r) => name(ctx.findGear(r.id))), t('підсилювач')].join(' → ')}.`);
     if (host) out.push(`${t('Петля ефектів через')} ${name(ctx.findGear(host))}: ${loop.map((r) => name(ctx.findGear(r.id))).join(' → ')}.`);
-    const items = rig.map((r) => ctx.findGear(r.id));
+    if (off.length) out.push(`${t('Стоять на дошці без кабелів')}: ${off.map((r) => name(ctx.findGear(r.id))).join(', ')}.`);
+    const items = all.map((r) => ctx.findGear(r.id));
     const total = items.reduce((s, g) => s + num(g.mA), 0);
     const psu = ctx.state().gear.find((x) => ctx.active(x) && x.cat === 'psu');
     if (psu) {
