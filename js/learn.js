@@ -415,7 +415,7 @@ function tabRows(item, cols) {
     const pm = row.some((i) => cols[i].notes.some((n) => n.pm));
     const over = names ? 13 : 0;
     // Над верхньою струною буває літера прийому: їй потрібне місце
-    const top = (strokes || pm ? 22 : row.some((i) => cols[i].notes.some((n) => n.s === 'e' && n.tech)) ? 13 : 9) + over;
+    const top = (strokes || pm ? 22 : row.some((i) => cols[i].notes.some((n) => n.s === 'e' && (n.tech || n.grace != null))) ? 13 : 9) + over;
     const y = (s) => top + STRINGS.indexOf(s) * 12.5;
     const end = 26 + sizeOf(row) * step + 4;
     const places = [];
@@ -859,8 +859,8 @@ function paint() {
   }
   // Розділів у власному файлі буває багато: тоді ряд гортається вбік, а назви лишаються цілі
   const topics = solo() ? [] : TOPICS[ui.part].map(([k, n]) => [k, t(n)]);
-  const topicRow = topics.length > 5 ? chips(topics, topic(), (k) => set(pickTopic(k))) : segmented(topics, topic(), (k) => set(pickTopic(k)));
-  if (topics.length > 5) scrollRow(topicRow);
+  const topicRow = topics.length > 4 ? chips(topics, topic(), (k) => set(pickTopic(k))) : segmented(topics, topic(), (k) => set(pickTopic(k)));
+  if (topics.length > 4) scrollRow(topicRow);
   const b = curBox();
   const next = nextStep(list, item);
   const prev = prevStep(list, item);
