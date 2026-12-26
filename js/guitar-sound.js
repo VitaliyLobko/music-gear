@@ -203,6 +203,7 @@ function backingBar(ctx, out, feel, chord, shift, pad) {
 
 let ctx = null;
 let master = null;
+let band = null; // барабани, бас і акорди — своя гучність
 let now = null;
 
 /** Під блюз рівні восьмі звучать «довга — коротка». */
@@ -224,7 +225,8 @@ export function audio() {
 export const clock = () => now && { start: now.start, spb: now.spb, warp: now.warp, length: now.length };
 
 /**
- * opts: { cols, bpm, tone, drop, ring, feel: null|'blues'|'metal', chords, shift, pad, click, gap }.
+ * opts: { cols, bpm, tone, drop, ring, feel: null|'blues'|'metal', chords, shift, pad, vol, click, gap }.
+ * vol — гучність супроводу (1 — звичайна).
  * mute — без самого прикладу, quiet — без супроводу й кліка, once — один прохід, lead — доль відліку (4),
  * take: { buffer, offset, gain } — власний запис разом із прикладом. onStop(finished) — чи дограло до кінця.
  * gap — після прикладу стільки ж тиші, щоб повторити самому. Викликати з дотику: інакше браузер не дасть звуку.
@@ -235,6 +237,8 @@ export function play(opts, onStop) {
   master = new GainNode(ctx, { gain: 0.8 });
   const comp = new DynamicsCompressorNode(ctx, { threshold: -14, ratio: 4 });
   master.connect(comp).connect(ctx.destination);
+  band = new GainNode(ctx, { gain: opts.vol ?? 1 });
+  band.connect(master);
   const spb = 60 / opts.bpm;
   const warp = swings(opts.feel, opts.cols) ? swung : (b) => b;
   const at = (b) => warp(b) * spb;
@@ -262,7 +266,7 @@ export function play(opts, onStop) {
     if (opts.feel && !opts.quiet) {
       for (let i = 0; i < bars; i++) {
         const chord = opts.chords[(turn * bars + i) % opts.chords.length];
-        for (const e of backingBar(ctx, master, opts.feel, chord, opts.shift ?? 0, opts.pad)) list.push({ when: start + (turn * cycle + i * 4 + e.b) * spb, play: e.play });
+        for (const e of backingBar(ctx, band, opts.feel, chord, opts.shift ?? 0, opts.pad)) list.push({ when: start + (turn * cycle + i * 4 + e.b) * spb, play: e.play });
       }
     }
     queue.push(...list.sort((a, b) => a.when - b.when));
@@ -279,6 +283,9 @@ export function play(opts, onStop) {
   // Руки зайняті гітарою — екран не має гаснути
   navigator.wakeLock?.request('screen').then((w) => { if (now === me) me.wake = w; else w.release(); }).catch(() => {});
 }
+
+/** Гучність супроводу просто під час гри. */
+export const bandVolume = (v) => band?.gain.setTargetAtTime(v, ctx.currentTime, 0.02);
 
 export function stop(finished = false) {
   if (!now) return;

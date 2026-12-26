@@ -2,7 +2,7 @@
 import { h, chips, scrollRow, selectOptions, selectPicker, toast } from './ui.js';
 import { t } from './i18n.js';
 import { BOXES, BOX_GROUPS, STRINGS, RHYTHM, IMPROV, TECH, HOW, ROUTE, RULES, boxItems, boxNotes, boxShift, handOf, KEYS, noteNames, parse, tonicOf } from './lesson-data.js';
-import { audio, clock, play, stop, playing, position, ping, midi, swings } from './guitar-sound.js';
+import { audio, bandVolume, clock, play, stop, playing, position, ping, midi, swings } from './guitar-sound.js';
 import { canJudge, judge } from './listen.js';
 import { openMic, share } from './recorder.js';
 import * as track from './track.js';
@@ -17,7 +17,7 @@ import { addFiles, courseScreen, known, open as openCourse, phone, remembered, w
 const KEY = 'music-gear:learn';
 const VAMP = { blues: ['Am7', 'Dm7', 'Am7', 'Am7'], metal: ['A5', 'F5', 'G5', 'A5'] };
 
-const ui = { part: 'solo', box: 1, group: 'form', key: 'Am', style: 'blues', item: {}, back: 'blues', backForm: 'none', backing: true, slow: false, click: false, clickForm: true, gap: false, fingers: false, recOut: 'phones', topic: '', tech: 'bend', how: true, bpm: {} };
+const ui = { part: 'solo', box: 1, group: 'form', key: 'Am', style: 'blues', item: {}, back: 'blues', backForm: 'none', backing: true, backVol: 1, slow: false, click: false, clickForm: true, gap: false, fingers: false, recOut: 'phones', topic: '', tech: 'bend', how: true, bpm: {} };
 try { Object.assign(ui, JSON.parse(localStorage.getItem(KEY)) ?? {}); } catch { /* приватний режим — з початку */ }
 if (!KEYS.includes(ui.key)) ui.key = 'Am';
 const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(ui)); } catch { /* не збереглося — не біда */ } };
@@ -35,7 +35,7 @@ const READING = [
   ['Кнопки', ['«Записати себе» — відлік, один прохід без прикладу, потім можна послухати себе й побачити, де збився час, чи дотягнуто бенди і яке вібрато. Жовта нота в табі — час або висота, червона — не та чи пропущена.',
     'Список «Am» біля номерів боксів — тональність соло. Форми й лики ті самі, лише зсуваються по грифу, і супровід їде за ними.',
     '«Клік» — метроном: удар на кожну долю, перша доля такту вища. Чотири удари перед початком звучать завжди.',
-    '«Супровід» — барабани, бас і акорди. Без нього чути, чи рівно граєш ти сам.',
+    '«Супровід» — барабани, бас і акорди. Без нього чути, чи рівно граєш ти сам. Його гучність — повзунок під вправою.',
     '«♫ Мінус» — ваш трек із папки марафону. «Радимо» враховує ритм, темп і тональність вправи, у «Соло» гриф сам стає в тональність мінуса. Разом із прикладом мінус не грає: у них різний темп.',
     '«Моя черга» — після прикладу стільки ж тиші: повтори сам, і так по колу.',
     '«Темп ×½» — удвічі повільніше. «ціль» під темпом — до якої швидкості дійти, коли виходить чисто.',
@@ -637,7 +637,7 @@ function paint() {
     byTrack = false;
     const now = (ui.bpm[bpmKey] ?? item.bpm) * (ui.slow ? 0.5 : 1);
     play({ cols, bpm: now, tone, drop: item.drop, ring: item.ring, feel, chords: solo() ? VAMP[ui[backKey()]] : item.chords, shift: solo() ? (KEYS.indexOf(ui.key) + 6) % 12 - 6 : 0,
-      pad: ui.part !== 'rhythm', click: ui[clickKey()], gap: ui.gap, ...extra }, (finished) => { cancelAnimationFrame(frame); light(-1); btn.textContent = t('▶ Слухати'); done?.(finished); });
+      pad: ui.part !== 'rhythm', vol: ui.backVol, click: ui[clickKey()], gap: ui.gap, ...extra }, (finished) => { cancelAnimationFrame(frame); light(-1); btn.textContent = t('▶ Слухати'); done?.(finished); });
     btn.textContent = t('■ Стоп');
     // Гриф сховався під нижнє меню — під'їхати, щоб таб і гриф було видно разом
     const hidden = full ? 0 : neck.getBoundingClientRect().bottom - (document.querySelector('.tabs')?.getBoundingClientRect().top ?? innerHeight);
@@ -770,6 +770,9 @@ function paint() {
     frame = requestAnimationFrame(follow);
   }
 
+  const bandVol = h('input', { type: 'range', min: 0, max: 1.5, step: 0.05, 'aria-label': t('Гучність супроводу'), oninput: () => { ui.backVol = Number(bandVol.value); bandVolume(ui.backVol); keep(); } });
+  bandVol.value = ui.backVol;
+
   const itemRow = list.length > 1 ? chips(list.map((x) => [x.id, x.name]), item.id, (id) => set({ item: { ...ui.item, [slot()]: id } })) : null;
   if (itemRow) {
     itemRow.classList.add('lr-items');
@@ -818,6 +821,7 @@ function paint() {
       howTo(item.steps ?? HOW[howKey()] ?? HOW.mine),
       solo() ? h('div', { class: 'lr-head', style: 'margin:10px 0 0' }, h('span', { class: 'muted small' }, t('Супровід')),
         segmented([['none', t('Нічого')], ['blues', t('Блюз')], ['metal', t('Метал')]], ui[backKey()], (back) => set({ [backKey()]: back }))) : null,
+      feel ? h('label', { class: 'tr-vol lr-vol' }, t('Гучність супроводу'), bandVol) : null,
       next ? h('button', { type: 'button', class: 'btn lr-next', 'aria-label': t('Далі: {name}', { name: next[0] }), onclick: () => { set(next[1]); window.scrollTo(0, 0); } }, h('span', {}, t('Далі: {name}', { name: next[0] })), ' →') : null),
     ui.part === 'improv' ? h('div', { class: 'lr-rules' }, h('h3', {}, t('Коли граєш своє')), h('ul', { class: 'lr-list' }, RULES[topic()].map((r) => h('li', {}, t(r))))) : null,
     marathon(),

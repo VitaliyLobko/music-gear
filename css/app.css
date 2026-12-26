@@ -1676,7 +1676,7 @@ body:has(.lr-full) { overflow: hidden; }
   .lr-full .lr-tab { grid-area: 3 / 1 / auto / -1; max-height: calc(var(--row) * (100vw - 20px)); overflow-y: auto; scrollbar-width: none; }
   .lr-full .lr-form { grid-area: 4 / 1 / auto / -1; grid-template-columns: repeat(12, 1fr); margin: 0; }
   .lr-full .lr-form :is(span, button) { padding: 2px 0; font-size: 12px; }
-  .lr-full :is(.lr-way, .lr-note, .lr-swing, .lr-origin, .lr-how, .lr-list, .lr-head, .lr-rec) { display: none; }
+  .lr-full :is(.lr-way, .lr-note, .lr-swing, .lr-origin, .lr-how, .lr-list, .lr-head, .lr-vol, .lr-rec) { display: none; }
 }
 /* Комп'ютер: вибір ліворуч, приклад праворуч — усе видно без прокрутки */
 @media (min-width: 1000px) {
@@ -1845,7 +1845,8 @@ span.lr-spot { padding-left: 8px; }
 .tr-name i { position: absolute; right: 10px; top: 50%; translate: 0 -50%; color: var(--muted); font-style: normal; }
 .tr-key { padding: 4px 10px; border: 1px solid var(--line); border-radius: 12px; background: none; color: var(--accent-2); font: 600 13px system-ui, sans-serif; font-variant-numeric: tabular-nums; cursor: pointer; }
 .tr-line, .tr-vol { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 13px; }
-.tr input[type="range"] { flex: 1; min-width: 0; min-height: 32px; margin: 0; padding: 0; accent-color: var(--accent); }
+:is(.tr, .lr-vol) input[type="range"] { flex: 1; min-width: 0; min-height: 32px; margin: 0; padding: 0; accent-color: var(--accent); }
+.lr-vol { margin-top: 8px; }
 .tr-time { font-variant-numeric: tabular-nums; }
 .tr-rec { width: 100%; min-height: 44px; color: var(--shoot); }
 .tr .lr-rec-play { margin-top: 0; }

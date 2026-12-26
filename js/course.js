@@ -278,6 +278,7 @@ export function courseScreen(hooks) {
   let urls = [];
   let cur = null;
   let loop = null;
+  let repeat = true; // мінус в уроці грає по колу
   let ask = 0;
   let frame = 0;
   let saved = 0;
@@ -542,11 +543,12 @@ export function courseScreen(hooks) {
       try { f = await s.file(); } catch { toast(t('Файл не відкривається: його перейменовано чи видалено')); return; }
       if (cur !== l) return;
       sound?.pause();
-      const mySound = h('audio', { controls: true, loop: true });
+      const mySound = h('audio', { controls: true, loop: repeat });
       sound = mySound;
       mySound.src = url(f);
       mySound.addEventListener('play', () => { player.pause(); hooks.quiet(); });
-      track.replaceChildren(h('p', {}, s.style ? [s.style, s.key && keyName(s.key), s.from].filter(Boolean).join(' · ') : s.name.replace(SOUND, '')), mySound);
+      const again = h('button', { type: 'button', 'aria-pressed': String(repeat), onclick: () => { repeat = !repeat; mySound.loop = repeat; again.setAttribute('aria-pressed', String(repeat)); } }, t('↻ Повтор'));
+      track.replaceChildren(h('p', {}, s.style ? [s.style, s.key && keyName(s.key), s.from].filter(Boolean).join(' · ') : s.name.replace(SOUND, '')), mySound, h('div', { class: 'cr-drills' }, again));
       mySound.play().catch(() => {});
     };
     const backing = sounds.length ? h('div', { class: 'cr-box' }, h('h3', {}, t('Мінус')), h('div', { class: 'cr-drills' },
