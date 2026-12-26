@@ -243,6 +243,23 @@ export function boxItems(b, group, key) {
 
 // ---------- ритм ----------
 
+/** Пальці лівої руки до SHAPES, у тому ж порядку струн; однакові на одному ладу — баре. */
+const CHORD_HAND = { Am7: [1, 3, 1, 1, 1, 1], Dm7: [1, 3, 1, 2, 1], F9: [2, 1, 3, 3, 3], E9: [2, 1, 3, 3, 3] };
+/** Пальці для нот одного удару: акорд — за формою, квінта — 1 і 3, відкрита струна — 0, одиночні — з item.hand. */
+export function handOf(item, notes) {
+  const id = notes.map((n) => `${n.s}${n.f}`).join(' ');
+  const chord = Object.keys(SHAPES).find((k) => SHAPES[k].join(' ') === id);
+  if (chord) return CHORD_HAND[chord];
+  const low = Math.min(...notes.filter((n) => n.f).map((n) => n.f));
+  return notes.map((n) => {
+    if (n.dead) return null;
+    if (!n.f) return 0;
+    if (notes.length === 1) return item.hand?.[id] ?? null;
+    // Поруч із відкритою струною: 2-й лад — вказівний, 4-й — безіменний
+    return notes.some((x) => !x.f) ? (n.f > 2 ? 3 : 1) : n.f === low ? 1 : 3;
+  });
+}
+
 const gallop = (c, n = 1) => Array(n).fill(`${c}/.5 ${c} ${c}`).join(' ');
 const FORM = ['Am7', 'Dm7', 'Am7', 'Am7', 'Dm7', 'Dm7', 'Am7', 'Am7', 'F9', 'E9', 'Am7', 'E9'];
 
@@ -253,10 +270,10 @@ const MAJOR = ['A7', 'D7', 'A7', 'A7', 'D7', 'D7', 'A7', 'A7', 'E7', 'D7', 'A7',
 export const RHYTHM = {
   blues: [
     { id: 'rb1', name: '12 тактів', seq: FORM.map((c) => `@${c}/4`).join(' '), bpm: 55, chords: FORM, tone: 'clean', form: true, note: 'Мінорний блюз в Am. Рахуй такти вголос; серце форми — такти 9–10 (F9 → E9). Загубився — почни квадрат спочатку.' },
-    { id: 'rb2', name: 'Арпеджіо', seq: Array(4).fill('A7 D5 G5').join(' '), d: T, bpm: 55, chords: ['Am7'], tone: 'clean', ring: true, note: 'Три ноти на долю, 12/8. Головне — не поспішати між кліками.' },
+    { id: 'rb2', name: 'Арпеджіо', seq: Array(4).fill('A7 D5 G5').join(' '), d: T, bpm: 55, chords: ['Am7'], tone: 'clean', ring: true, hand: { A7: 3, D5: 1, G5: 1 }, note: 'Три ноти на долю, 12/8. Головне — не поспішати між кліками.' },
     { id: 'rb3', name: 'Удари на 2 і 4', seq: Array(2).fill('Ex+Ax+Dx+Gx/1 @Am7/1t -/2t').join(' '), bpm: 60, chords: ['Am7'], tone: 'clean', note: 'На 1 і 3 — глухий шльопок, на 2 і 4 — короткий акорд, одразу погасити лівою.' },
     { id: 'rb4', name: 'F9 → E9', seq: '@F9/4 @E9/4 @Am7/4 @E9/4', bpm: 55, chords: ['F9', 'E9', 'Am7', 'E9'], tone: 'clean', note: 'Та сама форма з\'їжджає на лад. Рука йде на новий акорд до долі, а не на ній.' },
-    { id: 'rb5', name: 'Розворот', seq: 'E5/1 E3/1 E1/1 E0/1 @E9/4', bpm: 55, chords: ['Am7', 'E9'], tone: 'clean', note: 'Такти 11–12: бас спускається A–G–F–E і повертає на початок квадрата.' },
+    { id: 'rb5', name: 'Розворот', seq: 'E5/1 E3/1 E1/1 E0/1 @E9/4', bpm: 55, chords: ['Am7', 'E9'], tone: 'clean', hand: { E5: 3, E3: 1, E1: 1 }, note: 'Такти 11–12: бас спускається A–G–F–E і повертає на початок квадрата.' },
     { id: 'rb6', name: 'Шафл', seq: Array(2).fill('A0+D2/2t A0+D2/1t A0+D4/2t A0+D4/1t').join(' '), bpm: 90, chords: ['A7'], tone: 'crunch', st: 'down', note: '«Да-ба, да-ба»: довга й коротка. Чергуються квінта (2-й лад, вказівний) і секста (4-й, безіменний). Усі удари вниз.' },
     { id: 'rb7', name: 'Шафл на 12 тактів', seq: MAJOR.map((c) => shuffleBar(c[0])).join(' '), bpm: 90, goal: 120, chords: MAJOR, tone: 'crunch', st: 'down', form: true, note: 'Мажорний блюз в A. Той самий рисунок переїжджає на інші струни. D на другому такті — «швидка зміна»: в інших піснях там лишається A.' },
   ],
@@ -268,7 +285,7 @@ export const RHYTHM = {
     { id: 'rm4', name: 'PM ↔ відкриті', seq: `${Array(6).fill('E0.+A2.').join(' ')} E3+A5 E3+A5 ${Array(6).fill('E0.+A2.').join(' ')} E5+A7 E5+A7`, bpm: 100, goal: 130, chords: ['E5', 'E5'], st: 'down', note: 'Глухо — і раптом дзвінко. Долоня злітає рівно на двох акордах.' },
     { id: 'rm10', name: 'Акценти 3+3+2', seq: 'E0+A2 E0. E0. E0+A2 E0. E0. E0+A2 E0.', bpm: 100, goal: 140, chords: ['E5'], st: 'down', note: 'Рівні восьмі, але дзвінкі акорди — на 1-й, 4-й і 7-й. Акцент робить долоня, що злітає, а не сильніший удар.' },
     { id: 'rm5', name: 'Чаг у Drop D', seq: `${Array(8).fill('E0.+A0.+D0.').join(' ')} E3+A3+D3/1 E5+A5+D5/1 ${Array(8).fill('E0.+A0.+D0.').join(' ')} E5+A5+D5/1 E3+A3+D3/1`, d: 0.25, bpm: 85, goal: 120, chords: ['D5', 'D5'], drop: true, st: 'g16', note: 'Шоста струна на тон нижче (D), акорди одним пальцем. Глухий чаг і дзвінкі акорди — основа сучасного метал-рифу.' },
-    { id: 'rm6', name: 'Педаль', seq: 'E0. E0. D5 E0. E0. D4 E0. D2', bpm: 100, goal: 140, chords: ['E5'], st: 'g8', note: 'Відкрита шоста глухо, зверху ноти мінору дзвінко. Поміняй верхні ноти — і це вже твій риф.' },
+    { id: 'rm6', name: 'Педаль', seq: 'E0. E0. D5 E0. E0. D4 E0. D2', bpm: 100, goal: 140, chords: ['E5'], st: 'g8', hand: { D5: 4, D4: 3, D2: 1 }, note: 'Відкрита шоста глухо, зверху ноти мінору дзвінко. Поміняй верхні ноти — і це вже твій риф.' },
     { id: 'rm7', name: 'Хроматика', seq: 'E0. E0. E0. E0. E1+A3 E2+A4 E3+A5/1', bpm: 100, goal: 140, chords: ['E5'], st: 'down', note: 'F5 і F#5 — прохідні: важливо швидко прийти в G5.' },
     { id: 'rm11', name: 'Фригійський E5–F5', seq: 'E0. E0. E0. E0. E1+A3/1 E0+A2/1', bpm: 95, goal: 130, chords: ['E5'], st: 'down', note: 'F — на півтон вище за E. Цей півтон і дає темний, загрозливий звук: два пауер-акорди поруч — уже фригійський лад.' },
     { id: 'rm8', name: 'Риф AAAB', seq: `${Array(3).fill(`${gallop('E0.', 2)} E3+A5/1 E0+A2/1`).join(' ')} A5+D7/2 A5+D7/2`, d: 0.25, bpm: 90, goal: 130, chords: ['E5', 'E5', 'E5', 'D5'], st: 'g16', note: 'Три такти однакові, четвертий інший — найчастіша форма рифу. Склади свій за цією схемою.' },

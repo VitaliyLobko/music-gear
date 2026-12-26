@@ -1,7 +1,7 @@
 // Вкладка «Навчання»: соло за боксами, ритм та імпровізація. Приклад видно на грифі й у табі та чути.
 import { h, chips, scrollRow } from './ui.js';
 import { t } from './i18n.js';
-import { BOXES, BOX_GROUPS, STRINGS, RHYTHM, IMPROV, RULES, boxItems, boxNotes, boxShift, parse } from './lesson-data.js';
+import { BOXES, BOX_GROUPS, STRINGS, RHYTHM, IMPROV, RULES, boxItems, boxNotes, boxShift, handOf, parse } from './lesson-data.js';
 import { play, stop, playing, position, ping, midi, swings } from './guitar-sound.js';
 
 const KEY = 'music-gear:learn';
@@ -24,7 +24,7 @@ const READING = [
     'Паличка без ребра — нота на цілу долю. Лінія — нота тягнеться далі, бліді цифри під нею — долі, які треба дотримати. Бліда цифра без ноти — пауза.']],
   ['Кнопки', ['«Моя черга» — після прикладу стільки ж тиші: повтори сам, і так по колу.',
     '«Темп ×½» — удвічі повільніше. «ціль» під темпом — до якої швидкості дійти, коли виходить чисто.',
-    '«Пальці» — номери пальців лівої руки: 1 — вказівний, 4 — мізинець.']],
+    '«Пальці» — номери пальців лівої руки: 1 — вказівний, 2 — середній, 3 — безіменний, 4 — мізинець, 0 — відкрита струна. Кілька однакових цифр на одному ладу — баре: притисни їх одним пальцем.']],
 ];
 
 let root = null;
@@ -190,6 +190,11 @@ function fretboard(item, cols) {
     shape.forEach(([s, f], i) => { add(s, f - low, false); used.get(`${s}${f - low}`).finger = b.fingers.flat()[i]; });
   }
   for (const c of cols) for (const n of c.notes) if (!n.dead) add(n.s, n.f, solo());
+  // Той самий лад у різних акордах беруть різними пальцями — тоді «1·3»
+  if (ui.part === 'rhythm') for (const c of cols) handOf(item, c.notes).forEach((finger, k) => {
+    const d = used.get(`${c.notes[k].s}${c.notes[k].f}`);
+    if (d && finger != null) d.hand = (d.hand ?? new Set()).add(finger);
+  });
   const list = [...used.values()];
   const key = solo() && ui.group === 'form' ? spotsOf(item.note) : [];
   let lo = Math.min(...list.map((n) => n.f));
@@ -210,7 +215,7 @@ function fretboard(item, cols) {
   STRINGS.forEach((s, i) => { body += `<line class="lr-wire" x1="${left}" x2="${W - 8}" y1="${y(s)}" y2="${y(s)}" stroke-width="${1 + i * 0.35}"/>`; });
   for (const n of list) {
     const m = midi(n, item.drop);
-    const label = ui.fingers && solo() ? (n.finger ?? '·') : NAMES[m % 12];
+    const label = !ui.fingers || ui.part === 'improv' ? NAMES[m % 12] : solo() ? (n.finger ?? '·') : n.hand ? [...n.hand].sort().join('·') : '·';
     body += `<g class="lr-dot${m % 12 === tonic ? ' root' : ''}${n.extra ? ' extra' : ''}${key.includes(`${n.s}${n.f}`) ? ' key' : ''}${n.part ? ` p-${n.part}` : ''}" data-n="${n.s}${n.f}" data-m="${m}"><circle cx="${x(n.f)}" cy="${y(n.s)}" r="${Math.min(8, step / 2 - 0.5)}"/>${n.part === 'ab' ? `<path d="M${x(n.f)} ${y(n.s) - 8}a8 8 0 0 1 0 16"/>` : ''}<text x="${x(n.f)}" y="${y(n.s) + 4}">${label}</text></g>`;
   }
   // Слайд переходу — стрілка вздовж струни
@@ -436,9 +441,18 @@ function paint() {
   // Кілька акордів в одному прикладі: на грифі яскравий лише той, що звучить або вибраний
   const chordal = new Set(item.seq.match(/@\w+/g)).size > 1;
   const focus = (i) => { if (chordal) neck.querySelectorAll('[data-n]').forEach((d) => d.classList.toggle('dim', !cols[i].notes.some((n) => `${n.s}${n.f}` === d.dataset.n))); };
-  focus(0);
+  // Пальці саме того акорду, що звучить або вибраний
+  const hand = (i) => {
+    if (!ui.fingers || ui.part !== 'rhythm') return;
+    handOf(item, cols[i].notes).forEach((finger, k) => {
+      const label = neck.querySelector(`[data-n="${cols[i].notes[k].s}${cols[i].notes[k].f}"] text`);
+      if (label && finger != null) label.textContent = finger;
+    });
+  };
+  const show = (i) => { focus(i); hand(i); };
+  if (chordal) show(0);
   const bars = !item.form && !chordal ? [] : item.chords.map((c, k) => (chordal
-    ? h('button', { type: 'button', onclick: () => { if (!playing()) focus(cols.findIndex((x) => x.t >= k * 4 - 1e-6)); } }, c) : h('span', {}, c)));
+    ? h('button', { type: 'button', onclick: () => { if (!playing()) show(cols.findIndex((x) => x.t >= k * 4 - 1e-6)); } }, c) : h('span', {}, c)));
 
   function toggle() {
     if (playing()) { stop(); return; }
@@ -460,6 +474,7 @@ function paint() {
     root.querySelectorAll('.hit').forEach((e) => e.classList.remove('hit'));
     if (i < 0) { bars.forEach((e) => e.classList.remove('on')); return; }
     if (cols[i].notes.length > 2) focus(i);
+    hand(i);
     for (const n of cols[i].notes) neck.querySelector(`[data-n="${n.s}${n.f}"]`)?.classList.add('hit');
     for (const r of rows) {
       const marks = r.querySelectorAll(`[data-i="${i}"]`);
@@ -511,7 +526,8 @@ function paint() {
       neck,
       h('div', { class: 'lr-opts' },
         option('slow', t('Темп ×½')), option('gap', t('Моя черга')), option(clickKey(), t('Клік')),
-        solo() ? option('fingers', t('Пальці')) : option('backing', t('Супровід')),
+        ui.part === 'improv' ? null : option('fingers', t('Пальці')),
+        solo() ? null : option('backing', t('Супровід')),
         h('button', { type: 'button', class: 'lr-full-on', onclick: () => setFull(true) }, t('⤢ На весь екран'))),
       h('button', { type: 'button', class: 'btn lr-full-off', 'aria-label': t('Звичайний вигляд'), onclick: () => setFull(false) }, '✕'),
       bars.length ? h('div', { class: 'lr-form' }, bars) : null,
