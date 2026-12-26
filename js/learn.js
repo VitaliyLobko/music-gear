@@ -776,6 +776,10 @@ function paint() {
     list.forEach((x, i) => { const sub = x.sub ?? x.bar; if (sub) itemRow.children[i].append(h('small', {}, sub)); });
     scrollRow(itemRow);
   }
+  // Розділів у власному файлі буває багато: тоді ряд гортається вбік, а назви лишаються цілі
+  const topics = solo() ? [] : TOPICS[ui.part].map(([k, n]) => [k, t(n)]);
+  const topicRow = topics.length > 5 ? chips(topics, topic(), (k) => set(pickTopic(k))) : segmented(topics, topic(), (k) => set(pickTopic(k)));
+  if (topics.length > 5) scrollRow(topicRow);
   const b = curBox();
   const next = nextStep(list, item);
   root.replaceChildren(...[h('div', { class: 'lr-pick' },
@@ -784,7 +788,7 @@ function paint() {
       h('div', { class: 'lr-head' }, h('b', {}, t('Бокс')),
         segmented(BOXES.map((x) => [x.n, String(x.n)]), b.n, (box) => set({ box }), 'lr-boxes'),
         keyPicker()),
-      neckMap(item, cols)) : segmented(TOPICS[ui.part].map(([k, n]) => [k, t(n)]), topic(), (k) => set(pickTopic(k))),
+      neckMap(item, cols)) : topicRow,
     solo() ? segmented(BOX_GROUPS.map(([k, n]) => [k, t(n)]), ui.group, (group) => set({ group }), 'lr-groups') : null,
     itemRow),
     h('div', { class: 'lr-card' },
