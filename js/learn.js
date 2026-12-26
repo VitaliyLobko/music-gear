@@ -1,15 +1,15 @@
 // Вкладка «Навчання»: соло за боксами, ритм та імпровізація. Приклад видно на грифі й у табі та чути.
-import { h, chips, scrollRow } from './ui.js';
+import { h, chips, scrollRow, selectOptions, selectPicker } from './ui.js';
 import { t } from './i18n.js';
-import { BOXES, BOX_GROUPS, STRINGS, RHYTHM, IMPROV, TECH, HOW, ROUTE, RULES, boxItems, boxNotes, boxShift, handOf, parse } from './lesson-data.js';
+import { BOXES, BOX_GROUPS, STRINGS, RHYTHM, IMPROV, TECH, HOW, ROUTE, RULES, boxItems, boxNotes, boxShift, handOf, KEYS, noteNames, parse, tonicOf } from './lesson-data.js';
 import { play, stop, playing, position, ping, midi, swings } from './guitar-sound.js';
 
 const KEY = 'music-gear:learn';
-const NAMES = ['C', 'C#', 'D', 'E♭', 'E', 'F', 'F#', 'G', 'G#', 'A', 'B♭', 'B'];
 const VAMP = { blues: ['Am7', 'Dm7', 'Am7', 'Am7'], metal: ['A5', 'F5', 'G5', 'A5'] };
 
 const ui = { part: 'solo', box: 1, group: 'form', key: 'Am', style: 'blues', item: {}, back: 'blues', backForm: 'none', backing: true, slow: false, click: false, clickForm: true, gap: false, fingers: false, topic: '', tech: 'bend', how: true, bpm: {} };
 try { Object.assign(ui, JSON.parse(localStorage.getItem(KEY)) ?? {}); } catch { /* приватний режим — з початку */ }
+if (!KEYS.includes(ui.key)) ui.key = 'Am';
 const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(ui)); } catch { /* не збереглося — не біда */ } };
 
 const READING = [
@@ -22,7 +22,8 @@ const READING = [
     'Одне ребро під нотами — восьмі, дві на долю. Два ребра — шістнадцяті, чотири на долю: «1 · і ·».',
     '«3» — тріоль: три рівні ноти на долю, «1 · ·». «6» — шість нот на долю.',
     'Паличка без ребра — нота на цілу долю. Лінія — нота тягнеться далі, бліді цифри під нею — долі, які треба дотримати. Бліда цифра без ноти — пауза.']],
-  ['Кнопки', ['«Клік» — метроном: удар на кожну долю, перша доля такту вища. Чотири удари перед початком звучать завжди.',
+  ['Кнопки', ['Список «Am» біля номерів боксів — тональність соло. Форми й лики ті самі, лише зсуваються по грифу, і супровід їде за ними.',
+    '«Клік» — метроном: удар на кожну долю, перша доля такту вища. Чотири удари перед початком звучать завжди.',
     '«Супровід» — барабани, бас і акорди. Без нього чути, чи рівно граєш ти сам.',
     '«Моя черга» — після прикладу стільки ж тиші: повтори сам, і так по колу.',
     '«Темп ×½» — удвічі повільніше. «ціль» під темпом — до якої швидкості дійти, коли виходить чисто.',
@@ -133,6 +134,13 @@ function segmented(options, value, onPick, cls = '') {
   return el;
 }
 
+function keyPicker() {
+  const select = h('select', { onchange: () => set({ key: select.value }) }, selectOptions(KEYS.map((k) => [k, k]), ui.key));
+  const el = h('div', { class: 'lr-key' }, select);
+  selectPicker(select, t('Тональність'));
+  return el;
+}
+
 function svg(w, height, body, label) {
   const el = h('div');
   el.innerHTML = `<svg viewBox="0 0 ${w} ${height}" role="img" aria-label="${label}">${body}</svg>`;
@@ -141,33 +149,36 @@ function svg(w, height, body, label) {
 
 // ---------- карта грифа: де лежить вибраний бокс ----------
 
-/** Приклад лежить нижче боксу (нижній бокс 5) — показуємо ту саму форму на октаву нижче. */
-const isLow = (lo, cols) => lo >= 12 && Math.max(...cols.flatMap((c) => c.notes.map((n) => n.f))) < lo;
+/** Приклад лежить нижче боксу (нижній бокс 5) — показуємо ту саму форму на октаву нижче; вище — на октаву вище. */
+function away(lo, cols) {
+  const f = cols.flatMap((c) => c.notes.map((n) => n.f));
+  return lo >= 12 && Math.max(...f) < lo ? 12 : Math.min(...f) >= lo + 6 ? -12 : 0;
+}
 const boxFrets = (b) => { const all = b.frets.flat().map((f) => f + boxShift(b, ui.key)); return [Math.min(...all), Math.max(...all)]; };
 
 /** Увесь гриф у мініатюрі: порожок, струни, мітки. Яскраво — де грається приклад, блідо — та сама форма на 12 ладів вище чи нижче. */
 function neckMap(item, cols) {
-  const LAST = 17;
-  const left = 18;
-  const step = (340 - left - 4) / LAST;
-  const x = (f) => (f ? left + (f - 0.5) * step : left - 9);
   const y = (s) => 6 + STRINGS.indexOf(s) * 8;
   const box = curBox();
   const [top] = boxFrets(box);
-  const down = isLow(top, cols) ? 12 : 0;
+  const down = away(top, cols);
   // Перехід — дві форми двома кольорами, інакше одна
   const shapes = item.shapes ?? [[box, boxShift(box, ui.key) - down]];
   const spans = shapes.map(([b, n]) => { const f = b.frets.flat(); return [Math.min(...f) + n, Math.max(...f) + n]; });
   const ends = spans.flat();
+  const LAST = Math.max(17, ...ends);
+  const left = 18;
+  const step = (340 - left - 4) / LAST;
+  const x = (f) => (f ? left + (f - 0.5) * step : left - 9);
   let body = '';
   const zone = (a, z, cls) => { const x1 = a ? left + (a - 1) * step : 1; return `<rect class="lr-zone${cls}" x="${x1}" y="1" width="${left + z * step - x1}" height="50" rx="6"/>`; };
-  if (!item.shapes) for (const d of [-12, 12]) if (spans[0][0] + d > 0 && spans[0][1] + d <= LAST) body += zone(spans[0][0] + d, spans[0][1] + d, '');
+  if (!item.shapes) for (const d of [-12, 12]) if (spans[0][0] + d >= 0 && spans[0][1] + d <= LAST) body += zone(spans[0][0] + d, spans[0][1] + d, '');
   spans.forEach(([a, z], k) => { body += zone(a, z, k ? ' on b' : ' on'); });
   for (let f = 0; f <= LAST; f++) body += `<line class="${f ? 'lr-fret' : 'lr-nut'}" x1="${left + f * step}" x2="${left + f * step}" y1="6" y2="46"/>`;
   for (const f of [3, 5, 7, 9, 15, 17]) body += `<circle class="lr-inlay" cx="${x(f)}" cy="26" r="2.6"/>`;
   body += `<circle class="lr-inlay" cx="${x(12)}" cy="18" r="2.6"/><circle class="lr-inlay" cx="${x(12)}" cy="34" r="2.6"/>`;
   for (const s of STRINGS) body += `<line class="lr-wire" x1="${left}" x2="336" y1="${y(s)}" y2="${y(s)}"/>`;
-  const tonic = ui.key === 'Em' ? 4 : 9;
+  const tonic = tonicOf(ui.key);
   shapes.forEach(([b, n], k) => { for (const [s, f] of boxNotes(b, n)) body += `<circle class="lr-pin${k ? ' b' : ''}${midi({ s, f }) % 12 === tonic ? ' root' : ''}" cx="${x(f)}" cy="${y(s)}" r="3.3"/>`; });
   const marks = [0, 3, 5, 7, 9, 12, 15, 17].filter((f) => ends.every((e) => Math.abs(f - e) > 1));
   for (const f of new Set([...marks, ...ends])) body += `<text class="lr-svg-t${ends.includes(f) ? ' on' : ''}" x="${x(f)}" y="63">${f}</text>`;
@@ -176,7 +187,7 @@ function neckMap(item, cols) {
   el.addEventListener('click', (e) => {
     const r = el.getBoundingClientRect();
     const fret = ((e.clientX - r.left) / r.width * 340 - left) / step + 0.5;
-    const far = (b) => { const [a, z] = boxFrets(b); const mid = (a + z) / 2; return Math.min(Math.abs(mid - fret), a >= 12 ? Math.abs(mid - 12 - fret) : Infinity); };
+    const far = (b) => { const [a, z] = boxFrets(b); return Math.min(...[-12, 0, 12].filter((d) => a + d >= 0 && z + d <= LAST).map((d) => Math.abs((a + z) / 2 + d - fret))); };
     set({ box: [...BOXES].sort((p, q) => far(p) - far(q))[0].n });
   });
   return el;
@@ -199,7 +210,7 @@ function fretboard(item, cols) {
     const b = curBox();
     const shape = boxNotes(b, boxShift(b, ui.key));
     // Нижній бокс 5 (зв'язка 5→1) — та сама форма на октаву нижче
-    const low = isLow(Math.min(...shape.map(([, f]) => f)), cols) ? 12 : 0;
+    const low = away(Math.min(...shape.map(([, f]) => f)), cols);
     shape.forEach(([s, f], i) => { add(s, f - low, false); used.get(`${s}${f - low}`).finger = b.fingers.flat()[i]; });
   }
   for (const c of cols) for (const n of c.notes) if (!n.dead) add(n.s, n.f, solo());
@@ -223,14 +234,15 @@ function fretboard(item, cols) {
   const step = (W - left - 8) / (hi - first + 1);
   const x = (f) => (f === 0 ? 20 : left + (f - first + 0.5) * step);
   const y = (s) => 11 + STRINGS.indexOf(s) * 16;
-  const tonic = !solo() ? (item.chords[0][0] === 'D' ? 2 : item.chords[0][0] === 'E' ? 4 : 9) : ui.key === 'Em' ? 4 : 9;
+  const tonic = !solo() ? (item.chords[0][0] === 'D' ? 2 : item.chords[0][0] === 'E' ? 4 : 9) : tonicOf(ui.key);
+  const names = noteNames(solo() ? ui.key : 'Am');
   let body = '';
-  for (let f = first; f <= hi; f++) if ([3, 5, 7, 9, 15, 17].includes(f)) body += `<circle class="lr-inlay" cx="${x(f)}" cy="${y('G') + 8}" r="4"/>`; else if (f === 12) body += `<circle class="lr-inlay" cx="${x(f)}" cy="${y('B') + 8}" r="4"/><circle class="lr-inlay" cx="${x(f)}" cy="${y('D') + 8}" r="4"/>`;
+  for (let f = first; f <= hi; f++) if ([3, 5, 7, 9, 15, 17, 19, 21].includes(f)) body += `<circle class="lr-inlay" cx="${x(f)}" cy="${y('G') + 8}" r="4"/>`; else if (f === 12) body += `<circle class="lr-inlay" cx="${x(f)}" cy="${y('B') + 8}" r="4"/><circle class="lr-inlay" cx="${x(f)}" cy="${y('D') + 8}" r="4"/>`;
   for (let f = first; f <= hi + 1; f++) body += `<line class="${open && f === 1 ? 'lr-nut' : 'lr-fret'}" x1="${left + (f - first) * step}" x2="${left + (f - first) * step}" y1="11" y2="91"/>`;
   STRINGS.forEach((s, i) => { body += `<line class="lr-wire" x1="${left}" x2="${W - 8}" y1="${y(s)}" y2="${y(s)}" stroke-width="${1 + i * 0.35}"/>`; });
   for (const n of list) {
     const m = midi(n, item.drop);
-    const label = !ui.fingers || ['improv', 'tech'].includes(ui.part) ? NAMES[m % 12] : solo() ? (n.finger ?? '·') : n.hand ? [...n.hand].sort().join('·') : '·';
+    const label = !ui.fingers || ['improv', 'tech'].includes(ui.part) ? names[m % 12] : solo() ? (n.finger ?? '·') : n.hand ? [...n.hand].sort().join('·') : '·';
     body += `<g class="lr-dot${m % 12 === tonic ? ' root' : ''}${n.extra ? ' extra' : ''}${key.includes(`${n.s}${n.f}`) ? ' key' : ''}${n.part ? ` p-${n.part}` : ''}" data-n="${n.s}${n.f}" data-m="${m}"><circle cx="${x(n.f)}" cy="${y(n.s)}" r="${Math.min(8, step / 2 - 0.5)}"/>${n.part === 'ab' ? `<path d="M${x(n.f)} ${y(n.s) - 8}a8 8 0 0 1 0 16"/>` : ''}<text x="${x(n.f)}" y="${y(n.s) + 4}">${label}</text></g>`;
   }
   // Слайд переходу — стрілка вздовж струни
@@ -484,7 +496,7 @@ function paint() {
   function toggle() {
     if (playing()) { stop(); return; }
     const now = (ui.bpm[bpmKey] ?? item.bpm) * (ui.slow ? 0.5 : 1);
-    play({ cols, bpm: now, tone, drop: item.drop, ring: item.ring, feel, chords: solo() ? VAMP[ui[backKey()]] : item.chords, shift: solo() && ui.key === 'Em' ? -5 : 0,
+    play({ cols, bpm: now, tone, drop: item.drop, ring: item.ring, feel, chords: solo() ? VAMP[ui[backKey()]] : item.chords, shift: solo() ? (KEYS.indexOf(ui.key) + 6) % 12 - 6 : 0,
       pad: ui.part !== 'rhythm', click: ui[clickKey()], gap: ui.gap }, () => { cancelAnimationFrame(frame); light(-1); btn.textContent = t('▶ Слухати'); });
     btn.textContent = t('■ Стоп');
     // Гриф сховався під нижнє меню — під'їхати, щоб таб і гриф було видно разом
@@ -538,7 +550,7 @@ function paint() {
     solo() ? h('div', { class: 'lr-map' },
       h('div', { class: 'lr-head' }, h('b', {}, t('Бокс')),
         segmented(BOXES.map((x) => [x.n, String(x.n)]), b.n, (box) => set({ box }), 'lr-boxes'),
-        segmented([['Am', 'Am'], ['Em', 'Em']], ui.key, (key) => set({ key }))),
+        keyPicker()),
       neckMap(item, cols)) : segmented(TOPICS[ui.part].map(([k, n]) => [k, t(n)]), topic(), (k) => set(pickTopic(k))),
     solo() ? segmented(BOX_GROUPS.map(([k, n]) => [k, t(n)]), ui.group, (group) => set({ group }), 'lr-groups') : null,
     itemRow),
