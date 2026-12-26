@@ -2338,6 +2338,8 @@ function syncTime(ms) {
 }
 
 function connectGoogle() {
+  // Бот уміє постійний вхід, але його ще не було — одразу туди, а не в годинний
+  if (sync.status.stay === false) { sync.stayLogin().catch((err) => toast(t('Не вдалося почати вхід: {x}', { x: err.message }))); return; }
   sync.connect().then(() => toast(t('Google Диск підключено'))).catch((err) => toast(err.message));
 }
 
@@ -2352,9 +2354,10 @@ function syncBody() {
       h('div', { class: 'btn-row' }, btn(t('Підключити Google Диск'), connectGoogle, 'primary')));
   } else {
     panel.append(
-      kv([[t('Акаунт'), s.email ?? '—'], [t('Остання'), syncTime(s.lastSync)], [t('Статус'), s.message || null]]),
+      kv([[t('Акаунт'), s.email ?? '—'], [t('Остання'), syncTime(s.lastSync)], [t('Вхід'), s.stay ? t('Постійний') : null], [t('Статус'), s.message || null]]),
+      ...(s.stay === false ? [h('p', { class: 'muted small' }, t('Увійдіть ще раз — і Google більше не питатиме щогодини, ні тут, ні на інших ваших пристроях.'))] : []),
       h('div', { class: 'btn-row' },
-        s.state === 'auth' ? btn(t('Увійти в Google'), connectGoogle, 'primary') : btn(t('Синхронізувати'), () => sync.syncNow(), 'primary'),
+        s.stay === false ? btn(t('Увійти назавжди'), connectGoogle, 'primary') : s.state === 'auth' ? btn(t('Увійти в Google'), connectGoogle, 'primary') : btn(t('Синхронізувати'), () => sync.syncNow(), 'primary'),
         btn(t('Вимкнути'), () => confirmSheet(t('Вимкнути синхронізацію?'), t('Дані залишаться і на пристрої, і на Google Диску, просто перестануть обмінюватися.'), t('Вимкнути'), () => sync.disconnect()))));
   }
   return panel;

@@ -207,6 +207,26 @@ function nextStep(list, item) {
   return box ? [t('Бокс {n}', { n: box.n }), { box: box.n, group: 'form' }] : null;
 }
 
+let trail = []; // звідки прийшли кнопкою «Далі» в іншу групу чи розділ
+const here = (item) => `${slot()}/${item.id}`;
+/** Попередній приклад; на початку групи — туди, звідки привело «Далі». */
+function prevStep(list, item) {
+  const before = list[list.indexOf(item) - 1];
+  if (before) return [before.name, { item: { ...ui.item, [slot()]: before.id } }];
+  const from = trail.at(-1);
+  return from?.to === here(item) ? [from.name, from.change] : null;
+}
+function stepOn(item, next) {
+  const { part, box, group, style, topic: sub, tech, mine: own } = ui;
+  const from = { name: item.name, change: { part, box, group, style, topic: sub, tech, mine: own, item: { ...ui.item, [slot()]: item.id } } };
+  const old = slot();
+  Object.assign(ui, next[1]);
+  const now = items();
+  if (slot() !== old) trail.push({ ...from, to: here(now.find((x) => x.id === ui.item[slot()]) ?? now[0]) });
+  set({});
+  window.scrollTo(0, 0);
+}
+
 function segmented(options, value, onPick, cls = '') {
   const el = chips(options, value, onPick);
   el.classList.add('segmented');
@@ -823,6 +843,7 @@ function paint() {
   if (topics.length > 5) scrollRow(topicRow);
   const b = curBox();
   const next = nextStep(list, item);
+  const prev = prevStep(list, item);
   const planned = ui.tab === 'courses';
   if (planned && !course) remember(item);
   const where = solo() ? `${t('Бокс {n}', { n: b.n })} · ${t(BOX_GROUPS.find(([k]) => k === ui.group)[1])}` : t(TOPICS[ui.part].find(([k]) => k === topic())?.[1] ?? '');
@@ -868,7 +889,9 @@ function paint() {
       solo() ? h('div', { class: 'lr-head', style: 'margin:10px 0 0' }, h('span', { class: 'muted small' }, t('Супровід')),
         segmented([['none', t('Нічого')], ['blues', t('Блюз')], ['metal', t('Метал')]], ui[backKey()], (back) => set({ [backKey()]: back }))) : null,
       feel ? h('label', { class: 'tr-vol lr-vol' }, t('Гучність супроводу'), bandVol) : null,
-      next ? h('button', { type: 'button', class: 'btn lr-next', 'aria-label': t('Далі: {name}', { name: next[0] }), onclick: () => { set(next[1]); window.scrollTo(0, 0); } }, h('span', {}, t('Далі: {name}', { name: next[0] })), ' →') : null),
+      h('div', { class: 'lr-steps' },
+        prev ? h('button', { type: 'button', class: 'btn lr-prev', 'aria-label': t('Назад: {name}', { name: t(prev[0]) }), onclick: () => { if (list[0] === item) trail.pop(); set(prev[1]); window.scrollTo(0, 0); } }, '← ', h('span', {}, t(prev[0]))) : null,
+        next ? h('button', { type: 'button', class: 'btn lr-next', 'aria-label': t('Далі: {name}', { name: next[0] }), onclick: () => stepOn(item, next) }, h('span', {}, t('Далі: {name}', { name: next[0] })), ' →') : null)),
     ui.part === 'improv' ? h('div', { class: 'lr-rules' }, h('h3', {}, t('Коли граєш своє')), h('ul', { class: 'lr-list' }, RULES[topic()].map((r) => h('li', {}, t(r))))) : null,
     planned ? null : guide(t('З чого почати і що далі'), ROUTE),
     guide(t('Як читати таб і кнопки'), READING),

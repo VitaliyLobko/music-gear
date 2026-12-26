@@ -5,6 +5,7 @@ import * as db from './db.js';
 import { GOOGLE_CLIENT_ID } from './config.js';
 import { t } from './i18n.js';
 import { sharedToken, shareToken, dropSharedToken, noteEmail } from './google-token.js';
+import { renew, startLogin } from './google-renew.js';
 
 const SCOPE = 'https://www.googleapis.com/auth/drive.file';
 const FILE_NAME = 'music-gear.json';
@@ -47,7 +48,7 @@ function save() {
 }
 
 function set(state, message = '') {
-  Object.assign(status, { state, message, lastSync: conf.lastSync ?? null, email: conf.email ?? null, photo: conf.photo ?? null, who: conf.who ?? null });
+  Object.assign(status, { state, message, lastSync: conf.lastSync ?? null, email: conf.email ?? null, photo: conf.photo ?? null, who: conf.who ?? null, stay: conf.stay });
   listeners.forEach((fn) => fn(status));
 }
 
@@ -70,6 +71,31 @@ function tokenValid() {
 }
 
 // ---------- вхід ----------
+
+let lastRenew = 0;
+
+/**
+ * Новий ключ від бота, без вікна Google. true — є. conf.stay: true — постійний вхід діє, false — бот чекає на вхід,
+ * немає — бот не допоможе, лишається вікно Google. Збій мережі — помилка: вхід від цього не пропав.
+ */
+async function renewed() {
+  let r;
+  try { r = await renew(); } catch (err) { if (conf.stay) throw err; return false; }
+  if (r?.token && conf.email && r.email !== conf.email) r = null; // у бота інший акаунт — там немає нашого файлу
+  if (r?.token) { Object.assign(conf, { token: r.token, expires: r.expires, stay: true }); shareToken(r.token, r.expires, r.email); lastRenew = Date.now(); }
+  else if (r?.login) conf.stay = false;
+  else delete conf.stay;
+  save();
+  return Boolean(r?.token);
+}
+
+/** Увійти назавжди: сторінка Google, потім назад сюди. */
+export async function stayLogin() {
+  Object.assign(conf, { enabled: true, consented: true });
+  delete conf.declined;
+  save();
+  await startLogin(conf.email);
+}
 
 function loadGis() {
   gisLoading ??= new Promise((resolve, reject) => {
@@ -117,7 +143,8 @@ export function preload() {
 /** Викликати лише з обробника тапу/кліку — інакше браузер заблокує вікно входу. */
 export async function connect() {
   // Увійшли в іншому застосунку автора менш ніж годину тому — вікно Google не потрібне
-  if (!tokenValid()) {
+  if (!tokenValid() && !(await renewed())) {
+    if (conf.stay === false) { await stayLogin(); return; }
     const c = client();
     if (!c) {
       preload();
@@ -143,7 +170,7 @@ let lastRefresh = 0;
  * Браузер дозволяє вікно лише кілька секунд після натискання — без активного жесту не пробуємо.
  */
 function refreshOnSave() {
-  if (!conf.enabled || !conf.consented || tokenValid() || authWaiter || !navigator.onLine) return;
+  if (!conf.enabled || !conf.consented || conf.stay || tokenValid() || authWaiter || !navigator.onLine) return;
   if (navigator.userActivation && !navigator.userActivation.isActive) return;
   if (Date.now() - lastRefresh < 60_000) return;
   const c = client();
@@ -424,10 +451,22 @@ export async function syncNow() {
   if (!configured()) { set('unconfigured'); return; }
   if (!conf.enabled) { set('off'); return; }
   if (!navigator.onLine) { set('offline'); return; }
-  // Вікно входу вже відкрите (оновлення по збереженню) — синхронізація піде, щойно прийде ключ
-  if (!tokenValid()) { if (!authWaiter) set('auth', t('Натисніть, щоб увійти в Google')); return; }
   if (running) { again = true; return; }
   running = true;
+  // Без постійного входу питаємо бота щоразу: може, щойно ввійшли тут чи на іншому пристрої
+  if (!tokenValid() || conf.stay === false) {
+    let ok = false;
+    let failed = false;
+    try { ok = await renewed(); } catch { failed = true; }
+    if (!ok && !tokenValid()) {
+      running = false;
+      again = false;
+      if (failed) set('error', t('Бот не відповів, спробуємо ще раз')); // вхід діє — кликати людину нема чого
+      // Вікно входу вже відкрите (оновлення по збереженню) — синхронізація піде, щойно прийде ключ
+      else if (!authWaiter) set('auth', t('Натисніть, щоб увійти в Google'));
+      return;
+    }
+  }
   set('syncing');
   try {
     if (!conf.email || conf.photo === undefined) {
@@ -459,7 +498,9 @@ export async function syncNow() {
     set('idle');
     if (changes || pushed || pulled) window.dispatchEvent(new CustomEvent('sync-applied', { detail: { remote: !!changes } }));
   } catch (err) {
-    if (err instanceof AuthError) set('auth', t('Натисніть, щоб увійти в Google'));
+    // Google відкинув ключ до строку — один раз узяти новий
+    if (err instanceof AuthError && conf.stay && Date.now() - lastRenew > 60_000) again = true;
+    else if (err instanceof AuthError) set('auth', t('Натисніть, щоб увійти в Google'));
     else set(navigator.onLine ? 'error' : 'offline', err.message);
   } finally {
     running = false;

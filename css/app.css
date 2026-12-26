@@ -1638,14 +1638,18 @@ body:has(.pb-full) { overflow: hidden; }
 .lr-tab .n.took-off rect { fill: color-mix(in srgb, var(--fill) 55%, var(--surface)); }
 .lr-tab .n.took-bad rect { fill: color-mix(in srgb, var(--shoot) 45%, var(--surface)); }
 .lr-tab .n.hit.hit rect { fill: var(--buy); }
-.lr-rec-on :is(.lr-pick, .lr-bpm, .lr-opts, .lr-rec, .lr-form, .lr-next) { opacity: .45; pointer-events: none; }
+.lr-rec-on :is(.lr-pick, .lr-bpm, .lr-opts, .lr-rec, .lr-form, .lr-steps) { opacity: .45; pointer-events: none; }
 .lr-list { margin: 8px 0 0; padding-left: 20px; font-size: 14px; }
 .lr-list li + li { margin-top: 3px; }
 .lr-list li::marker { color: var(--accent-2); font-weight: 700; }
 .lr-form { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin-top: 10px; }
 .lr-form :is(span, button) { padding: 6px 2px; border: 1px solid var(--line); border-radius: 8px; text-align: center; font-size: 14px; font-weight: 700; }
 .lr-form :is(span, button).on { border-color: var(--buy); background: color-mix(in srgb, var(--buy) 28%, transparent); }
-.lr-next { width: 100%; margin-top: 10px; }
+.lr-steps { display: flex; gap: 8px; margin-top: 10px; }
+.lr-steps .btn { flex: 1 1 0; min-width: 0; }
+.lr-steps span { overflow: hidden; text-overflow: ellipsis; }
+.lr-full .lr-steps { display: contents; }
+.lr-full .lr-prev { display: none; }
 .lr-src { margin-top: 12px; font-size: 14px; color: var(--muted); }
 .lr-src summary { min-height: 40px; line-height: 40px; cursor: pointer; }
 .lr-src a { display: block; padding: 8px 0; color: var(--accent-2); }
@@ -1757,7 +1761,7 @@ span.lr-spot { padding-left: 8px; }
 @media (max-width: 480px) { .pb-sel-cables .ico { display: block; margin: 0 0 2px; } .pb-chip > span { max-width: 98px; } .pb-tile { padding-inline: 10px; } .pb-tile b { font-size: 15px; white-space: nowrap; } }
 
 /* Курс із власної папки: відео й вправа під ним (на комп'ютері — поруч) */
-.cr-wrap.in-course > .lr > :not(.lr-card), .cr-wrap.in-course .lr-next { display: none; }
+.cr-wrap.in-course > .lr > :not(.lr-card), .cr-wrap.in-course .lr-steps { display: none; }
 .cr-wrap.in-course > .lr:not(.lr-full) { display: block; margin-top: 12px; }
 .cr-wrap > .lr[hidden] { display: none !important; }
 .cr-head { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
