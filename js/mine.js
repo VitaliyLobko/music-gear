@@ -38,7 +38,7 @@ export function read(text) {
   const lessons = Object.fromEntries(Object.entries(f.lessons ?? {}).slice(0, 400).map(([k, v]) => [str(k, 40), lecture(v)]));
   // Мінуси: темп, виміряний зі звуку, і позначка, що тональність треба звірити з гітарою
   const tracks = Object.fromEntries(Object.entries(f.tracks ?? {}).slice(0, 300).map(([k, v]) => [str(k, 160).normalize('NFC'), { ...(v.bpm == null ? {} : { bpm: num(v.bpm, 30, 260) }), doubt: v.doubt === true }]));
-  return { title: str(f.title, 80), lessons, tracks, groups: unique(list(f.groups, 12).map((g) => ({
+  return { title: str(f.title, 80), lessons, tracks, groups: unique(list(f.groups, 24).map((g) => ({
     id: id(g.id), name: str(g.name, 24), module: g.module == null ? '' : str(g.module, 8), items: unique(list(g.items, 60).map(lesson)) }))) };
 }
 

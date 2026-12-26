@@ -1,5 +1,5 @@
 // Розбір запису: які ноти зіграно, чи вчасно, чи дотягнуто бенди. Чисті обчислення, без мікрофона й екрана.
-import { voices } from './guitar-sound.js';
+import { tunedDown, voices } from './guitar-sound.js';
 
 const HOP = 0.01;
 const median = (a) => { const s = [...a].sort((p, q) => p - q); const m = s.length >> 1; return s.length ? (s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2) : NaN; };
@@ -206,6 +206,9 @@ export function judge({ y, sr, cols, drop, at, zero, clicks, until = Infinity })
     const d = fold(n.heard - n.want) - tune;
     if (n.bend) { const e = notes[out.indexOf(n)]; if (n.heard - tune < e.from - 0.6 || d > 1.5) n.state = 'wrong'; else n.cents = Math.round(d * 100); } else if (Math.abs(d) > 0.6) n.state = 'wrong';
   }
+
+  // Далі — назви нот, а вони як у звичайному строї
+  for (const n of out) { n.want -= tunedDown(); if (n.heard != null) n.heard -= tunedDown(); }
 
   // Поруч із нерозібраною нотою чужий удар легко прийняти за свій — про час такої мовчимо. І з трьох нот висновку не робимо
   const lone = (k) => [out[k - 1], out[k + 1]].some((x) => x && (x.state === 'unsure' || x.state === 'miss'));

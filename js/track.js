@@ -262,6 +262,8 @@ function editFacts() {
 
 // ---------- картка ----------
 
+// Гітару опущено — ту саму ноту мінуса беремо вище по грифу
+const onNeck = (root) => (root - (about()?.low ?? 0)) % 12;
 let about = () => null; // вправа на екрані: { want, id, name, move(key)|null, key }
 let last = null; // id з минулого разу шукаємо в бібліотеці один раз
 const card = h('div', { class: 'tr' });
@@ -271,7 +273,7 @@ let time = null;
 /** Гриф — у тональність мінуса; під сумнівом чи в незмінній вправі не чіпаємо. */
 function aim() {
   const it = about();
-  if (now?.key && !now.doubt && it?.move && it.key !== neckKey(now.key.root)) it.move(neckKey(now.key.root));
+  if (now?.key && !now.doubt && it?.move && it.key !== neckKey(onNeck(now.key.root))) it.move(neckKey(onNeck(now.key.root)));
 }
 
 async function take1(x) { if (await load(x)) { aim(); paint(); start(); } }
@@ -288,14 +290,14 @@ function fitLine() {
   if (!it) return null;
   if (!now.key || now.doubt) return h('p', {}, now.key ? t('За звуком не певні, що це {k}. Звірте з гітарою, тоді гриф стане куди треба.', { k: keyName(now.key) }) : t('Тональність невідома: вкажіть її, і гриф стане куди треба.'), ' ', h('button', { type: 'button', class: 'btn mini', onclick: editFacts }, t('Вказати')));
   const name = keyName(now.key);
-  if (it.want.fixed ? it.want.root !== now.key.root : it.key !== neckKey(now.key.root)) {
-    return h('p', { class: 'off' }, it.move ? t('Гриф стоїть у {a}, а мінус — у {b}.', { a: it.key, b: name }) : t('Ця вправа — у {a}, мінус — у {b}: ноти не збіжаться.', { a: ROOTS[(it.want.root + 3) % 12], b: name }), ' ',
-      h('button', { type: 'button', class: 'btn mini', onclick: () => (it.move ? aim() : it.box(neckKey(now.key.root))) }, it.move ? t('Гриф у {k}', { k: neckKey(now.key.root) }) : t('Бокс у {k}', { k: neckKey(now.key.root) })));
+  if (it.want.fixed ? it.want.root !== now.key.root : it.key !== neckKey(onNeck(now.key.root))) {
+    return h('p', { class: 'off' }, it.move ? t('Гриф стоїть у {a}, а мінус — у {b}.', { a: it.low ? t('{a} (звучить {b})', { a: it.key, b: neckKey(it.want.root) }) : it.key, b: name }) : t('Ця вправа — у {a}, мінус — у {b}: ноти не збіжаться.', { a: ROOTS[(it.want.root + 3) % 12], b: name }), ' ',
+      h('button', { type: 'button', class: 'btn mini', onclick: () => (it.move ? aim() : it.box(neckKey(onNeck(now.key.root)))) }, it.move ? t('Гриф у {k}', { k: neckKey(onNeck(now.key.root)) }) : t('Бокс у {k}', { k: neckKey(onNeck(now.key.root)) })));
   }
   if (it.want.major && now.key.minor) return h('p', { class: 'off' }, t('У вправі є мажорна терція, а мінус мінорний: ця нота звучатиме фальшиво.'));
   if (it.want.minorChords && !now.key.minor) return h('p', { class: 'off' }, t('У вправі мінорні акорди, а мінус мажорний: разом вони звучатимуть фальшиво.'));
   if (it.want.chord) return h('p', {}, t('Ця фраза — на акорд {c}: грайте її, коли мінус приходить на нього.', { c: it.want.chord }));
-  return h('p', {}, now.key.minor ? t('Підходить мінорна пентатоніка від {k}.', { k: ROOTS[(now.key.root + 3) % 12] }) : t('Підходить мінорна пентатоніка від {k}. Мажорна — ті самі форми на 3 лади нижче.', { k: ROOTS[(now.key.root + 3) % 12] }));
+  return h('p', {}, now.key.minor ? t('Підходить мінорна пентатоніка від {k}.', { k: ROOTS[(onNeck(now.key.root) + 3) % 12] }) : t('Підходить мінорна пентатоніка від {k}. Мажорна — ті самі форми на 3 лади нижче.', { k: ROOTS[(onNeck(now.key.root) + 3) % 12] }));
 }
 
 function paint() {

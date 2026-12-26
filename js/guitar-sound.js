@@ -5,6 +5,11 @@ const DRIVE = { clean: 1.6, crunch: 5, lead: 13, metal: 20 };
 const LEVEL = { clean: 0.62, crunch: 0.42, lead: 0.3, metal: 0.34 };
 const KS_SECONDS = 4;
 
+// Гітара, перестроєна нижче: зсув звучання в півтонах. Назви нот, форми й лади лишаються як у звичайному строї
+let low = 0;
+export const tuneDown = (v) => { low = v; };
+export const tunedDown = () => low;
+
 export const midi = (n, drop = false) => TUNING[n.s] + n.f - (drop && n.s === 'E' ? 2 : 0);
 
 /** Висота ноти колонки в кінці її звучання (після бенда). */
@@ -16,7 +21,7 @@ export function voices(cols, drop = false) {
   const live = {};
   for (const c of cols) {
     for (const n of c.notes) {
-      const seg = { t: c.t, dur: c.dur, from: n.pre ? bent(n, drop) : midi(n, drop), to: bent(n, drop), tech: n.tech, grace: n.grace == null ? 0 : n.grace - n.f, vib: n.vib, bend: Boolean(n.bend) && !n.pre };
+      const seg = { t: c.t, dur: c.dur, from: (n.pre ? bent(n, drop) : midi(n, drop)) + low, to: bent(n, drop) + low, tech: n.tech, grace: n.grace == null ? 0 : n.grace - n.f, vib: n.vib, bend: Boolean(n.bend) && !n.pre };
       if (n.tech && live[n.s]) { live[n.s].segs.push(seg); continue; }
       live[n.s] = { t: c.t, pm: n.pm, dead: n.dead, segs: [seg], many: c.notes.length };
       out.push(live[n.s]);
@@ -266,7 +271,7 @@ export function play(opts, onStop) {
     if (opts.feel && !opts.quiet) {
       for (let i = 0; i < bars; i++) {
         const chord = opts.chords[(turn * bars + i) % opts.chords.length];
-        for (const e of backingBar(ctx, band, opts.feel, chord, opts.shift ?? 0, opts.pad)) list.push({ when: start + (turn * cycle + i * 4 + e.b) * spb, play: e.play });
+        for (const e of backingBar(ctx, band, opts.feel, chord, (opts.shift ?? 0) + low, opts.pad)) list.push({ when: start + (turn * cycle + i * 4 + e.b) * spb, play: e.play });
       }
     }
     queue.push(...list.sort((a, b) => a.when - b.when));
@@ -314,7 +319,7 @@ export function ping(note, to = note) {
   ctx.resume();
   const out = new GainNode(ctx, { gain: 0.8 });
   out.connect(ctx.destination);
-  const v = { t: 0, many: 1, segs: [{ t: 0, dur: 1, from: note, to, tech: '', bend: to !== note }] };
+  const v = { t: 0, many: 1, segs: [{ t: 0, dur: 1, from: note + low, to: to + low, tech: '', bend: to !== note }] };
   playVoice(ctx, rig(ctx, 'crunch', out), v, ctx.currentTime + 0.02, (b) => b * 1.1);
   setTimeout(() => out.disconnect(), 1600);
 }
