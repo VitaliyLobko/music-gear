@@ -10,9 +10,9 @@ import { readExample } from './backing.js';
 import { mark, question, report } from './take-report.js';
 import { askDraft } from './ask.js';
 import { MARATHON, MARATHON_MORE, METAL } from './marathon.js';
-import { addMine, mine, mineFiles, setFiles } from './mine.js';
+import { addMine, dropMine, mine, mineFiles } from './mine.js';
 import { pin } from './course-notes.js';
-import { addFiles, courseScreen, known, open as openCourse, phone, remembered, watchFiles } from './course.js';
+import { addFiles, courseScreen, hasVideo, known, open as openCourse, phone, remembered, showModule, watchFiles } from './course.js';
 
 const KEY = 'music-gear:learn';
 const VAMP = { blues: ['Am7', 'Dm7', 'Am7', 'Am7'], metal: ['A5', 'F5', 'G5', 'A5'] };
@@ -84,15 +84,19 @@ function closeCourse() {
   repaint();
 }
 
-async function startCourse(how = openCourse) {
+/** key — відкрити одразу на цьому модулі. */
+async function startCourse(how = openCourse, key = '') {
   try { if (!(await how())) return; } catch (err) { console.error(err); toast(t('Папка не відкрилася')); return; }
   stop();
   track.stop();
   closeCourse();
   wrap.classList.add('in-course');
+  const found = key && showModule(key);
   course = courseScreen(courseHooks);
   wrap.prepend(course.el);
   window.scrollTo(0, 0);
+  if (found) course.el.querySelector('.cr-mod[open]')?.scrollIntoView({ block: 'start' });
+  else if (key) toast(t('У вашій папці немає відео цього модуля'));
 }
 
 export function learnScreen() {
@@ -519,24 +523,28 @@ const guide = (title, parts) => h('details', { class: 'lr-src' }, h('summary', {
 
 /** Свої приклади з файлів: додати чи прибрати. Файли складаються: новий не чіпає решти. */
 function ownFiles() {
-  const put = (next) => { stop(); drop(); setFiles(next); if (ui.part === 'mine' && !mine()) ui.part = 'solo'; keep(); paint(); };
   const input = h('input', { type: 'file', accept: '.json,application/json', hidden: true, onchange: async () => {
     const file = input.files[0];
     input.value = '';
     if (!file) return;
     try {
-      const got = addMine(await file.text());
+      const got = await addMine(await file.text());
       set({ course: got.groups[0].course });
       toast(t('Додано прикладів: {n}', { n: got.groups.reduce((n, g) => n + g.items.length, 0) }));
     } catch (err) { console.warn(err.message); toast(t('Це не файл із прикладами або він пошкоджений. Нічого не змінено')); }
   } });
-  const files = mineFiles();
   return h('section', { class: 'lr-mod lr-files' }, h('h3', {}, t('Мої файли')),
-    files.map((f) => h('div', { class: 'lr-file' }, h('span', {}, f.title),
-      h('button', { type: 'button', class: 'btn mini quiet', 'aria-label': t('Прибрати: {x}', { x: f.title }), onclick: () => { const old = files; put(files.filter((x) => x !== f)); toast(t('Файл прибрано'), { action: t('Повернути'), onAction: () => put(old) }); } }, t('Прибрати')))),
-    h('p', {}, t('Табулатури з ваших матеріалів. Файл лишається на цьому пристрої: у копію на Диску й на сайт він не потрапляє.')),
+    mineFiles().map((f) => h('div', { class: 'lr-file' }, h('span', {}, f.title),
+      h('button', { type: 'button', class: 'btn mini quiet', 'aria-label': t('Прибрати: {x}', { x: f.title }), onclick: async () => { await dropMine(f); paint(); toast(t('Файл прибрано'), { action: t('Повернути'), onAction: async () => { await addMine(JSON.stringify(f)); paint(); } }); } }, t('Прибрати')))),
+    h('p', {}, t('Табулатури з ваших матеріалів. З увімкненим Google Диском файл сам з\'явиться на інших ваших пристроях. На сайт він не потрапляє.')),
     h('div', { class: 'lr-mod-go' }, h('button', { type: 'button', onclick: () => input.click() }, t('+ Додати файл')), input));
 }
+
+// Файли приїхали з Диска: головну курсу перемалювати, відкриту вправу не чіпати, хіба що її розділ зник
+window.addEventListener('mine-change', () => {
+  if (!root) return;
+  if (ui.part === 'mine' && !mine()?.groups.some((g) => g.id === ui.mine)) { stop(); drop(); Object.assign(ui, { part: 'solo', ex: false }); keep(); paint(); } else if (home()) paint();
+});
 
 /** Перейти до вправи: з плану курсу чи уроку. */
 function goTo({ topic: k, id, ...to }, top = true) {
@@ -557,6 +565,8 @@ const tabs = () => segmented([['courses', t('Курси')], ['drills', t('Впр
   window.scrollTo(0, 0);
 }, 'lr-tabs');
 
+const videoKey = (m) => (Number(m.n) ? m.n : 'T');
+
 /** Головна курсу: продовжити, відео, модулі з вправами, свої файли. */
 function courseHome() {
   const [, plan] = COURSES[ui.course];
@@ -569,16 +579,19 @@ function courseHome() {
   return [
     segmented(Object.entries(COURSES).map(([k, [name]]) => [k, t(name)]), ui.course, (course) => set({ course }), 'lr-courses'),
     there ? h('button', { type: 'button', class: 'btn primary lr-go-on', onclick: () => goTo(last.to) }, t('Продовжити: {name}', { name: last.name })) : null,
-    ui.course === 'blues' ? h('section', { class: 'lr-mod lr-video' }, h('h3', {}, t('Уроки з відео')),
-      h('p', {}, known() ? t('Відео, табулатури, закладки й нотатки.') : phone() ? t('Папка з уроками на телефоні чи флешці — «Вибрати папку», там потім «Зберегти все». Окремі файли, наприклад із Telegram, — «Додати файли».') : t('Виберіть папку з уроками марафону: відео відкриється поруч із вправою.')),
-      h('div', { class: 'lr-mod-go' }, h('button', { type: 'button', class: 'own', onclick: () => startCourse() }, known() ? t('Відкрити уроки') : t('Вибрати папку')),
-        phone() && !known() ? h('button', { type: 'button', onclick: () => startCourse(addFiles) }, t('Додати файли')) : null)) : null,
+    ui.course === 'blues' && !known() ? h('section', { class: 'lr-mod lr-video' }, h('h3', {}, t('Уроки з відео')),
+      h('p', {}, phone() ? t('Папка з уроками на телефоні чи флешці — «Вибрати папку», там потім «Зберегти все». Окремі файли, наприклад із Telegram, — «Додати файли».') : t('Виберіть папку з уроками марафону: відео відкриється поруч із вправою.')),
+      h('div', { class: 'lr-mod-go' }, h('button', { type: 'button', class: 'own', onclick: () => startCourse() }, t('Вибрати папку')),
+        phone() ? h('button', { type: 'button', onclick: () => startCourse(addFiles) }, t('Додати файли')) : null)) : null,
     h('div', { class: 'lr-plan' }, plan.map((m) => h('section', { class: 'lr-mod' },
       h('h3', {}, h('i', {}, t(m.n)), t(m.name)), h('p', {}, t(m.gist)),
-      h('div', { class: 'lr-mod-go' }, own.filter((g) => g.module === m.n).map(ownButton),
+      h('div', { class: 'lr-mod-go' }, ui.course === 'blues' && known() && hasVideo(videoKey(m)) ? h('button', { type: 'button', class: 'video', onclick: () => startCourse(openCourse, videoKey(m)) }, t('▶ Відео')) : null,
+        own.filter((g) => g.module === m.n).map(ownButton),
         m.go.map(([label, to]) => h('button', { type: 'button', onclick: () => goTo(to) }, t(label)))),
       m.url ? link(t('Урок на сайті марафону'), m.url) : null)),
     spare.length ? h('section', { class: 'lr-mod' }, h('h3', {}, t('Ще з ваших файлів')), h('div', { class: 'lr-mod-go' }, spare.map(ownButton))) : null,
+    ui.course === 'blues' && known() ? h('section', { class: 'lr-mod' }, h('h3', {}, t('Усі відео')), h('p', {}, t('Уся папка: пошук, вправи на техніку, ваші закладки й нотатки.')),
+      h('div', { class: 'lr-mod-go' }, h('button', { type: 'button', class: 'video', onclick: () => startCourse() }, t('▶ Усі відео')))) : null,
     ui.course === 'blues' ? h('section', { class: 'lr-mod' }, h('h3', {}, t('Ще на сайті марафону')), MARATHON_MORE.map(([name, url]) => link(t(name), url))) : null,
     ownFiles()),
   ];

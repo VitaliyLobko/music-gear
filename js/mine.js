@@ -1,7 +1,9 @@
-// Власні приклади з файла: живуть лише на цьому пристрої, у застосунку й на сайті їх немає
+// Власні приклади з файлів: кожен файл — запис у prefs, тож їде з Диском і копією на інші пристрої, а в застосунку й на сайті їх немає
+import * as db from './db.js';
 import { parse } from './lesson-data.js';
 
-const KEY = 'music-gear:mine';
+const OLD = 'music-gear:mine'; // до 0.1.31 файли лежали в localStorage
+const P = 'lessons:';
 const CHORD = /^[A-G][#b♭]?(m|m7|7|9|5)?$/;
 const ID = /^[a-z0-9-]{1,24}$/;
 const str = (v, max) => { if (typeof v !== 'string' || !v.trim() || v.length > max) throw new Error('text'); return v; };
@@ -41,32 +43,59 @@ function read(f) {
     id: id(g.id), name: str(g.name, 24), course: g.course === 'metal' ? 'metal' : 'blues', module: g.module == null ? '' : str(g.module, 8), items: unique(list(g.items, 60).map(lesson)) }))) };
 }
 
-let files = []; // як у файлах, без змін
+let recs = []; // записи { id, file, updated }, файл — без змін
 let now = null;
-/** Усі файли разом. Однаковий розділ у двох файлах — береться з пізнішого. */
-function merge() {
-  const all = files.map(read);
+
+/** Прочитати з бази. Однаковий розділ у двох файлах — береться з пізнішого. true — щось змінилося. */
+async function load() {
+  const { prefs = [] } = await db.loadAll();
+  const next = prefs.filter((r) => String(r.id).startsWith(P)).sort((a, b) => a.updated - b.updated);
+  if (JSON.stringify(next) === JSON.stringify(recs)) return false;
+  // Файл від новішої версії застосунку чи зіпсований — пропустити, решта працює
+  const all = next.flatMap((r) => { try { return [read(r.file)]; } catch (err) { console.warn(r.id, err.message); return []; } });
+  recs = next;
   now = all.length ? {
     lessons: Object.assign({}, ...all.map((f) => f.lessons)), tracks: Object.assign({}, ...all.map((f) => f.tracks)),
     groups: [...new Map(all.flatMap((f) => f.groups).map((g) => [g.id, g])).values()],
   } : null;
+  return true;
 }
-// До 0.1.30 тут лежав один файл, тепер — список
-try { files = [JSON.parse(localStorage.getItem(KEY)) ?? []].flat(); merge(); } catch { files = []; /* зіпсоване — ніби й не було */ }
+
+/** Перенести старе зі сховища пристрою в базу. */
+async function moveOld() {
+  const raw = localStorage.getItem(OLD);
+  if (!raw) return;
+  let old = [];
+  try { old = [JSON.parse(raw)].flat().filter((f) => { try { return read(f); } catch { return false; } }); } catch { /* зіпсоване — ніби й не було */ }
+  // Мітка — розмір, а не час: на двох пристроях виграє повніший файл, а доданий руками новіший за обидва
+  if (old.length) await db.writeMerged({ prefs: { put: old.map((file) => ({ id: P + file.title, file, updated: JSON.stringify(file).length })) } });
+  localStorage.removeItem(OLD);
+  if (old.length) window.dispatchEvent(new CustomEvent('db-change', { detail: { quiet: true } }));
+}
+
+try { await moveOld(); await load(); } catch (err) { console.warn(err.message); /* бази немає — без прикладів */ }
+
+// Прийшло з Диска чи з копії
+const reload = () => load().then((changed) => { if (changed) window.dispatchEvent(new Event('mine-change')); }).catch(() => {});
+window.addEventListener('sync-applied', reload);
+window.addEventListener('db-change', reload);
 
 export const mine = () => now;
-export const mineFiles = () => files;
-export function setFiles(next) {
-  if (next.length) localStorage.setItem(KEY, JSON.stringify(next)); else localStorage.removeItem(KEY);
-  files = next;
-  merge();
-}
+export const mineFiles = () => recs.map((r) => r.file);
+
 /** Додати файл; з тією самою назвою — замінити його новішим. Повертає прочитане. */
-export function addMine(text) {
+export async function addMine(text) {
   if (text.length > 500000) throw new Error('size');
-  const f = JSON.parse(text);
-  const got = read(f);
-  const at = files.findIndex((x) => x.title === f.title);
-  setFiles(at < 0 ? [...files, f] : files.with(at, f));
+  const file = JSON.parse(text);
+  const got = read(file);
+  const old = recs.find((r) => r.id === P + file.title);
+  if (JSON.stringify(old?.file) !== JSON.stringify(file)) {
+    await db.write({ prefs: { put: [{ ...old, id: P + file.title, file }] } });
+    await load();
+  }
   return got;
+}
+export async function dropMine(file) {
+  await db.write({ prefs: { del: [P + file.title] } });
+  await load();
 }

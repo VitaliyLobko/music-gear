@@ -79,6 +79,15 @@ function arrange() {
   onFiles.forEach((fn) => fn());
 }
 
+/** Чи показувати «Відео» в модулі: поки папку не відкрито знову, вміст невідомий — тоді так. */
+export const hasVideo = (key) => (lessons.length && (inFolder.length || !handle) ? lessons.some((l) => l.key === key) : known());
+/** Показати список на цьому модулі. false — відео модуля немає. */
+export function showModule(key) {
+  const names = lessons.filter((l) => l.key === key).map((l) => l.module);
+  Object.assign(view, { tab: 'all', only: 'all', q: '', y: 0, ...(names.length ? { open: new Set(names) } : {}) });
+  return names.length > 0;
+}
+
 /** Змінився набір файлів. Повертає відписку. */
 export const watchFiles = (fn) => { onFiles.add(fn); return () => onFiles.delete(fn); };
 
@@ -101,7 +110,7 @@ const ONE = /^(модуль|module)\s*\d|теори/i;
 async function takeTabs(files) {
   let some = false;
   for (const f of files.filter((x) => /\.json$/i.test(x.name))) {
-    try { addMine(await (await f.file()).text()); some = true; } catch { /* інший json */ }
+    try { await addMine(await (await f.file()).text()); some = true; } catch { /* інший json */ }
   }
   return some;
 }
