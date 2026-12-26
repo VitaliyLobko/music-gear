@@ -1,13 +1,17 @@
 // Вкладка «Навчання»: соло за боксами, ритм та імпровізація. Приклад видно на грифі й у табі та чути.
-import { h, chips, scrollRow, selectOptions, selectPicker } from './ui.js';
+import { h, chips, scrollRow, selectOptions, selectPicker, toast } from './ui.js';
 import { t } from './i18n.js';
 import { BOXES, BOX_GROUPS, STRINGS, RHYTHM, IMPROV, TECH, HOW, ROUTE, RULES, boxItems, boxNotes, boxShift, handOf, KEYS, noteNames, parse, tonicOf } from './lesson-data.js';
-import { play, stop, playing, position, ping, midi, swings } from './guitar-sound.js';
+import { audio, clock, play, stop, playing, position, ping, midi, swings } from './guitar-sound.js';
+import { canJudge, judge } from './listen.js';
+import { openMic, wav } from './recorder.js';
+import { mark, question, report } from './take-report.js';
+import { askDraft } from './ask.js';
 
 const KEY = 'music-gear:learn';
 const VAMP = { blues: ['Am7', 'Dm7', 'Am7', 'Am7'], metal: ['A5', 'F5', 'G5', 'A5'] };
 
-const ui = { part: 'solo', box: 1, group: 'form', key: 'Am', style: 'blues', item: {}, back: 'blues', backForm: 'none', backing: true, slow: false, click: false, clickForm: true, gap: false, fingers: false, topic: '', tech: 'bend', how: true, bpm: {} };
+const ui = { part: 'solo', box: 1, group: 'form', key: 'Am', style: 'blues', item: {}, back: 'blues', backForm: 'none', backing: true, slow: false, click: false, clickForm: true, gap: false, fingers: false, recOut: 'phones', topic: '', tech: 'bend', how: true, bpm: {} };
 try { Object.assign(ui, JSON.parse(localStorage.getItem(KEY)) ?? {}); } catch { /* приватний режим — з початку */ }
 if (!KEYS.includes(ui.key)) ui.key = 'Am';
 const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(ui)); } catch { /* не збереглося — не біда */ } };
@@ -22,13 +26,19 @@ const READING = [
     'Одне ребро під нотами — восьмі, дві на долю. Два ребра — шістнадцяті, чотири на долю: «1 · і ·».',
     '«3» — тріоль: три рівні ноти на долю, «1 · ·». «6» — шість нот на долю.',
     'Паличка без ребра — нота на цілу долю. Лінія — нота тягнеться далі, бліді цифри під нею — долі, які треба дотримати. Бліда цифра без ноти — пауза.']],
-  ['Кнопки', ['Список «Am» біля номерів боксів — тональність соло. Форми й лики ті самі, лише зсуваються по грифу, і супровід їде за ними.',
+  ['Кнопки', ['«Записати себе» — відлік, один прохід без прикладу, потім можна послухати себе й побачити, де збився час, чи дотягнуто бенди і яке вібрато. Жовта нота в табі — час або висота, червона — не та чи пропущена.',
+    'Список «Am» біля номерів боксів — тональність соло. Форми й лики ті самі, лише зсуваються по грифу, і супровід їде за ними.',
     '«Клік» — метроном: удар на кожну долю, перша доля такту вища. Чотири удари перед початком звучать завжди.',
     '«Супровід» — барабани, бас і акорди. Без нього чути, чи рівно граєш ти сам.',
     '«Моя черга» — після прикладу стільки ж тиші: повтори сам, і так по колу.',
     '«Темп ×½» — удвічі повільніше. «ціль» під темпом — до якої швидкості дійти, коли виходить чисто.',
     '«Пальці» — номери пальців лівої руки: 1 — вказівний, 2 — середній, 3 — безіменний, 4 — мізинець, 0 — відкрита струна. Кілька однакових цифр на одному ладу — баре: притисни їх одним пальцем.']],
 ];
+
+// Запис себе: rec — іде зараз, take — останній (лише в пам'яті), recOpen — розгорнуто картку запису
+let rec = null;
+let take = null;
+let recOpen = false;
 
 let root = null;
 let frame = 0;
@@ -39,7 +49,7 @@ export function learnScreen() {
 }
 
 /** Пішли з вкладки — тиша і звичайний вигляд. */
-export function leave() { stop(); if (full) setFull(false); }
+export function leave() { drop(); stop(); if (full) setFull(false); }
 
 // ---------- на весь екран: альбомна орієнтація ----------
 
@@ -50,9 +60,13 @@ export const isFull = () => full;
 /** Ширина малюнка: в альбомній на весь екран — ширша, тож у рядок табу влазить більше нот. */
 const drawWidth = () => ((full ? sideways.matches : wide.matches) ? 560 : 340);
 
+/** Запис перервано вибором іншого прикладу чи виходом: не зберігати. */
+function drop() { if (rec) rec.dropped = true; }
+
 /** Перемалювати під новий розмір; якщо грало — почати приклад знову. */
 function repaint() {
-  const on = playing();
+  const on = playing() && !rec;
+  drop();
   stop();
   paint();
   if (on) root.querySelector('.lr-play .btn').click();
@@ -463,6 +477,7 @@ function paint() {
     bpmText.textContent = String(Math.round(next * (ui.slow ? 0.5 : 1)));
     again();
   };
+  const recKey = `${bpmKey}-${solo() ? ui.key : ''}`;
   const option = (name, label) => {
     const el = h('button', { type: 'button', 'aria-pressed': String(ui[name]), onclick: () => {
       ui[name] = !ui[name];
@@ -495,14 +510,101 @@ function paint() {
 
   function toggle() {
     if (playing()) { stop(); return; }
+    run();
+  }
+
+  function run(extra = {}, done) {
     const now = (ui.bpm[bpmKey] ?? item.bpm) * (ui.slow ? 0.5 : 1);
     play({ cols, bpm: now, tone, drop: item.drop, ring: item.ring, feel, chords: solo() ? VAMP[ui[backKey()]] : item.chords, shift: solo() ? (KEYS.indexOf(ui.key) + 6) % 12 - 6 : 0,
-      pad: ui.part !== 'rhythm', click: ui[clickKey()], gap: ui.gap }, () => { cancelAnimationFrame(frame); light(-1); btn.textContent = t('▶ Слухати'); });
+      pad: ui.part !== 'rhythm', click: ui[clickKey()], gap: ui.gap, ...extra }, (finished) => { cancelAnimationFrame(frame); light(-1); btn.textContent = t('▶ Слухати'); done?.(finished); });
     btn.textContent = t('■ Стоп');
     // Гриф сховався під нижнє меню — під'їхати, щоб таб і гриф було видно разом
     const hidden = full ? 0 : neck.getBoundingClientRect().bottom - (document.querySelector('.tabs')?.getBoundingClientRect().top ?? innerHeight);
     if (hidden > 0 && hidden < 200) window.scrollBy({ top: hidden + 6, behavior: 'smooth' });
     follow();
+  }
+
+  /** Відлік, потім один прохід без самого прикладу: грає людина. */
+  async function record() {
+    if (rec) return;
+    stop();
+    const mine = { dropped: false };
+    rec = mine;
+    const sound = audio();
+    try {
+      mine.mic = await openMic(sound);
+    } catch (err) {
+      rec = null;
+      toast(t({ NotAllowedError: 'Немає доступу до мікрофона — дозвольте його в налаштуваннях сайту', NotFoundError: 'Мікрофон не знайдено' }[err.name] ?? 'Мікрофон не відкрився'));
+      return;
+    }
+    if (mine.dropped || !root.isConnected) { mine.mic.cancel(); if (rec === mine) rec = null; return; }
+    root.classList.add('lr-rec-on');
+    const bpm = (ui.bpm[bpmKey] ?? item.bpm) * (ui.slow ? 0.5 : 1);
+    run({ mute: !item.you, quiet: ui.recOut === 'speaker', once: true, gap: false }, async () => {
+      root.classList.remove('lr-rec-on');
+      const end = sound.currentTime;
+      const got = await mine.mic.stop();
+      if (rec === mine) rec = null;
+      if (mine.dropped) return;
+      const { start, spb, warp, length } = mine.clock;
+      const until = Math.min(length * spb, end - start);
+      if (until < Math.min(4, length) * spb * 0.9) { toast(t('Запис закороткий — зіграйте хоча б такт')); return; }
+      const peak = got.y.reduce((m, v) => Math.max(m, Math.abs(v)), 0);
+      take = { key: recKey, ...got, bpm, zero: start - got.t0, gain: Math.min(20, 0.8 / (peak || 1)), busy: canJudge(item, cols) };
+      if (full) await setFull(false); else paint();
+      showTake();
+      if (!take.busy) return;
+      const { y, sr, zero } = take;
+      const current = take;
+      setTimeout(() => {
+        try { current.result = judge({ y, sr, cols, drop: item.drop, at: (b) => warp(b) * spb, zero, clicks: [4, 3, 2, 1].map((b) => zero - b * spb), until }); } catch (err) { console.error(err); }
+        current.busy = false;
+        if (take === current && !playing()) { paint(); showTake(); } else if (take === current) current.late = true;
+      }, 60);
+    });
+    mine.clock = clock();
+    root.querySelector('.lr-card').scrollIntoView({ block: 'start', behavior: 'smooth' });
+  }
+  const showTake = () => root.querySelector('.lr-rec')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+
+  /** Свій запис: сам або разом із прикладом; затримку телефона вже враховано. */
+  function hear(both) {
+    stop();
+    const buffer = new AudioBuffer({ length: take.y.length, numberOfChannels: 1, sampleRate: take.sr });
+    buffer.copyToChannel(take.y, 0);
+    run({ bpm: take.bpm, take: { buffer, offset: take.zero + (take.result?.lag ?? 0), gain: take.gain * (both ? 1 : 1.2) }, mute: !both, quiet: true, once: true, lead: 0, gap: false },
+      () => { if (take?.late) { take.late = false; paint(); } });
+  }
+
+  async function saveTake() {
+    const blob = wav(take.y, take.sr, take.gain);
+    const file = new File([blob], `${item.id}-${Math.round(take.bpm)}bpm.wav`, { type: blob.type });
+    if (navigator.canShare?.({ files: [file] })) { try { await navigator.share({ files: [file] }); return; } catch (err) { if (err.name === 'AbortError') return; } }
+    const url = URL.createObjectURL(blob);
+    h('a', { href: url, download: file.name }).click();
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+  }
+
+  function recCard() {
+    const mine = take?.key === recKey ? take : null;
+    const rowsOf = mine?.result ? report(mine.result, cols, noteNames(solo() ? ui.key : 'Am')) : null;
+    const fair = canJudge(item, cols);
+    if (mine?.result?.ok) for (const n of mine.result.notes) { const m = mark(n); if (m) rows.forEach((r) => r.querySelectorAll(`.n[data-i="${n.i}"]`).forEach((e) => e.classList.add(`took-${m}`))); }
+    const title = [solo() ? ui.key : '', item.name, item.sub].filter(Boolean).join(', ');
+    return h('div', { class: 'lr-rec' },
+      segmented([['phones', t('У навушниках')], ['speaker', t('З динаміка')]], ui.recOut, (recOut) => { ui.recOut = recOut; keep(); paint(); }),
+      h('p', { class: 'lr-rec-hint' }, ui.recOut === 'phones' ? t('Чуєш клік і супровід, у запис іде лише гітара. Телефон — біля підсилювача.') : t('Чутно лише відлік, далі тиша: стеж за підсвіткою. Так видно й загальне запізнення.')),
+      fair ? null : h('p', { class: 'lr-rec-hint' }, t('Тут можна лише послухати себе: акорди, глушіння й власні фрази застосунок не оцінює.')),
+      h('button', { type: 'button', class: 'btn lr-rec-go', onclick: record }, mine ? t('● Записати ще раз') : t('● Почати запис')),
+      mine ? h('div', { class: 'lr-rec-play' },
+        h('button', { type: 'button', class: 'btn', onclick: () => hear(false) }, t('▶ Я')),
+        h('button', { type: 'button', class: 'btn', onclick: () => hear(true) }, t('▶ З прикладом')),
+        h('button', { type: 'button', class: 'btn', onclick: saveTake }, t('Файл'))) : null,
+      mine?.busy ? h('p', { class: 'lr-rec-hint', role: 'status' }, t('Розбираю запис…')) : null,
+      rowsOf ? h('div', { class: 'lr-took', role: 'status' }, rowsOf.map(([head, lines]) => [h('b', {}, head), lines.length ? h('ul', { class: 'lr-list' }, lines.map((x) => h('li', {}, x))) : null])) : null,
+      mine?.result?.ok ? h('button', { type: 'button', class: 'btn lr-rec-ask', onclick: () => askDraft(question(rowsOf, title)) }, t('Спитати Порадника')) : null,
+      h('p', { class: 'muted small' }, t('Запис лише в пам\'яті телефона і зникне, коли закриєш застосунок. Порадникові йдуть тільки цифри.')));
   }
 
   let lit = -1;
@@ -527,7 +629,7 @@ function paint() {
   function follow() {
     const p = position();
     if (!p) return;
-    const label = p.count ? String(p.count) : p.yours ? t('■ Тепер ви') : t('■ Стоп');
+    const label = p.count ? String(p.count) : p.yours ? t('■ Тепер ви') : rec ? t('■ Запис іде') : t('■ Стоп');
     if (btn.textContent !== label) btn.textContent = label;
     if (!p.count) {
       let i = -1;
@@ -567,14 +669,16 @@ function paint() {
         option('slow', t('Темп ×½')), option('gap', t('Моя черга')), option(clickKey(), t('Клік')),
         ['improv', 'tech'].includes(ui.part) ? null : option('fingers', t('Пальці')),
         ['solo', 'tech'].includes(ui.part) ? null : option('backing', t('Супровід')),
+        h('button', { type: 'button', 'aria-pressed': String(recOpen), onclick: () => { if (full) { recOpen = true; record(); return; } recOpen = !recOpen; stop(); paint(); if (recOpen) showTake(); } }, t('● Записати себе')),
         h('button', { type: 'button', class: 'lr-full-on', onclick: () => setFull(true) }, t('⤢ На весь екран'))),
+      recOpen ? recCard() : null,
       h('button', { type: 'button', class: 'btn lr-full-off', 'aria-label': t('Звичайний вигляд'), onclick: () => setFull(false) }, '✕'),
       bars.length ? h('div', { class: 'lr-form' }, bars) : null,
       swings(feel, cols) ? h('p', { class: 'lr-swing' }, h('b', {}, t('Свінг.')), ' ', t('Під блюз рівні восьмі звучать «довга — коротка».')) : null,
       h('p', { class: 'lr-note' }, noteText(t(item.note), neck, item.drop)),
       h('p', { class: 'lr-origin' }, origin(item.src)),
       howTo(item.steps ?? HOW[howKey()]),
-      solo() ? h('div', { class: 'lr-head', style: 'margin:10px 0 0' }, h('span', { class: 'muted small' }, t('Грає разом')),
+      solo() ? h('div', { class: 'lr-head', style: 'margin:10px 0 0' }, h('span', { class: 'muted small' }, t('Супровід')),
         segmented([['none', t('Нічого')], ['blues', t('Блюз')], ['metal', t('Метал')]], ui[backKey()], (back) => set({ [backKey()]: back }))) : null,
       next ? h('button', { type: 'button', class: 'btn lr-next', 'aria-label': t('Далі: {name}', { name: next[0] }), onclick: () => { set(next[1]); window.scrollTo(0, 0); } }, h('span', {}, t('Далі: {name}', { name: next[0] })), ' →') : null),
     ui.part === 'improv' ? h('div', { class: 'lr-rules' }, h('h3', {}, t('Коли граєш своє')), h('ul', { class: 'lr-list' }, RULES[topic()].map((r) => h('li', {}, t(r))))) : null,

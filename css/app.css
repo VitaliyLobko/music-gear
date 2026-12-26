@@ -1347,6 +1347,8 @@ body[data-tab="ask"] { padding-bottom: calc(var(--tabs-h) + env(safe-area-inset-
 .pb-offs { display: flex; flex: 1 1 100%; flex-wrap: wrap; align-items: center; gap: 6px; }
 .pb-off { min-height: 30px; padding: 2px 10px; border: 1px dashed var(--line); border-radius: 999px; background: none; color: var(--muted); font-size: 12px; }
 .pb-off.on { border: 1px solid var(--accent); color: var(--text); }
+/* Ведуть кабель: педалі, до яких можна торкнутися, обведені */
+.pb-stage.picking .pb-pedal:not(.on) { outline: 2px dashed #d9a441; outline-offset: 1px; cursor: crosshair; }
 .pb-pedal.unplugged img { filter: grayscale(.8) brightness(.7); }
 .pb-pedal.unplugged .pb-led { background: #3a3a3a; box-shadow: none; }
 .pb-power { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; }
@@ -1569,7 +1571,8 @@ body:has(.pb-full) { overflow: hidden; }
 .lr-opts button { flex: 1 1 auto; min-height: 40px; padding: 4px 10px; border: 1px solid var(--line); border-radius: 12px; background: none; color: var(--muted); font-size: 13px; font-weight: 600; cursor: pointer; }
 .lr-opts button[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-2); }
 /* Довгий таб — вікно на два рядки (на комп'ютері три): «Слухати» й гриф лишаються на екрані, рядок під'їжджає сам */
-.lr-card { container-type: inline-size; }
+.lr-card { container-type: inline-size; scroll-margin-top: 84px; }
+.lr-rec { scroll-margin: 84px 0 96px; }
 .lr-tab { max-height: calc(var(--row) * 205cqw); overflow-y: auto; scrollbar-width: thin; }
 .lr-tab svg + svg { margin-top: 4px; }
 .lr-tab .n rect { fill: var(--surface); }
@@ -1585,6 +1588,19 @@ body:has(.pb-full) { overflow: hidden; }
 .lr-how summary { min-height: 36px; line-height: 36px; font-weight: 700; cursor: pointer; }
 .lr-how .lr-list { margin-top: 0; }
 .lr-you { fill: var(--accent-2); font-size: 12px; font-weight: 700; text-anchor: middle; }
+.lr-rec { margin-top: 10px; padding: 10px; border: 1px solid var(--line); border-radius: 12px; }
+.lr-rec-hint { margin: 0 0 8px; font-size: 14px; }
+.lr-rec-go { width: 100%; min-height: 48px; color: var(--shoot); }
+.lr-rec-play { display: grid; grid-template-columns: auto 1fr auto; gap: 6px; margin-top: 8px; }
+.lr-rec-play .btn { padding-inline: 12px; }
+.lr-took { margin-top: 10px; font-size: 14px; }
+.lr-took b { display: block; margin-top: 8px; }
+.lr-took .lr-list { margin-top: 2px; }
+.lr-rec-ask { width: 100%; margin-top: 10px; }
+.lr-tab .n.took-off rect { fill: color-mix(in srgb, var(--fill) 55%, var(--surface)); }
+.lr-tab .n.took-bad rect { fill: color-mix(in srgb, var(--shoot) 45%, var(--surface)); }
+.lr-tab .n.hit.hit rect { fill: var(--buy); }
+.lr-rec-on :is(.lr-pick, .lr-bpm, .lr-opts, .lr-rec, .lr-form, .lr-next) { opacity: .45; pointer-events: none; }
 .lr-list { margin: 8px 0 0; padding-left: 20px; font-size: 14px; }
 .lr-list li + li { margin-top: 3px; }
 .lr-list li::marker { color: var(--accent-2); font-weight: 700; }
@@ -1622,7 +1638,7 @@ body:has(.lr-full) { overflow: hidden; }
   .lr-full .lr-tab { grid-area: 3 / 1 / auto / -1; max-height: calc(var(--row) * (100vw - 20px)); overflow-y: auto; scrollbar-width: none; }
   .lr-full .lr-form { grid-area: 4 / 1 / auto / -1; grid-template-columns: repeat(12, 1fr); margin: 0; }
   .lr-full .lr-form :is(span, button) { padding: 2px 0; font-size: 12px; }
-  .lr-full :is(.lr-way, .lr-note, .lr-swing, .lr-origin, .lr-how, .lr-list, .lr-head) { display: none; }
+  .lr-full :is(.lr-way, .lr-note, .lr-swing, .lr-origin, .lr-how, .lr-list, .lr-head, .lr-rec) { display: none; }
 }
 /* Комп'ютер: вибір ліворуч, приклад праворуч — усе видно без прокрутки */
 @media (min-width: 1000px) {

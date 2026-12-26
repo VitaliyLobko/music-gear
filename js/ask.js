@@ -101,6 +101,15 @@ export function askAbout(g, question = '') {
   requestAnimationFrame(() => document.querySelector('.ask-input')?.focus());
 }
 
+/** Готове питання без речі (розбір гри з «Навчання»): лягає в поле, надсилає людина. */
+export function askDraft(question) {
+  focusId = null;
+  draft = question;
+  if (location.hash === '#ask') last?.render();
+  else goTab('#ask');
+  requestAnimationFrame(() => document.querySelector('.ask-input')?.focus());
+}
+
 async function send(ctx, question) {
   const q = question.trim();
   if (!q || pending) return;

@@ -5,6 +5,7 @@ import { t } from './i18n.js';
 import { OUT_VOLTS, powerPlan } from './power.js';
 import { knobRow } from './presets.js';
 import { looseWire, routeWires } from './board-wires.js';
+import { around, connect } from './board-link.js';
 
 const NS = 'http://www.w3.org/2000/svg';
 const svg = (tag, attrs = {}) => {
@@ -364,6 +365,7 @@ export function boardScreen(boardId, api, { rebuild = null } = {}) {
   let board = api.findGear(boardId);
   let rig = (board.rig ?? []).filter((r) => api.findGear(r.id)).map((r) => ({ ...r }));
   let selected = null;
+  let pick = null; // ведуть кабель: { from, to } — один кінець уже є; ask — що робити з педалями між ними
   let wire = null; // вибраний кабель: { key, a, b, loop }: кінці — [id, гніздо]
   let leftOut = 0;
   const persist = async (patch = {}) => {
@@ -374,11 +376,13 @@ export function boardScreen(boardId, api, { rebuild = null } = {}) {
   const view = boardView(board, api, {
     interactive: true,
     onTap: (id, double) => {
+      if (pick) { pickEnd(id); return; }
       if (double) { rotate(id); return; }
       selected = selected === id ? null : id;
       paint();
     },
     onWire: (w) => {
+      pick = null;
       const same = wire?.key === w.key && !selected;
       selected = null;
       wire = same ? null : w;
@@ -496,14 +500,43 @@ export function boardScreen(boardId, api, { rebuild = null } = {}) {
     persist();
     paint();
   };
-  /** Вийняти педаль з ланцюга (сусіди з'єднуються напряму) або повернути на те саме місце в порядку звуку. */
-  const togglePlug = (id) => {
-    const r = rig.find((x) => x.id === id);
-    r.off = !r.off;
+  const endName = (end) => ({ IN: t('🎸 Гітара'), AMP: t('🔊 Підсилювач'), SEND: `${hostName()} (SEND)`, RET: `${hostName()} (RETURN)` })[end] ?? short(api.findGear(end), api);
+  const hostName = () => { const g = api.findGear(board.loopHost); return g ? short(g, api) : ''; };
+  /** Новий порядок кабелів; назад — одним дотиком. */
+  const rewire = (next, text) => {
+    const was = rig.map((r) => ({ ...r }));
+    rig = next.map((r) => ({ ...r }));
     vibrate();
     persist();
     paint();
-    if (r.off && id === board.loopHost) toast(t('Петля йшла через цю педаль, тож педалі петлі тепер в основному ланцюжку'));
+    toast(text, { action: t('Скасувати'), onAction: () => { rig = was; pick = null; persist(); paint(); } });
+  };
+  /** Вийняти педаль з ланцюга: її сусіди з'єднуються напряму. */
+  const unplug = (id) => {
+    const [a, b] = around(rig, board.loopHost, id);
+    rewire(rig.map((r) => (r.id === id ? { ...r, off: true } : r)), id === board.loopHost ? t('Петля йшла через цю педаль, тож педалі петлі тепер в основному ланцюжку')
+      : t('Тепер {a} → {b}', { a: endName(a), b: endName(b) }));
+  };
+  const startPick = (ends) => { pick = ends; wire = null; selected = [ends.from, ends.to].find((x) => rig.some((r) => r.id === x)) ?? null; paint(); };
+  /** Другий кінець кабелю показано — дотиком до педалі, назви чи кнопки. */
+  const pickEnd = (end) => {
+    const { from = end, to = end } = pick;
+    // З петлі назад у господаря — це RETURN, а від кабелю SEND — у саму петлю
+    const res = connect(rig, board.loopHost, from, to);
+    if (res.why) {
+      if (res.why !== 'same') toast(t({ loose: 'Обидві без кабелів. Спершу підключіть одну до гітари, підсилювача або педалі в ланцюжку', host: 'Ця педаль — господар петлі: оберіть SEND чи RETURN' }[res.why] ?? 'Так не з’єднати'));
+      return;
+    }
+    if (res.between) { pick = { from, to, ask: res }; paint(); return; }
+    finish(res.rig, from, to);
+  };
+  const finish = (next, from, to) => {
+    const fresh = pick.fresh;
+    // Щойно підключеній педалі можна одразу показати й вихід
+    pick = fresh && pick.to === fresh ? { from: fresh, next: true } : null;
+    selected = [fresh, to, from].find((x) => rig.some((r) => r.id === x)) ?? null;
+    wire = null;
+    rewire(next, t('Кабель: {a} → {b}', { a: endName(from), b: endName(to) }));
   };
   /** Вставити педаль у вибраний кабель: вона стає в порядку звуку між його кінцями. */
   const plugInto = (id, { a, b, loop }) => {
@@ -566,7 +599,7 @@ export function boardScreen(boardId, api, { rebuild = null } = {}) {
     const chip = h('button', {
       type: 'button', class: `pb-chip${signal.loop.includes(r) ? ' loop' : ''}${r.id === signal.host ? ' host' : ''}${r.id === selected ? ' on' : ''} ${sndClass(curSound(), r.id)}`,
       role: 'listitem', dataset: { id: r.id },
-      onclick: () => { selected = selected === r.id ? null : r.id; paint(); },
+      onclick: () => { if (pick) { pickEnd(r.id); return; } selected = selected === r.id ? null : r.id; paint(); },
     }, short(g, api));
     chip.addEventListener('pointerdown', (e) => chipDrag(chip, e));
     return chip;
@@ -616,7 +649,33 @@ export function boardScreen(boardId, api, { rebuild = null } = {}) {
   };
   // replaceChildren пише null як текст «null» — порожні місця прибираємо
   const fill = (el, items) => el.replaceChildren(...items.filter(Boolean));
+  /** Рядок під дошкою, поки ведуть кабель. */
+  const pickBar = () => {
+    const btn = (label, onclick, cls = '') => h('button', { type: 'button', class: `btn mini ${cls}`, onclick }, label);
+    const cancel = btn(pick.next ? t('Готово') : t('Скасувати'), () => { pick = null; paint(); }, 'quiet');
+    if (pick.ask) {
+      const { between, skip, move } = pick.ask;
+      const { from, to } = pick;
+      const moved = to === 'AMP' || to === 'RET' ? from : to;
+      return [h('b', { class: 'pb-sel-name' }, `${endName(from)} → ${endName(to)}`),
+        h('span', { class: 'muted small' }, t('Між ними зараз: {list}. Що з ними?', { list: between.map(endName).join(', ') })),
+        h('div', { class: 'pb-sel-acts' }, skip ? btn(t('Лишити без кабелів'), () => finish(skip, from, to), 'on') : null,
+          move ? btn(t('Лишити в ланцюжку, а «{name}» переставити', { name: endName(moved) }), () => finish(move, from, to)) : null, cancel)];
+    }
+    const id = pick.from ?? pick.to;
+    const quick = pick.fresh && pick.to ? around(rig, board.loopHost, id) : null;
+    const loopHere = rig.some((r) => r.loop && !r.off) && board.loopHost;
+    return [h('b', { class: 'pb-sel-name' }, pick.from ? `${endName(id)} → …` : `… → ${endName(id)}`),
+      h('span', { class: 'muted small' }, pick.next ? t('Далі сигнал іде в «{name}». Інакше — торкніться педалі, куди вести', { name: endName(around(rig, board.loopHost, id)[1]) })
+        : pick.from ? t('Куди вести кабель? Торкніться педалі на дошці') : t('Звідки вести кабель? Торкніться педалі на дошці')),
+      h('div', { class: 'pb-sel-acts' },
+        quick ? btn(t('Де була: {a} → {b}', { a: endName(quick[0]), b: endName(quick[1]) }), () => { const back = rig.map((r) => (r.id === id ? { ...r, off: false } : r)); pick = null; rewire(back, t('Знову в ланцюжку')); }, 'on') : null,
+        btn(endName(pick.from ? 'AMP' : 'IN'), () => pickEnd(pick.from ? 'AMP' : 'IN')),
+        loopHere && id !== board.loopHost ? btn(endName(pick.from ? 'RET' : 'SEND'), () => pickEnd(pick.from ? 'RET' : 'SEND')) : null, cancel)];
+  };
   function paint() {
+    if (pick && [pick.from, pick.to].some((x) => x && !/^(IN|AMP|SEND|RET)$/.test(x) && !rig.some((r) => r.id === x))) pick = null;
+    view.el.classList.toggle('picking', Boolean(pick) && !pick.ask);
     view.setBoard(board);
     view.redraw(rig);
     if (selected) wire = null;
@@ -634,7 +693,7 @@ export function boardScreen(boardId, api, { rebuild = null } = {}) {
     const unplugged = rig.filter((x) => x.off);
     if (unplugged.length) strip.append(offRow);
     offRow.replaceChildren(h('span', { class: 'muted small' }, t('Без кабелів:')), ...unplugged.map((x) => h('button', {
-      type: 'button', class: `pb-off${x.id === selected ? ' on' : ''}`, onclick: () => { selected = selected === x.id ? null : x.id; paint(); },
+      type: 'button', class: `pb-off${x.id === selected ? ' on' : ''}`, onclick: () => { if (pick) { pickEnd(x.id); return; } selected = selected === x.id ? null : x.id; paint(); },
     }, short(api.findGear(x.id), api))));
 
     soundBox.hidden = !rig.length;
@@ -651,22 +710,28 @@ export function boardScreen(boardId, api, { rebuild = null } = {}) {
 
     const sel = selected && api.findGear(selected);
     const r = sel && rig.find((x) => x.id === selected);
-    fill(selBar, (wire ? [
+    const wireKey = ([id, jack]) => ({ send: 'SEND', ret: 'RET' })[jack] ?? id;
+    fill(selBar, (pick ? pickBar() : wire ? [
       h('b', { class: 'pb-sel-name' }, wireEnd(wire.a), ' → ', wireEnd(wire.b)),
-      h('span', { class: 'muted small' }, t('Вставити сюди педаль — вона стане між ними, решта кабелів перекладеться сама:')),
+      h('div', { class: 'pb-sel-acts' },
+        h('button', { type: 'button', class: 'btn mini', onclick: () => startPick({ from: wireKey(wire.a) }) }, t('Вести в інше місце')),
+        h('button', { type: 'button', class: 'btn mini', onclick: () => startPick({ to: wireKey(wire.b) }) }, t('Вести з іншого місця'))),
+      h('span', { class: 'muted small' }, t('Або вставити між ними педаль:')),
       h('div', { class: 'pb-sel-acts' }, rig.filter((x) => x.id !== wire.a[0] && x.id !== wire.b[0] && !(wire.loop && x.id === board.loopHost)).sort((x, y) => Boolean(y.off) - Boolean(x.off))
         .map((x) => h('button', { type: 'button', class: `btn mini${x.off ? ' on' : ''}`, onclick: () => plugInto(x.id, wire) }, x.off ? '🔌 ' : '', short(api.findGear(x.id), api)))),
     ] : sel ? [
       h('b', { class: 'pb-sel-name' }, api.gearTitle(sel)),
       cur ? soundPedal(cur, sel) : api.presets?.(sel) ?? null,
       h('div', { class: 'pb-sel-acts' },
-        h('button', { type: 'button', class: `btn mini${r.off ? ' on' : ''}`, onclick: () => togglePlug(sel.id) }, '🔌 ', r.off ? t('Підключити') : t('Відключити')),
+        h('button', { type: 'button', class: `btn mini${r.off ? ' on' : ''}`, onclick: () => (r.off ? startPick({ to: sel.id, fresh: sel.id }) : unplug(sel.id)) }, '🔌 ', r.off ? t('Підключити') : t('Відключити')),
+        r.off ? null : h('button', { type: 'button', class: 'btn mini', onclick: () => startPick({ to: sel.id }) }, t('Вхід: звідки')),
+        r.off ? null : h('button', { type: 'button', class: 'btn mini', onclick: () => startPick({ from: sel.id }) }, t('Вихід: куди')),
         h('button', { type: 'button', class: 'btn mini', onclick: () => rotate(sel.id) }, '↻ ', t('Повернути')),
         r.off ? null : board.loopHost !== sel.id ? h('button', { type: 'button', class: `btn mini${r.loop ? ' on' : ''}`, onclick: () => toggleLoop(sel.id) }, r.loop ? t('З петлі') : t('У петлю')) : null,
         r.off ? null : h('button', { type: 'button', class: 'btn mini', onclick: () => setHost(sel.id) }, board.loopHost === sel.id ? t('Без петлі') : t('Петля через неї')),
         h('button', { type: 'button', class: 'btn mini', onclick: () => api.gearDetail(sel.id) }, t('Картка')),
         h('button', { type: 'button', class: 'btn mini quiet danger', onclick: () => remove(sel.id) }, t('Прибрати'))),
-    ] : rig.length ? [h('span', { class: 'muted small' }, t('Тягніть педаль пальцем; дотик — дії, два дотики — поворот; дотик до кабелю — вставити в нього педаль. Гітара праворуч, підсилювач ліворуч'))] : []));
+    ] : rig.length ? [h('span', { class: 'muted small' }, t('Тягніть педаль пальцем; дотик — дії, два дотики — поворот; дотик до кабелю — перевести його або вставити педаль. Гітара праворуч, підсилювач ліворуч'))] : []));
 
     const rest = api.pedals().filter((g) => !rig.some((x) => x.id === g.id));
     // Порожня дошка: що це дає і одна головна кнопка замість смугастого прямокутника

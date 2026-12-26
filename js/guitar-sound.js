@@ -213,14 +213,25 @@ const swung = (b) => { const w = Math.floor(b + 1e-9); const x = b - w; return w
 
 export const playing = () => Boolean(now);
 
+/** Спільний годинник звуку. Кликати одразу з дотику, до будь-якого очікування: інакше браузер не дасть звуку. */
+export function audio() {
+  ctx ??= new AudioContext({ latencyHint: 'interactive' });
+  ctx.resume();
+  return ctx;
+}
+
+/** Перша доля й довжина долі того, що грає, — у секундах спільного годинника. */
+export const clock = () => now && { start: now.start, spb: now.spb, warp: now.warp, length: now.length };
+
 /**
  * opts: { cols, bpm, tone, drop, ring, feel: null|'blues'|'metal', chords, shift, pad, click, gap }.
+ * mute — без самого прикладу, quiet — без супроводу й кліка, once — один прохід, lead — доль відліку (4),
+ * take: { buffer, offset, gain } — власний запис разом із прикладом. onStop(finished) — чи дограло до кінця.
  * gap — після прикладу стільки ж тиші, щоб повторити самому. Викликати з дотику: інакше браузер не дасть звуку.
  */
 export function play(opts, onStop) {
   stop();
-  ctx ??= new AudioContext({ latencyHint: 'interactive' });
-  ctx.resume();
+  audio();
   master = new GainNode(ctx, { gain: 0.8 });
   const comp = new DynamicsCompressorNode(ctx, { threshold: -14, ratio: 4 });
   master.connect(comp).connect(ctx.destination);
@@ -230,18 +241,25 @@ export function play(opts, onStop) {
   const input = rig(ctx, opts.tone, master);
   const length = lengthOf(opts.cols);
   const cycle = length * (opts.gap ? 2 : 1);
-  const events = voices(opts.cols, opts.drop).map((v) => ({ b: warp(v.t), play: (t) => playVoice(ctx, input, v, t, at, opts.ring ? spb * 0.95 : 0) }));
-  if (opts.click) for (let b = 0; b < cycle; b++) events.push({ b, play: (t) => DRUM.click(ctx, master, t, b % 4 === 0) });
-  const start = ctx.currentTime + 0.12 + 4 * spb;
-  const me = { start, spb, length, cycle, warp, onStop, timer: 0, wake: null };
+  const lead = opts.lead ?? 4;
+  const events = opts.mute ? [] : voices(opts.cols, opts.drop).map((v) => ({ b: warp(v.t), play: (t) => playVoice(ctx, input, v, t, at, opts.ring ? spb * 0.95 : 0) }));
+  if (opts.click && !opts.quiet) for (let b = 0; b < cycle; b++) events.push({ b, play: (t) => DRUM.click(ctx, master, t, b % 4 === 0) });
+  const start = ctx.currentTime + 0.12 + lead * spb;
+  const me = { lead, start, spb, length, cycle, warp, onStop, timer: 0, wake: null };
   now = me;
-  for (let b = 0; b < 4; b++) DRUM.click(ctx, master, start - (4 - b) * spb, b === 0);
+  for (let b = 0; b < lead; b++) DRUM.click(ctx, master, start - (lead - b) * spb, b === 0);
+  if (opts.take) {
+    const src = new AudioBufferSourceNode(ctx, { buffer: opts.take.buffer });
+    src.connect(new GainNode(ctx, { gain: opts.take.gain })).connect(master);
+    src.start(start, Math.max(0, opts.take.offset));
+    me.src = src;
+  }
   let queue = [];
   let turn = 0;
   const fill = () => {
     const bars = cycle / 4;
     const list = events.map((e) => ({ when: start + (turn * cycle + e.b) * spb, play: e.play }));
-    if (opts.feel) {
+    if (opts.feel && !opts.quiet) {
       for (let i = 0; i < bars; i++) {
         const chord = opts.chords[(turn * bars + i) % opts.chords.length];
         for (const e of backingBar(ctx, master, opts.feel, chord, opts.shift ?? 0, opts.pad)) list.push({ when: start + (turn * cycle + i * 4 + e.b) * spb, play: e.play });
@@ -252,7 +270,8 @@ export function play(opts, onStop) {
   };
   const pump = () => {
     const till = ctx.currentTime + 0.25;
-    if (!queue.length || start + turn * cycle * spb < till) fill();
+    if (opts.once && ctx.currentTime > start + length * spb + 0.6) { stop(true); return; }
+    if (opts.once ? !turn : !queue.length || start + turn * cycle * spb < till) fill();
     while (queue.length && queue[0].when < till) { const e = queue.shift(); e.play(Math.max(e.when, ctx.currentTime + 0.005), spb); }
   };
   pump();
@@ -261,7 +280,7 @@ export function play(opts, onStop) {
   navigator.wakeLock?.request('screen').then((w) => { if (now === me) me.wake = w; else w.release(); }).catch(() => {});
 }
 
-export function stop() {
+export function stop(finished = false) {
   if (!now) return;
   const was = now;
   now = null;
@@ -269,15 +288,15 @@ export function stop() {
   was.wake?.release().catch(() => {});
   const m = master;
   m.gain.setTargetAtTime(0, ctx.currentTime, 0.015);
-  setTimeout(() => m.disconnect(), 120);
-  was.onStop?.();
+  setTimeout(() => { m.disconnect(); was.src?.stop(); }, 120);
+  was.onStop?.(finished);
 }
 
 /** Де зараз відтворення: { beat } у прикладі; count — відлік до старту; yours — пауза для повторення. */
 export function position() {
   if (!now) return null;
   const b = (ctx.currentTime - (ctx.outputLatency || 0) - now.start) / now.spb;
-  if (b < 0) return { count: Math.min(4, Math.max(1, 5 + Math.floor(b))) };
+  if (b < 0) return !now.lead ? { beat: 0, warp: now.warp } : { count: Math.min(4, Math.max(1, 5 + Math.floor(b))) };
   const inCycle = b % now.cycle;
   return { beat: inCycle % now.length, yours: inCycle >= now.length, total: b, warp: now.warp };
 }
