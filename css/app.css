@@ -1681,7 +1681,8 @@ body:has(.lr-full) { overflow: hidden; }
 /* Комп'ютер: вибір ліворуч, приклад праворуч — усе видно без прокрутки */
 @media (min-width: 1000px) {
   body[data-tab="learn"] .view { max-width: 1160px; }
-  .lr:not(.lr-full) { display: grid; grid-template-columns: 380px minmax(0, 1fr); gap: 0 20px; align-items: start; }
+  .lr-plan { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; }
+  .lr:not(.lr-full, .lr-home) { display: grid; grid-template-columns: 380px minmax(0, 1fr); gap: 0 20px; align-items: start; }
   .lr:not(.lr-full) > .lr-card { grid-column: 2; grid-row: 1 / span 6; }
   .lr:not(.lr-full) > :not(.lr-card) { grid-column: 1; }
   .lr-items.chips-scroll { flex-wrap: wrap; overflow: visible; -webkit-mask-image: none; mask-image: none; }
@@ -1736,21 +1737,24 @@ span.lr-spot { padding-left: 8px; }
 .lr-form button { background: none; color: inherit; font-family: inherit; min-height: 40px; cursor: pointer; }
 .lr-full .lr-form button { min-height: 0; }
 .lr-dot.dim { opacity: .22; }
-.lr-mar p { margin: 4px 0 0; }
+.lr-mod p { margin: 4px 0 0; color: var(--muted); font-size: 14px; }
 .lr-mod { margin-top: 10px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
 .lr .lr-mod h3 { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 15px; }
 .lr-mod h3 i { padding: 1px 8px; border-radius: 9px; background: var(--accent-soft); color: var(--accent-2); font-size: 13px; font-style: normal; }
 .lr-mod-go { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.lr-mod a { display: inline-block; margin-right: 14px; padding: 8px 0 0; color: var(--accent-2); font-size: 13px; }
+.lr .lr-courses button { font-weight: 700; }
+.lr-go-on { width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lr-file { display: flex; align-items: center; gap: 10px; margin-top: 8px; font-size: 14px; }
+.lr-file span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.lr-file .btn { flex: none; width: auto; }
+.lr-mod-go button small { margin-left: 6px; opacity: .7; }
 .lr-mod-go button.own { border-color: var(--accent); color: var(--accent-2); }
 .lr-mod-go button { min-height: 40px; padding: 4px 12px; border: 1px solid var(--line); border-radius: 12px; background: none; color: var(--text); font-size: 13px; font-weight: 600; cursor: pointer; }
 .lr :is(.lr-src, .lr-rules) h3 { margin: 12px 0 0; font-size: 14px; color: var(--text); }
 @media (max-width: 480px) { .pb-sel-cables .ico { display: block; margin: 0 0 2px; } .pb-chip > span { max-width: 98px; } .pb-tile { padding-inline: 10px; } .pb-tile b { font-size: 15px; white-space: nowrap; } }
 
 /* Курс із власної папки: відео й вправа під ним (на комп'ютері — поруч) */
-:is(.cr-bar, .cr-start) { min-height: 44px; padding: 6px 14px; border: 1px solid var(--accent); border-radius: 14px; background: var(--accent-soft); color: var(--accent-2); font: inherit; font-size: 14px; font-weight: 700; white-space: nowrap; cursor: pointer; }
-:is(.cr-bar, .cr-start)[hidden] { display: none; }
-.lr-mar { scroll-margin-top: 84px; }
-.cr-open { width: 100%; margin-top: 10px; }
 .cr-wrap.in-course > .lr > :not(.lr-card), .cr-wrap.in-course .lr-next { display: none; }
 .cr-wrap.in-course > .lr:not(.lr-full) { display: block; margin-top: 12px; }
 .cr-wrap > .lr[hidden] { display: none !important; }

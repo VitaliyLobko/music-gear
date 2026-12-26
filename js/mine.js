@@ -14,7 +14,8 @@ function lesson(x) {
   const seq = str(x.seq, 6000);
   const notes = parse(seq, d).flatMap((c) => { num(c.dur, 0.01, 64); return c.notes; });
   if (!notes.length || notes.some((n) => !'eBGDAE'.includes(n.s) || n.f > 24 || n.bend > 28)) throw new Error('notes');
-  return { id: id(x.id), name: str(x.name, 60), seq, d, bpm: num(x.bpm, 40, 220), note: str(x.note, 600), loose: x.loose === true,
+  if (x.url != null && !/^https:\/\/[^\s"<>]{1,200}$/.test(x.url)) throw new Error('url');
+  return { url: x.url, id: id(x.id), name: str(x.name, 60), seq, d, bpm: num(x.bpm, 40, 220), note: str(x.note, 600), loose: x.loose === true,
     chords: list(x.chords, 64).map((c) => { if (!CHORD.test(c)) throw new Error('chord'); return c; }),
     ...(x.goal == null ? {} : { goal: num(x.goal, 40, 220) }), ...(x.sub == null ? {} : { sub: str(x.sub, 40) }) };
 }
@@ -30,25 +31,42 @@ function lecture(x) {
 
 const unique = (a) => { if (new Set(a.map((x) => x.id)).size !== a.length) throw new Error('ids'); return a; };
 
-/** Текст файла → { title, groups: [{ id, name, module, items }] }; з чужим чи зіпсованим файлом — помилка. */
-export function read(text) {
-  if (text.length > 500000) throw new Error('size');
-  const f = JSON.parse(text);
+/** Файл → { title, groups: [{ id, name, course, module, items }] }; з чужим чи зіпсованим файлом — помилка. */
+function read(f) {
   if (f?.kind !== 'music-gear-lessons' || f.v !== 1) throw new Error('kind');
   const lessons = Object.fromEntries(Object.entries(f.lessons ?? {}).slice(0, 400).map(([k, v]) => [str(k, 40), lecture(v)]));
   // Мінуси: темп, виміряний зі звуку, і позначка, що тональність треба звірити з гітарою
   const tracks = Object.fromEntries(Object.entries(f.tracks ?? {}).slice(0, 300).map(([k, v]) => [str(k, 160).normalize('NFC'), { ...(v.bpm == null ? {} : { bpm: num(v.bpm, 30, 260) }), doubt: v.doubt === true }]));
   return { title: str(f.title, 80), lessons, tracks, groups: unique(list(f.groups, 24).map((g) => ({
-    id: id(g.id), name: str(g.name, 24), module: g.module == null ? '' : str(g.module, 8), items: unique(list(g.items, 60).map(lesson)) }))) };
+    id: id(g.id), name: str(g.name, 24), course: g.course === 'metal' ? 'metal' : 'blues', module: g.module == null ? '' : str(g.module, 8), items: unique(list(g.items, 60).map(lesson)) }))) };
 }
 
+let files = []; // як у файлах, без змін
 let now = null;
-try { const saved = localStorage.getItem(KEY); if (saved) now = read(saved); } catch { /* зіпсоване — ніби й не було */ }
+/** Усі файли разом. Однаковий розділ у двох файлах — береться з пізнішого. */
+function merge() {
+  const all = files.map(read);
+  now = all.length ? {
+    lessons: Object.assign({}, ...all.map((f) => f.lessons)), tracks: Object.assign({}, ...all.map((f) => f.tracks)),
+    groups: [...new Map(all.flatMap((f) => f.groups).map((g) => [g.id, g])).values()],
+  } : null;
+}
+// До 0.1.30 тут лежав один файл, тепер — список
+try { files = [JSON.parse(localStorage.getItem(KEY)) ?? []].flat(); merge(); } catch { files = []; /* зіпсоване — ніби й не було */ }
 
 export const mine = () => now;
-export function setMine(text) {
-  const next = text == null ? null : read(text);
-  if (next) localStorage.setItem(KEY, text); else localStorage.removeItem(KEY);
-  now = next;
+export const mineFiles = () => files;
+export function setFiles(next) {
+  if (next.length) localStorage.setItem(KEY, JSON.stringify(next)); else localStorage.removeItem(KEY);
+  files = next;
+  merge();
 }
-export const mineText = () => localStorage.getItem(KEY);
+/** Додати файл; з тією самою назвою — замінити його новішим. Повертає прочитане. */
+export function addMine(text) {
+  if (text.length > 500000) throw new Error('size');
+  const f = JSON.parse(text);
+  const got = read(f);
+  const at = files.findIndex((x) => x.title === f.title);
+  setFiles(at < 0 ? [...files, f] : files.with(at, f));
+  return got;
+}

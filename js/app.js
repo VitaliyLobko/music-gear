@@ -18,6 +18,7 @@ let state = { places: [], gear: [], wishes: [], asks: [], photos: [], prefs: [] 
 let tab = 'gear';
 // Звідки відкрили налаштування — туди веде «Назад»
 let backTab = 'gear';
+let placesBack = 'settings'; // звідки відкрили «Місця»: з налаштувань чи з «Техніки»
 
 const $ = (id) => document.getElementById(id);
 
@@ -965,7 +966,7 @@ function paintGear() {
           items.length > 0 && items.length <= 6) : null;
       }),
       gone.length ? fold('gear-gone', sectionHead('gone', t('Продане й списане'), gone.length), () => h('div', { class: 'rows' }, gone.map(gearRow)), '', gone.map((g) => g.id)) : null,
-      h('div', { class: 'btn-row' }, btn(t('+ Розділ'), () => sectionForm(null), 'quiet'),
+      h('div', { class: 'btn-row' }, btn([icon('pin'), t('Місця')], () => goTab('#places'), 'quiet with-ico'), btn(t('+ Розділ'), () => sectionForm(null), 'quiet'),
         btn([icon('grip'), t('Змінити порядок')], () => { secOrder = sections().map((x) => x.key); render(); window.scrollTo(0, 0); }, 'quiet with-ico')));
   gearList.replaceChildren(bar ?? '', query || picking ? '' : worthStrip() ?? '', body);
   if (thumbIo) dropGoneThumbs();
@@ -2490,7 +2491,7 @@ function settingsGroup(title, items) {
   return list.length ? h('fieldset', { class: 'box settings-group' }, h('legend', {}, title), list) : null;
 }
 
-/** «Місця» — не в нижньому меню: рядок налаштувань веде на їхній екран (назад — сюди ж). */
+/** «Місця» — не в нижньому меню: сюди ведуть цей рядок і кнопка під списком техніки. */
 function placesRow() {
   const n = state.places.length;
   return h('div', { class: 'set-row' }, h('button', { type: 'button', class: 'set-head', onclick: () => goTab('#places') },
@@ -2728,11 +2729,11 @@ function aboutPanel() {
       h('p', {}, t('ШІ-порадник і «Заповнити з посилання» працюють через вашого власного Telegram-бота Хобі-плану: йому йде питання й короткий список техніки (назви й характеристики, без цін і серійників). Google Диск під’єднується за бажанням: копія лягає у ваш Диск, застосунок бачить лише свої файли.')),
       h('p', {}, t('Резервна копія — ⚙ → «Резервна копія». Вона ж переносить дані на інший пристрій через «Імпорт».')))),
     more(t('З чого почати'), h('ol', { class: 'ex-rules' },
-      h('li', {}, t('«Місця» → «+»: кімната, шафа, кейс, педалборд — вкладайте одне в одне.')),
+      h('li', {}, t('«Техніка» → «Місця» → «+»: кімната, шафа, кейс, педалборд — вкладайте одне в одне.')),
       h('li', {}, t('«Техніка» → «+»: вставте посилання на товар і натисніть «Заповнити» — модель, характеристики, ціна й фото підставляться самі. Перевірте й допишіть серійник.')),
       h('li', {}, t('Струнам і медіаторам поставте поріг «мало» — що закінчується, з’явиться в «Гроші» → «Докупити».')),
       h('li', {}, t('«Порадник»: спитайте про звук, порядок педалей, що купити далі — ШІ бачить, що у вас є.')),
-      h('li', {}, t('«Місця» → «Друк наклейок»: QR на кейс відкриває його вміст камерою телефона.')),
+      h('li', {}, t('«Техніка» → «Місця» → «Друк наклейок»: QR на кейс відкриває його вміст камерою телефона.')),
       nfc.supported() ? h('li', {}, t('NFC-мітка: у картці речі значок NFC записує на мітку посилання. Торкнулися мітки телефоном — відкрилася ця річ.')) : null)),
     h('nav', { class: 'about-links' },
       link('https://github.com/VitaliyLobko/music-gear/issues/new', t('Повідомити про помилку')),
@@ -2753,10 +2754,10 @@ function renderMoney() {
 function renderSettings() {
   // «Про застосунок» з версією — згори, як у Shooter’s Log; далі те, по що заходять (копія, синхронізація, види)
   return h('div', { class: 'settings' },
-    settingsGroup(t('Про застосунок'), [aboutPanel()]),
     settingsGroup(t('Дані'), [syncRow(), backupRow(), wipeRow()]),
     settingsGroup(t('Техніка'), [placesRow(), catsRow(), aiRow()]),
-    settingsGroup(t('Вигляд'), [themeRow(), backdropRow()].filter(Boolean)));
+    settingsGroup(t('Вигляд'), [themeRow(), backdropRow()].filter(Boolean)),
+    settingsGroup(t('Про застосунок'), [aboutPanel()]));
 }
 
 // ---------- навігація ----------
@@ -2790,24 +2791,23 @@ function render() {
   // Той самий екран не виймати зі сторінки: відео стало б на паузу, а поле загубило б курсор
   const screen = view.render();
   if (screen !== $('view').firstChild) $('view').replaceChildren(screen);
-  $('tab-action').replaceChildren(...(tab === 'learn' && learnMod ? [learnMod.entry] : []));
   if (thumbIo) dropGoneThumbs();
   $('fab').hidden = !view.fab || Boolean($('view').querySelector('.empty .btn.add'));
   $('fab').classList.remove('away');
   document.body.dataset.tab = tab;
-  document.querySelectorAll('.tabs a').forEach((a) => a.classList.toggle('active', a.dataset.tab === tab));
+  document.querySelectorAll('.tabs a').forEach((a) => a.classList.toggle('active', a.dataset.tab === (tab === 'places' && placesBack === 'gear' ? 'gear' : tab)));
   // Налаштування — не в нижньому меню, а шестернею вгорі (як у Shooter's Log); у них — «Назад» туди, звідки прийшли
   const gearBtn = $('settings-btn');
-  // «Місця» відкриваються з налаштувань — шестерня світиться й там, «Назад» веде в налаштування
-  const inSettings = tab === 'settings' || tab === 'places';
+  // «Місця» відкривають із налаштувань або з «Техніки» — «Назад» веде туди ж
+  const inSettings = tab === 'settings' || (tab === 'places' && placesBack === 'settings');
   gearBtn.classList.toggle('active', inSettings);
   if (tab === 'settings' && !gearBtn.dataset.on) {
     gearBtn.classList.remove('play');
     requestAnimationFrame(() => requestAnimationFrame(() => gearBtn.classList.add('play')));
   }
   gearBtn.dataset.on = tab === 'settings' ? '1' : '';
-  $('back-btn').hidden = !inSettings;
-  $('back-btn').href = tab === 'places' ? '#settings' : `#${backTab}`;
+  $('back-btn').hidden = !inSettings && tab !== 'places';
+  $('back-btn').href = tab === 'places' ? `#${placesBack}` : `#${backTab}`;
 }
 
 function route() {
@@ -2833,6 +2833,7 @@ function route() {
   const next = location.hash.slice(1);
   const to = VIEWS[next] ? next : 'gear';
   if (to === 'settings' && !['settings', 'places'].includes(tab) && VIEWS[tab]) backTab = tab;
+  if (to === 'places' && tab !== 'places') placesBack = tab === 'gear' ? 'gear' : 'settings';
   tab = to;
   render();
   window.scrollTo(0, 0);

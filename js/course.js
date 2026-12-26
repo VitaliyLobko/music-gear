@@ -1,7 +1,7 @@
 // Курс із власної папки: відео, повтор куска, мінуси, нотатки. Назви уроків — із самої папки, у застосунку їх нема
 import { h, chips, toast, confirmSheet } from './ui.js';
 import { t } from './i18n.js';
-import { mine, mineText, setMine } from './mine.js';
+import { addMine, mine } from './mine.js';
 import { MARATHON } from './marathon.js';
 import * as my from './course-notes.js';
 import * as sync from './sync.js';
@@ -99,12 +99,11 @@ export const needsFolder = () => !sounds.length && Boolean(handle);
 const ONE = /^(модуль|module)\s*\d|теори/i;
 /** Табулатури серед файлів — підхопити самому. */
 async function takeTabs(files) {
+  let some = false;
   for (const f of files.filter((x) => /\.json$/i.test(x.name))) {
-    const text = await (await f.file()).text();
-    if (text === mineText()) return true;
-    try { setMine(text); return true; } catch { /* інший json */ }
+    try { addMine(await (await f.file()).text()); some = true; } catch { /* інший json */ }
   }
-  return false;
+  return some;
 }
 
 /** Прийняти файли папки. Вибрали одразу папку модуля — вважати її модулем, а не всім курсом. */
@@ -399,7 +398,7 @@ export function courseScreen(hooks) {
     find.value = view.q;
     paintBody();
     el.replaceChildren(...[
-      h('div', { class: 'cr-head' }, h('button', { type: 'button', class: 'btn mini', onclick: hooks.close }, t('← Навчання')), h('h2', {}, t('Марафон'))),
+      h('div', { class: 'cr-head' }, h('button', { type: 'button', class: 'btn mini', onclick: hooks.close }, t('← Курси')), h('h2', {}, t('Блюз: уроки з відео'))),
       jobBox,
       last ? h('button', { type: 'button', class: 'btn primary cr-go', onclick: () => show(last) }, t('Продовжити: {name}', { name: last.title }))
         : place0 ? h('p', { class: 'cr-none' }, t('Ви зупинилися на «{name}», але цього уроку немає на пристрої', { name: place0.title })) : null,
