@@ -56,7 +56,7 @@ export function plural(n, forms) {
 /** Статичні тексти index.html: data-i18n — текст, data-i18n-aria — aria-label. */
 export function applyStatic() {
   document.documentElement.lang = current;
-  document.title = 'Мій сетап';
+  document.title = 'Шмот-н-рол';
   document.querySelectorAll('[data-i18n]').forEach((el) => { el.textContent = t(el.dataset.i18n); });
   document.querySelectorAll('[data-i18n-aria]').forEach((el) => el.setAttribute('aria-label', t(el.dataset.i18nAria)));
 }

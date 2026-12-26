@@ -81,7 +81,7 @@ self.addEventListener('message', (event) => {
   if (event.data === 'skipWaiting') self.skipWaiting();
 });
 
-// «Поділитися» → Мій сетап (share_target у manifest): картинку — у кеш, застосунок забере її за ?go=shared
+// «Поділитися» → Шмот-н-рол (share_target у manifest): картинку — у кеш, застосунок забере її за ?go=shared
 async function receiveShare(request) {
   try {
     const data = await request.formData();

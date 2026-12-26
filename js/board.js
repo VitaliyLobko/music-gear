@@ -1,6 +1,6 @@
 // Педалборд: вид згори, педалі тягаються пальцем, патч-кабелі за порядком сигналу, петля ефектів, живлення.
 // Дані — на записі педалборда: rig = [{ id, x, y, rot, loop }] (порядок масиву = порядок сигналу), loopHost, boardSize.
-import { h, sheet, toast, fmt, vibrate, form, fieldError } from './ui.js';
+import { h, sheet, toast, fmt, vibrate, form, fieldError, icon, selectPicker } from './ui.js';
 import { t } from './i18n.js';
 import { OUT_VOLTS, powerPlan } from './power.js';
 import { knobRow } from './presets.js';
@@ -99,7 +99,7 @@ function boardView(board, api, { interactive = false, onTap = null, onWire = nul
   const under = svg('svg', { class: 'pb-cables', viewBox: `0 0 ${W} ${H}`, preserveAspectRatio: 'none' });
   const over = svg('svg', { class: 'pb-plugs', viewBox: `0 0 ${W} ${H}`, preserveAspectRatio: 'none' });
   const pedals = h('div', { class: 'pb-pedals' });
-  const ends = [h('span', { class: 'pb-end in', title: t('Гітара') }, '🎸'), h('span', { class: 'pb-end amp', title: t('Підсилювач') }, '🔊')];
+  const ends = [h('span', { class: 'pb-end in', title: t('Гітара') }, icon('guitar')), h('span', { class: 'pb-end amp', title: t('Підсилювач') }, icon('amp'))];
   stage.append(under, pedals, over, ...ends);
   // 1 см дошки в пікселях — для товщини рейок, підписів і перерахунку пальця в см
   const unit = () => stage.clientWidth / W;
@@ -396,14 +396,17 @@ export function boardScreen(boardId, api, { rebuild = null } = {}) {
   const intro = h('div', { class: 'pb-intro' });
   const summary = h('div', { class: 'pb-summary' });
   const offRow = h('div', { class: 'pb-offs' });
-  const chainHead = h('p', { class: 'pb-chain-head small muted' }, t('Порядок звуку — від гітари до підсилювача. Тягніть назву, щоб переставити'));
+  const chainCount = h('span', { class: 'pb-card-meta' });
+  const chainHead = h('div', { class: 'pb-card-head pb-chain-head' }, h('h3', {}, icon('chain'), t('Порядок звуку')), chainCount,
+    h('button', { type: 'button', class: 'pb-link-btn', onclick: () => byLayout() }, t('Як стоять')));
+  const chainCard = h('section', { class: 'pb-card pb-order' }, chainHead, strip, h('p', { class: 'pb-card-hint' }, t('Тягніть назву, щоб переставити')));
 
   // Звук на всю дошку: ШІ каже, які педалі ввімкнути й як поставити ручки. Звуки живуть на записі дошки: sounds = [{ id, name, pedals: { id: { on, knobs, tip } }, note, source }]
   let sound = null;
   let soundBusy = false;
-  const soundBox = h('div', { class: 'pb-snd' });
+  const soundBox = h('section', { class: 'pb-card pb-snd' });
   const soundInput = h('input', { type: 'text', class: 'pb-snd-input', maxlength: 120, enterkeyhint: 'go', placeholder: t('Стиль чи пісня: блюз, AC/DC — Back in Black…'), 'aria-label': t('Звук на всю дошку') });
-  const soundBtn = h('button', { type: 'button', class: 'btn mini pb-snd-go', onclick: () => pickSound() }, '✨ ', t('Підібрати'));
+  const soundBtn = h('button', { type: 'button', class: 'btn mini with-ico pb-snd-go', onclick: () => pickSound() }, icon('spark'), h('span', {}, t('Підібрати')));
   soundInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); pickSound(); } });
   const sounds = () => board.sounds ?? [];
   const curSound = () => sounds().find((s) => s.id === sound) ?? null;
@@ -468,8 +471,8 @@ export function boardScreen(boardId, api, { rebuild = null } = {}) {
       st?.tip ? h('span', { class: 'muted small' }, st.tip) : null,
       h('button', { type: 'button', class: 'btn mini', onclick: () => toggleInSound(s.id, g.id) }, st?.on ? t('Вимкнути в цьому звуці') : t('Увімкнути в цьому звуці')));
   };
-  const power = h('div', { class: 'pb-power' });
-  const tray = h('div', { class: 'pb-tray' });
+  const power = h('section', { class: 'pb-card pb-power' });
+  const tray = h('section', { class: 'pb-card pb-tray' });
 
   const rotate = (id) => {
     const r = rig.find((x) => x.id === id);
@@ -500,7 +503,7 @@ export function boardScreen(boardId, api, { rebuild = null } = {}) {
     persist();
     paint();
   };
-  const endName = (end) => ({ IN: t('🎸 Гітара'), AMP: t('🔊 Підсилювач'), SEND: `${hostName()} (SEND)`, RET: `${hostName()} (RETURN)` })[end] ?? short(api.findGear(end), api);
+  const endName = (end) => ({ IN: t('Гітара'), AMP: t('Підсилювач'), SEND: `${hostName()} (SEND)`, RET: `${hostName()} (RETURN)` })[end] ?? short(api.findGear(end), api);
   const hostName = () => { const g = api.findGear(board.loopHost); return g ? short(g, api) : ''; };
   /** Новий порядок кабелів; назад — одним дотиком. */
   const rewire = (next, text) => {
@@ -596,11 +599,12 @@ export function boardScreen(boardId, api, { rebuild = null } = {}) {
 
   const chainChip = (r, signal) => {
     const g = api.findGear(r.id);
+    const pic = g.topThumb || api.findPhoto(g.photoId)?.thumb;
     const chip = h('button', {
       type: 'button', class: `pb-chip${signal.loop.includes(r) ? ' loop' : ''}${r.id === signal.host ? ' host' : ''}${r.id === selected ? ' on' : ''} ${sndClass(curSound(), r.id)}`,
       role: 'listitem', dataset: { id: r.id },
       onclick: () => { if (pick) { pickEnd(r.id); return; } selected = selected === r.id ? null : r.id; paint(); },
-    }, short(g, api));
+    }, pic ? h('img', { src: pic, alt: '', draggable: 'false' }) : null, h('span', {}, short(g, api)));
     chip.addEventListener('pointerdown', (e) => chipDrag(chip, e));
     return chip;
   };
@@ -642,8 +646,8 @@ export function boardScreen(boardId, api, { rebuild = null } = {}) {
 
   /** Кінець кабелю словами: гітара, підсилювач або педаль із гніздом SEND/RETURN. */
   const wireEnd = ([id, jack]) => {
-    if (id === 'IN') return t('🎸 Гітара');
-    if (id === 'AMP') return t('🔊 Підсилювач');
+    if (id === 'IN') return t('Гітара');
+    if (id === 'AMP') return t('Підсилювач');
     const g = api.findGear(id);
     return `${g ? short(g, api) : '?'}${{ send: ' (SEND)', ret: ' (RETURN)' }[jack] ?? ''}`;
   };
@@ -670,7 +674,7 @@ export function boardScreen(boardId, api, { rebuild = null } = {}) {
         : pick.from ? t('Куди вести кабель? Торкніться педалі на дошці') : t('Звідки вести кабель? Торкніться педалі на дошці')),
       h('div', { class: 'pb-sel-acts' },
         quick ? btn(t('Де була: {a} → {b}', { a: endName(quick[0]), b: endName(quick[1]) }), () => { const back = rig.map((r) => (r.id === id ? { ...r, off: false } : r)); pick = null; rewire(back, t('Знову в ланцюжку')); }, 'on') : null,
-        btn(endName(pick.from ? 'AMP' : 'IN'), () => pickEnd(pick.from ? 'AMP' : 'IN')),
+        btn([icon(pick.from ? 'amp' : 'guitar'), endName(pick.from ? 'AMP' : 'IN')], () => pickEnd(pick.from ? 'AMP' : 'IN')),
         loopHere && id !== board.loopHost ? btn(endName(pick.from ? 'RET' : 'SEND'), () => pickEnd(pick.from ? 'RET' : 'SEND')) : null, cancel)];
   };
   function paint() {
@@ -689,7 +693,8 @@ export function boardScreen(boardId, api, { rebuild = null } = {}) {
     }
     // Ланцюжок у порядку сигналу: петля — одразу після господаря
     const { signal, list: chain } = ordered();
-    strip.replaceChildren(h('span', { class: 'pb-chip-end' }, '🎸'), ...chain.map((r) => chainChip(r, signal)), h('span', { class: 'pb-chip-end' }, '🔊'));
+    strip.replaceChildren(h('span', { class: 'pb-chip-end' }, icon('guitar'), t('Гітара')), ...chain.map((r) => chainChip(r, signal)), h('span', { class: 'pb-chip-end out' }, icon('amp'), t('Підсилювач')));
+    chainCount.textContent = [t('{n} на дошці', { n: rig.length }), signal.loop.length ? t('у петлі: {n}', { n: signal.loop.length }) : null].filter(Boolean).join(' · ');
     const unplugged = rig.filter((x) => x.off);
     if (unplugged.length) strip.append(offRow);
     offRow.replaceChildren(h('span', { class: 'muted small' }, t('Без кабелів:')), ...unplugged.map((x) => h('button', {
@@ -700,6 +705,7 @@ export function boardScreen(boardId, api, { rebuild = null } = {}) {
     soundBtn.disabled = soundBusy;
     soundBtn.lastChild.textContent = soundBusy ? t('Підбираю…') : t('Підібрати');
     fill(soundBox, rig.length ? [
+      h('div', { class: 'pb-card-head' }, h('h3', {}, icon('knobs'), t('Звук на всю дошку')), h('span', { class: 'pb-card-meta' }, t('ШІ поставить ручки'))),
       h('div', { class: 'pb-snd-row' }, soundInput, soundBtn),
       sounds().length ? h('div', { class: 'pb-snd-list' }, sounds().map((s) => h('button', {
         type: 'button', class: `pb-snd-chip${s.id === sound ? ' on' : ''}`, 'aria-pressed': String(s.id === sound),
@@ -714,24 +720,25 @@ export function boardScreen(boardId, api, { rebuild = null } = {}) {
     fill(selBar, (pick ? pickBar() : wire ? [
       h('b', { class: 'pb-sel-name' }, wireEnd(wire.a), ' → ', wireEnd(wire.b)),
       h('div', { class: 'pb-sel-acts' },
-        h('button', { type: 'button', class: 'btn mini', onclick: () => startPick({ from: wireKey(wire.a) }) }, t('Вести в інше місце')),
-        h('button', { type: 'button', class: 'btn mini', onclick: () => startPick({ to: wireKey(wire.b) }) }, t('Вести з іншого місця'))),
+        h('button', { type: 'button', class: 'btn mini', onclick: () => startPick({ from: wireKey(wire.a) }) }, icon('jackout'), t('Вести в інше місце')),
+        h('button', { type: 'button', class: 'btn mini', onclick: () => startPick({ to: wireKey(wire.b) }) }, icon('jackin'), t('Вести з іншого місця'))),
       h('span', { class: 'muted small' }, t('Або вставити між ними педаль:')),
       h('div', { class: 'pb-sel-acts' }, rig.filter((x) => x.id !== wire.a[0] && x.id !== wire.b[0] && !(wire.loop && x.id === board.loopHost)).sort((x, y) => Boolean(y.off) - Boolean(x.off))
-        .map((x) => h('button', { type: 'button', class: `btn mini${x.off ? ' on' : ''}`, onclick: () => plugInto(x.id, wire) }, x.off ? '🔌 ' : '', short(api.findGear(x.id), api)))),
+        .map((x) => h('button', { type: 'button', class: `btn mini${x.off ? ' on' : ''}`, onclick: () => plugInto(x.id, wire) }, x.off ? icon('plug') : null, short(api.findGear(x.id), api)))),
     ] : sel ? [
-      h('b', { class: 'pb-sel-name' }, api.gearTitle(sel)),
+      h('div', { class: 'pb-sel-top' }, h('b', { class: 'pb-sel-name' }, api.gearTitle(sel)), h('button', { type: 'button', class: 'pb-sel-x', 'aria-label': t('Зняти вибір'), onclick: () => { selected = null; paint(); } }, '✕')),
       cur ? soundPedal(cur, sel) : api.presets?.(sel) ?? null,
-      h('div', { class: 'pb-sel-acts' },
-        h('button', { type: 'button', class: `btn mini${r.off ? ' on' : ''}`, onclick: () => (r.off ? startPick({ to: sel.id, fresh: sel.id }) : unplug(sel.id)) }, '🔌 ', r.off ? t('Підключити') : t('Відключити')),
-        r.off ? null : h('button', { type: 'button', class: 'btn mini', onclick: () => startPick({ to: sel.id }) }, t('Вхід: звідки')),
-        r.off ? null : h('button', { type: 'button', class: 'btn mini', onclick: () => startPick({ from: sel.id }) }, t('Вихід: куди')),
-        h('button', { type: 'button', class: 'btn mini', onclick: () => rotate(sel.id) }, '↻ ', t('Повернути')),
-        r.off ? null : board.loopHost !== sel.id ? h('button', { type: 'button', class: `btn mini${r.loop ? ' on' : ''}`, onclick: () => toggleLoop(sel.id) }, r.loop ? t('З петлі') : t('У петлю')) : null,
-        r.off ? null : h('button', { type: 'button', class: 'btn mini', onclick: () => setHost(sel.id) }, board.loopHost === sel.id ? t('Без петлі') : t('Петля через неї')),
-        h('button', { type: 'button', class: 'btn mini', onclick: () => api.gearDetail(sel.id) }, t('Картка')),
-        h('button', { type: 'button', class: 'btn mini quiet danger', onclick: () => remove(sel.id) }, t('Прибрати'))),
-    ] : rig.length ? [h('span', { class: 'muted small' }, t('Тягніть педаль пальцем; дотик — дії, два дотики — поворот; дотик до кабелю — перевести його або вставити педаль. Гітара праворуч, підсилювач ліворуч'))] : []));
+      h('div', { class: 'pb-sel-acts pb-sel-cables' },
+        h('button', { type: 'button', class: `btn mini${r.off ? ' on' : ''}`, onclick: () => (r.off ? startPick({ to: sel.id, fresh: sel.id }) : unplug(sel.id)) }, icon(r.off ? 'plug' : 'unplug'), r.off ? t('Підключити') : t('Відключити')),
+        r.off ? null : h('button', { type: 'button', class: 'btn mini', onclick: () => startPick({ to: sel.id }) }, icon('jackin'), t('Вхід: звідки')),
+        r.off ? null : h('button', { type: 'button', class: 'btn mini', onclick: () => startPick({ from: sel.id }) }, icon('jackout'), t('Вихід: куди'))),
+      h('div', { class: 'pb-sel-acts pb-sel-more' },
+        h('button', { type: 'button', class: 'btn mini', onclick: () => rotate(sel.id) }, icon('rotate'), t('Повернути')),
+        r.off ? null : board.loopHost !== sel.id ? h('button', { type: 'button', class: `btn mini${r.loop ? ' on' : ''}`, onclick: () => toggleLoop(sel.id) }, icon('loop'), r.loop ? t('З петлі') : t('У петлю')) : null,
+        r.off ? null : h('button', { type: 'button', class: 'btn mini', onclick: () => setHost(sel.id) }, icon('host'), board.loopHost === sel.id ? t('Без петлі') : t('Петля через неї')),
+        h('button', { type: 'button', class: 'btn mini', onclick: () => api.gearDetail(sel.id) }, icon('note'), t('Картка')),
+        h('button', { type: 'button', class: 'btn mini quiet danger', onclick: () => remove(sel.id) }, icon('delete'), t('Прибрати'))),
+    ] : rig.length ? [h('span', { class: 'muted small' }, t('Тягніть педалі пальцем. Дотик до педалі або кабелю — що з ними зробити, подвійний — поворот.'))] : []));
 
     const rest = api.pedals().filter((g) => !rig.some((x) => x.id === g.id));
     // Порожня дошка: що це дає і одна головна кнопка замість смугастого прямокутника
@@ -763,16 +770,17 @@ export function boardScreen(boardId, api, { rebuild = null } = {}) {
       const tile = (label, value, sub, cls = '') => h('div', { class: `pb-tile${cls ? ` ${cls}` : ''}` }, h('span', { class: 'pb-tile-l' }, label), h('b', {}, value), sub ? h('span', { class: 'pb-tile-s' }, sub) : null);
       summary.replaceChildren(
         tile(t('Місце'), bad.size ? t('Налазять: {n}', { n: bad.size }) : leftOut ? t('Не влізли: {n}', { n: leftOut }) : t('Влазить ✓'),
-          [t('зайнято {p}%', { p: pct }), leftOut ? t('потрібна дошка більша') : rest.length ? t('ще {n} не на дошці', { n: rest.length }) : null].filter(Boolean).join(' · '), bad.size || leftOut ? 'warn' : 'ok'),
-        tile(t('Патч-кабелі'), fmt.num(patch), t('і 2 довгі: від гітари й до підсилювача')),
+          t('зайнято {p}%', { p: pct }), bad.size || leftOut ? 'warn' : 'ok'),
+        tile(t('Патч-кабелі'), fmt.num(patch), t('і 2 довгі')),
         tile(t('Живлення'), psuMa > 0 ? `${fmt.num(p.total)} / ${fmt.num(psuMa)} ${t('мА')}` : `${fmt.num(p.total)} ${t('мА')}`,
-          over ? t('блока не вистачає') : p.unknown.length ? t('без даних: {n} — впишіть нижче', { n: p.unknown.length }) : psuMa > 0 ? t('вистачає ✓') : t('струм блока не записано'),
-          over ? 'warn' : p.unknown.length || !(psuMa > 0) ? '' : 'ok'),
-        tile(t('Порядок'), t('{n} на дошці', { n: rig.length }), signal.loop.length ? t('у петлі ефектів: {n}', { n: signal.loop.length }) : t('гітара → … → підсилювач')));
+          over ? t('блока не вистачає') : p.unknown.length ? t('без даних: {n}', { n: p.unknown.length }) : psuMa > 0 ? t('вистачає ✓') : t('струм блока не записано'),
+          over ? 'warn' : p.unknown.length || !(psuMa > 0) ? '' : 'ok'));
     }
     chainHead.hidden = !rig.length;
     strip.hidden = !rig.length;
+    chainCard.hidden = !rig.length;
     selBar.hidden = !selBar.childElementCount;
+    selBar.classList.toggle('active', Boolean(pick || wire || sel));
     tools.querySelectorAll('.pb-when-rig').forEach((b) => { b.hidden = !rig.length; });
 
     // Струм, якого бракує, — тут же, полем: сума й «вистачає» перераховуються самі
@@ -788,11 +796,13 @@ export function boardScreen(boardId, api, { rebuild = null } = {}) {
     const missing = [...(psu && !(psuMa > 0) ? [[psu, true]] : []), ...p.unknown.map((g) => [g, false])];
     power.hidden = !rig.length;
     fill(power, (rig.length ? [
-      h('div', { class: `pb-power-head${over ? ' warn' : ''}` },
-        h('b', {}, t('Живлення')),
-        h('span', {}, psuMa > 0 ? t('{a} з {b} мА блока', { a: fmt.num(p.total), b: fmt.num(psuMa) }) : psu ? t('{a} мА з відомих', { a: fmt.num(p.total) }) : t('блок живлення не записано в «Техніці»'))),
+      h('div', { class: `pb-card-head pb-power-head${over ? ' warn' : ''}` },
+        h('h3', {}, icon('bolt'), t('Живлення')),
+        h('span', { class: 'pb-card-meta' }, psuMa > 0 ? t('{a} з {b} мА блока', { a: fmt.num(p.total), b: fmt.num(psuMa) }) : psu ? t('{a} мА з відомих', { a: fmt.num(p.total) }) : t('блок живлення не записано в «Техніці»'))),
+      psuMa > 0 ? h('div', { class: `pb-meter${over ? ' warn' : ''}`, 'aria-hidden': 'true' }, h('i', { style: `width:${Math.min(100, Math.round((p.total / psuMa) * 100))}%` })) : null,
       missing.length ? h('details', { class: 'pb-ma', open: missing.length <= 6 },
-        h('summary', { class: 'small' }, t('Не записано струм: {n} — впишіть з наклейки чи інструкції', { n: missing.length })),
+        h('summary', { class: 'small' }, t('Не записано струм: {n}', { n: missing.length })),
+        h('p', { class: 'pb-card-hint' }, t('Є на наклейці педалі або в інструкції')),
         ...missing.map(([g, isPsu]) => maRow(g, isPsu))) : null,
       // Виходи блока записані — розводка «вихід → педалі»; ні — поле, щоб їх вписати
       ...(psu ? outsBlock(psu, items) : []),
@@ -802,11 +812,12 @@ export function boardScreen(boardId, api, { rebuild = null } = {}) {
     ] : []));
 
     fill(tray, (rest.length && rig.length ? [
-      h('div', { class: 'pb-tray-head' }, h('span', {}, t('Не на дошці: {n}', { n: rest.length })),
-        h('button', { type: 'button', class: 'btn mini', onclick: autoLayout }, t('Розкласти всі'))),
-      leftOut ? h('p', { class: 'pb-left small warn-text' }, t('Не влізли на {w} × {l} см: {n}. ', { w: fmt.num(view.size[0]), l: fmt.num(view.size[1]), n: leftOut }),
-        h('button', { type: 'button', class: 'linkish', onclick: repackAll }, t('Укласти всі щільніше')), ' · ',
-        h('button', { type: 'button', class: 'linkish', onclick: sizeSheet }, t('Змінити розмір дошки'))) : null,
+      h('div', { class: 'pb-card-head pb-tray-head' }, h('h3', {}, icon('tray'), t('Не на дошці')), h('span', { class: 'pb-card-meta' }, fmt.num(rest.length)),
+        h('button', { type: 'button', class: 'pb-link-btn', onclick: autoLayout }, t('Розкласти всі'))),
+      leftOut ? h('p', { class: 'pb-left small warn-text' }, t('Не влізли на {w} × {l} см: {n}', { w: fmt.num(view.size[0]), l: fmt.num(view.size[1]), n: leftOut })) : null,
+      leftOut ? h('div', { class: 'pb-sel-acts pb-left-acts' },
+        h('button', { type: 'button', class: 'btn mini', onclick: repackAll }, icon('pack'), t('Укласти щільніше')),
+        h('button', { type: 'button', class: 'btn mini', onclick: sizeSheet }, icon('ruler'), t('Більша дошка'))) : null,
       h('div', { class: 'pb-tray-row' }, rest.map((g) => {
         const thumb = g.topThumb || api.findPhoto(g.photoId)?.thumb;
         return h('button', { type: 'button', class: 'pb-tray-item', onclick: () => add(g), 'aria-label': t('На дошку: {name}', { name: api.gearTitle(g) }) },
@@ -846,8 +857,9 @@ export function boardScreen(boardId, api, { rebuild = null } = {}) {
     let rows = (psu.outs?.length ? psu.outs : [{ n: api.num(psu.outputs) || '', mA: '', v: '9' }]).map((x) => ({ ...x }));
     const el = h('div', { class: 'pb-outs-edit' });
     const read = () => { rows = [...el.querySelectorAll('.pb-outs-row')].map((r) => ({ n: r.querySelector('[name=n]').value, mA: r.querySelector('[name=mA]').value, v: r.querySelector('[name=v]').value })); };
-    const draw = () => el.replaceChildren(
-      h('p', { class: 'small' }, h('b', {}, t('Виходи блока')), ' ', h('span', { class: 'muted' }, t('— з інструкції: розкладу педалі по них. Напр. 6 × 100 мА 9 В і 2 × 300 мА 9/12 В'))),
+    const draw = () => { el.replaceChildren(
+      h('b', { class: 'pb-sub' }, t('Виходи блока')),
+      h('p', { class: 'pb-card-hint' }, t('Впишіть з інструкції, і педалі розкладуться по виходах. Наприклад, 6 × 100 мА 9 В')),
       ...rows.map((r, i) => h('div', { class: 'pb-outs-row' },
         h('input', { name: 'n', type: 'number', inputmode: 'numeric', min: '1', step: '1', value: r.n ?? '', placeholder: t('скільки'), 'aria-label': t('Скільки таких виходів') }),
         h('span', {}, '×'),
@@ -864,6 +876,8 @@ export function boardScreen(boardId, api, { rebuild = null } = {}) {
           outsEdit = false;
           await api.save({ gear: { put: [{ ...api.findGear(psu.id), outs, outputs: outs.reduce((s, o) => s + o.n, 0) }] } });
         } }, t('Розкласти'))));
+      el.querySelectorAll('select').forEach((s) => selectPicker(s, t('Напруга'), { half: true }));
+    };
     draw();
     return el;
   }
@@ -907,10 +921,9 @@ export function boardScreen(boardId, api, { rebuild = null } = {}) {
   document.addEventListener('fullscreenchange', () => { if (full && !document.fullscreenElement) setFull(false); });
   const exitFull = h('button', { type: 'button', class: 'btn mini pb-full-exit', onclick: () => setFull(false) }, '✕ ', t('Звичайний вигляд'));
   const tools = h('div', { class: 'pb-tools' },
-    h('button', { type: 'button', class: 'btn mini quiet', onclick: sizeSheet, 'aria-label': t('Розмір дошки') }, `${fmt.num(view.size[0])} × ${fmt.num(view.size[1])} ${t('см')}`),
-    h('button', { type: 'button', class: 'btn mini quiet pb-when-rig', onclick: byLayout }, t('Порядок як на дошці')),
-    h('button', { type: 'button', class: 'btn mini quiet pb-when-rig', onclick: () => setFull(true) }, '⤢ ', t('На весь екран')),
-    api.ask ? h('button', { type: 'button', class: 'btn mini pb-ask pb-when-rig', onclick: () => api.ask(api.findGear(boardId)) }, '✨ ', t('Спитати ШІ про комутацію')) : null);
+    h('button', { type: 'button', class: 'btn mini quiet', onclick: sizeSheet, 'aria-label': t('Розмір дошки') }, icon('ruler'), `${fmt.num(view.size[0])} × ${fmt.num(view.size[1])} ${t('см')}`),
+    h('button', { type: 'button', class: 'btn mini quiet pb-when-rig', onclick: () => setFull(true) }, icon('expand'), t('На весь екран')));
+  if (api.ask) chainCard.append(h('button', { type: 'button', class: 'btn mini with-ico pb-ask', onclick: () => api.ask(api.findGear(boardId)) }, icon('spark'), h('span', {}, t('Спитати ШІ про комутацію'))));
   const sync = () => {
     const b = api.findGear(boardId);
     if (!b) return false;
@@ -925,7 +938,7 @@ export function boardScreen(boardId, api, { rebuild = null } = {}) {
     return true;
   };
   paint();
-  const root = h('div', { class: 'pb-sheet' }, exitFull, intro, stageWrap, selBar, soundBox, summary, tools, chainHead, strip, power, tray);
+  const root = h('div', { class: 'pb-sheet' }, exitFull, intro, stageWrap, tools, selBar, summary, chainCard, tray, soundBox, power);
   return { el: root, sync };
 }
 

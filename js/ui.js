@@ -1013,6 +1013,23 @@ const TOOL_ICON = {
   down: '<path d="M6 10l6 6 6-6"/>',
   // нотатка
   note: '<path d="M5 3h10l4 4v14H5z"/><path d="M9 11h6M9 15h6"/>',
+  // педалборд: штекер у розетці й вийнятий, вхід і вихід педалі, петля, розмір, живлення, ланцюжок, лоток, ручки
+  plug: '<path d="M9 3v5M15 3v5"/><path d="M6 8h12v3a6 6 0 0 1-12 0z"/><path d="M12 17v4"/>',
+  unplug: '<path d="M9 3v5M15 3v5"/><path d="M6 8h12v3a6 6 0 0 1-12 0z"/><path d="M12 17v4M4 4l16 16"/>',
+  jackin: '<rect x="11" y="4" width="9" height="16" rx="2"/><path d="M2.5 12H15M11.5 8.5 15 12l-3.5 3.5"/>',
+  jackout: '<rect x="4" y="4" width="9" height="16" rx="2"/><path d="M9 12h12.5M18 8.5l3.5 3.5-3.5 3.5"/>',
+  rotate: '<path d="M19.5 12a7.5 7.5 0 1 1-2.4-5.5"/><path d="M19.8 3v4.3h-4.3"/>',
+  loop: '<path d="M7 7h9a4 4 0 0 1 4 4v1M17 17H8a4 4 0 0 1-4-4v-1"/><path d="M9.5 4 6.5 7l3 3M14.5 14l3 3-3 3"/>',
+  host: '<rect x="7" y="9" width="10" height="11" rx="2"/><path d="M10 9V5a2 2 0 0 0-4 0M14 9V5a2 2 0 0 1 4 0"/>',
+  expand: '<path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/>',
+  ruler: '<rect x="2.5" y="8" width="19" height="8" rx="1.5"/><path d="M7 8v3.5M11 8v2.5M15 8v3.5M19 8v2.5"/>',
+  bolt: '<path d="M13 3 5 13.5h6L10 21l8-10.5h-6z"/>',
+  chain: '<circle cx="5" cy="12" r="2.3"/><circle cx="12" cy="12" r="2.3"/><circle cx="19" cy="12" r="2.3"/><path d="M7.3 12h2.4M14.3 12h2.4"/>',
+  tray: '<path d="M4 13 6.5 5h11L20 13v6H4z"/><path d="M4 13h5l1 2.5h4l1-2.5h5"/>',
+  knobs: '<path d="M6 4v5M6 14v6M12 4v9M12 18v2M18 4v2M18 11v9"/><circle cx="6" cy="11.5" r="2.4"/><circle cx="12" cy="15.5" r="2.4"/><circle cx="18" cy="8.5" r="2.4"/>',
+  pack: '<path d="M4 4h16v16H4zM12 4v16M4 12h16"/>',
+  guitar: '<path d="M20 3.5 12.6 11"/><path d="M18.2 2.8l3 3"/><path d="M12.8 11.2c1.6 1.8 1 3.4-.4 4.2-1 .6-1.1 1.2-1.5 2.4-.7 2.1-3.6 2.9-5.6.9s-1.200-4.900.900-5.600c1.200-.4 1.800-.5 2.400-1.500.8-1.400 2.600-2 4.200-.4z"/><circle cx="9" cy="15" r="1.2"/>',
+  amp: '<path d="M9 5V3.5h6V5"/><rect x="2.5" y="5" width="19" height="15" rx="2"/><path d="M2.5 10h19"/><path d="M6 7.5h.01M9 7.5h.01M12 7.5h.01M18 7.5h.01"/><path d="M6 13h12M6 15h12M6 17h12"/>',
   // рядок коду — конфіг
   code: '<path d="M8 7l-5 5 5 5M16 7l5 5-5 5M13.5 4l-3 16"/>',
 };
