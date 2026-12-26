@@ -1516,17 +1516,22 @@ body:has(.pb-full) { overflow: hidden; }
 .lr .chips { margin: 0 0 8px; }
 .lr .chips.segmented { margin-bottom: 8px; padding: 3px; }
 .lr .chips.segmented button { min-height: 38px; }
-.lr .lr-groups button { font-size: 13px; padding-inline: 2px; }
+.lr .lr-groups { display: flex; }
+.lr .lr-groups button { flex: 1 1 auto; font-size: 13px; padding-inline: 2px; }
 .lr svg { display: block; width: 100%; height: auto; }
 .lr-map { margin-bottom: 6px; }
 .lr-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
 .lr-head b { font-size: 15px; }
 .lr-head .chips { flex: none; margin: 0; }
 .lr-head .chips.segmented button { min-height: 32px; padding-inline: 14px; }
-.lr-zone { fill: var(--surface-2); stroke: var(--line); cursor: pointer; }
-.lr-zone.on { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1.5; }
-.lr-zone-n { fill: var(--muted); font: 800 13px system-ui, sans-serif; text-anchor: middle; pointer-events: none; }
-.lr-zone-n.on { fill: var(--accent-2); }
+.lr-zone { fill: var(--accent-soft); stroke: var(--accent); stroke-dasharray: 3 3; opacity: .55; }
+.lr-zone.on { stroke-width: 1.5; stroke-dasharray: none; opacity: 1; }
+.lr-pin { fill: var(--text); }
+.lr-pin.root { fill: var(--fill); stroke: var(--text); }
+.lr-svg-t.on { fill: var(--accent-2); font-weight: 800; font-size: 12px; }
+.lr-map > svg { cursor: pointer; }
+.lr-head .lr-boxes { flex: 1; }
+.lr-head .chips.lr-boxes button { padding-inline: 0; }
 .lr-items button { display: grid; align-content: center; gap: 1px; min-height: 44px; padding: 5px 12px; font-size: 14px; line-height: 1.2; text-align: left; border-radius: 12px; }
 .lr-items small { font-size: 12px; font-weight: 500; opacity: .75; }
 .lr-card { padding: 10px 12px 12px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); box-shadow: var(--shadow); }
@@ -1552,16 +1557,16 @@ body:has(.pb-full) { overflow: hidden; }
 .lr-opts { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 6px; }
 .lr-opts button { flex: 1 1 auto; min-height: 40px; padding: 4px 10px; border: 1px solid var(--line); border-radius: 12px; background: none; color: var(--muted); font-size: 13px; font-weight: 600; cursor: pointer; }
 .lr-opts button[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-2); }
-/* Довгий таб — вікно на три рядки: «Слухати» й гриф лишаються на екрані, рядок під'їжджає сам */
+/* Довгий таб — вікно на два рядки (на комп'ютері три): «Слухати» й гриф лишаються на екрані, рядок під'їжджає сам */
 .lr-card { container-type: inline-size; }
-.lr-tab { max-height: calc(var(--row) * 305cqw); overflow-y: auto; scrollbar-width: thin; }
+.lr-tab { max-height: calc(var(--row) * 205cqw); overflow-y: auto; scrollbar-width: thin; }
 .lr-tab svg + svg { margin-top: 4px; }
 .lr-tab .n rect { fill: var(--surface); }
 .lr-tab .n text { fill: var(--text); font: 700 13px ui-monospace, Consolas, monospace; text-anchor: middle; }
 .lr-tab .n .tech { fill: var(--accent-2); font-size: 11px; }
 .lr-tab .n.hit rect { fill: var(--buy); }
 .lr-tab .n.hit text { fill: #10200e; }
-.lr-tab .bar { stroke: var(--muted); }
+.lr-barline { stroke: var(--muted); stroke-width: 1.5; }
 .lr-note { margin: 8px 0 0; font-size: 14px; }
 .lr-list { margin: 8px 0 0; padding-left: 20px; font-size: 14px; }
 .lr-list li + li { margin-top: 3px; }
@@ -1600,7 +1605,7 @@ body:has(.lr-full) { overflow: hidden; }
   .lr-full .lr-tab { grid-area: 3 / 1 / auto / -1; max-height: calc(var(--row) * (100vw - 20px)); overflow-y: auto; scrollbar-width: none; }
   .lr-full .lr-form { grid-area: 4 / 1 / auto / -1; grid-template-columns: repeat(12, 1fr); margin: 0; }
   .lr-full .lr-form span { padding: 2px 0; font-size: 12px; }
-  .lr-full :is(.lr-note, .lr-list, .lr-head) { display: none; }
+  .lr-full :is(.lr-note, .lr-swing, .lr-origin, .lr-list, .lr-head) { display: none; }
 }
 /* Комп'ютер: вибір ліворуч, приклад праворуч — усе видно без прокрутки */
 @media (min-width: 1000px) {
@@ -1621,3 +1626,15 @@ span.lr-spot { padding-left: 8px; }
 .lr-spot em { color: var(--accent-2); font-style: normal; }
 .lr-dot.key circle { stroke: var(--accent-2); stroke-width: 2.6; }
 .lr-dot.key.root circle { stroke: var(--text); }
+/* Ритм під табом і походження прикладу */
+.lr-stem, .lr-beam { stroke: var(--text); stroke-width: 1.3; }
+.lr-beam { stroke-width: 2.4; }
+.lr-hold { stroke: var(--accent); stroke-width: 3; stroke-linecap: round; }
+.lr-tuple { fill: var(--accent-2); font: 700 9px system-ui, sans-serif; text-anchor: middle; }
+.lr-count { fill: var(--text); font: 700 11px system-ui, sans-serif; text-anchor: middle; }
+.lr-count.held { fill: var(--muted); font-weight: 500; }
+.lr-count.hit { fill: var(--buy); }
+.lr-swing, .lr-origin { margin: 8px 0 0; font-size: 13px; color: var(--muted); }
+.lr-swing b { color: var(--accent-2); }
+.lr-origin a { display: inline-block; padding: 6px 0; color: var(--accent-2); }
+@media (min-width: 1000px) { .lr:not(.lr-full) .lr-tab { max-height: calc(var(--row) * 305cqw); } }

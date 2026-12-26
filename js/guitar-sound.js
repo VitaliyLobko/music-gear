@@ -16,7 +16,7 @@ export function voices(cols, drop = false) {
   const live = {};
   for (const c of cols) {
     for (const n of c.notes) {
-      const seg = { t: c.t, dur: c.dur, from: n.pre ? bent(n, drop) : midi(n, drop), to: bent(n, drop), tech: n.tech, vib: n.vib, bend: Boolean(n.bend) && !n.pre };
+      const seg = { t: c.t, dur: c.dur, from: n.pre ? bent(n, drop) : midi(n, drop), to: bent(n, drop), tech: n.tech, grace: n.grace == null ? 0 : n.grace - n.f, vib: n.vib, bend: Boolean(n.bend) && !n.pre };
       if (n.tech && live[n.s]) { live[n.s].segs.push(seg); continue; }
       live[n.s] = { t: c.t, pm: n.pm, dead: n.dead, segs: [seg], many: c.notes.length };
       out.push(live[n.s]);
@@ -39,6 +39,7 @@ export function pitchAt(v, sec, at) {
   let m = s.to;
   if (s.bend) m = s.from + (s.to - s.from) * ease(x / Math.min(0.22, len * 0.45));
   else if (s.tech === 'r') { const p = v.segs[i - 1].to; m = p + (s.to - p) * ease(x / Math.min(0.14, len * 0.5)); }
+  if (s.grace) m += s.grace * (1 - ease((x - 0.03) / Math.min(0.08, len * 0.3)));
   // Слайд їде наприкінці попередньої ноти, щоб прийти точно на долю
   if (next?.tech === 's') { const g = Math.min(0.09, len * 0.4); m += (next.from - m) * ease((x - (len - g)) / g); }
   const settle = s.bend ? 0.3 : 0.16;
@@ -204,6 +205,8 @@ let ctx = null;
 let master = null;
 let now = null;
 
+/** Під блюз рівні восьмі звучать «довга — коротка». */
+export const swings = (feel, cols) => feel === 'blues' && swingable(cols);
 const swingable = (cols) => cols.every((c) => Math.abs(c.t * 2 - Math.round(c.t * 2)) < 1e-6);
 /** Шафл: друга восьма приходить на третю частину тріолі. */
 const swung = (b) => { const w = Math.floor(b + 1e-9); const x = b - w; return w + (x < 0.5 ? x * 4 / 3 : 2 / 3 + (x - 0.5) * 2 / 3); };
@@ -222,7 +225,7 @@ export function play(opts, onStop) {
   const comp = new DynamicsCompressorNode(ctx, { threshold: -14, ratio: 4 });
   master.connect(comp).connect(ctx.destination);
   const spb = 60 / opts.bpm;
-  const warp = opts.feel === 'blues' && swingable(opts.cols) ? swung : (b) => b;
+  const warp = swings(opts.feel, opts.cols) ? swung : (b) => b;
   const at = (b) => warp(b) * spb;
   const input = rig(ctx, opts.tone, master);
   const length = lengthOf(opts.cols);
