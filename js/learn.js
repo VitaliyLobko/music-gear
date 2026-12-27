@@ -15,7 +15,8 @@ import { whyOf } from './theory-why.js';
 import { autoSteps, ownSteps } from './how-data.js';
 import { LESSONS, lessonFor } from './theory-data.js';
 import { addMine, dropMine, mine, mineFiles } from './mine.js';
-import { isDone, toggleDone } from './progress.js';
+import { daySeconds, isDone, lastPlayed, logPlay, toggleDone } from './progress.js';
+import { clockText, compose, dayOf, FREE, SIZES, WARM, weekDays } from './today.js';
 import { pin } from './course-notes.js';
 import { addFiles, courseScreen, hasVideo, known, open as openCourse, phone, remembered, showModule, watchFiles } from './course.js';
 
@@ -118,7 +119,7 @@ export function learnScreen() {
 }
 
 /** Пішли з вкладки — тиша і звичайний вигляд. */
-export function leave() { drop(); stop(); track.stop(); course?.pause(); if (full) setFull(false); }
+export function leave() { flushTime(); drop(); stop(); track.stop(); course?.pause(); if (full) setFull(false); }
 
 // ---------- на весь екран: альбомна орієнтація ----------
 
@@ -215,6 +216,7 @@ document.addEventListener('keydown', (e) => {
   // Пробіл керує тим, що востаннє вмикали: мінусом чи прикладом
   if (e.key === ' ') { e.preventDefault(); if (e.repeat) return; if (track.playing() || (trackOpen && byTrack && !playing())) track.toggle(); else root.querySelector('.lr-play .btn').click(); return; }
   const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+  if (step && inSession()) { e.preventDefault(); goStage(plan().at + step); return; }
   const list = items();
   const to = step && list[Math.max(0, list.findIndex((x) => x.id === ui.item[slot()])) + step];
   if (to) { e.preventDefault(); set({ item: { ...ui.item, [slot()]: to.id } }); }
@@ -689,7 +691,7 @@ const home = () => ui.tab === 'courses' && !ui.ex;
 const ownGroups = () => (mine()?.groups ?? []).filter((g) => g.course === ui.course);
 
 /** Курси — план за модулями, вправи — усе, що є, за розділами. */
-const tabs = () => segmented([...Object.entries(COURSES).map(([k, [name]]) => [k, t(name)]), ['drills', t('Вправи')], ['theory', t('Теорія')]], ui.tab === 'courses' ? ui.course : ui.tab, (v) => {
+const tabs = () => segmented([['theory', t('Теорія')], ['drills', t('Вправи')], ...Object.entries(COURSES).map(([k, [name]]) => [k, t(name)])], ui.tab === 'courses' ? ui.course : ui.tab, (v) => {
   track.stop();
   set(v === 'theory' ? { tab: v, from: null } : v === 'drills' ? { tab: v, ex: false, pick: true, ...(ui.part === 'mine' ? { part: 'solo' } : {}) } : { tab: 'courses', course: v, ex: false });
   window.scrollTo(0, 0);
@@ -746,8 +748,9 @@ function courseHome() {
   const spare = own.filter((g) => !plan.some((m) => m.n === g.module));
   return [
     h('div', { class: 'lr-top' }, tabs(),
-      there ? h('button', { type: 'button', class: 'btn primary lr-go-on', onclick: () => goTo(last.to) }, t('Продовжити: {name}', { name: last.name })) : null,
+      there ? h('button', { type: 'button', class: 'btn lr-go-on', onclick: () => goTo(last.to) }, t('Продовжити: {name}', { name: last.name })) : null,
       h('small', {}, t('Вийшло {a} з {b}', { a: passed(all), b: all.length }))),
+    todayCard(),
     ui.course === 'blues' && !known() ? h('section', { class: 'lr-mod lr-video' }, h('h3', {}, t('Уроки з відео')),
       h('p', {}, phone() ? t('Папка з уроками на телефоні чи флешці — «Вибрати папку», там потім «Зберегти все». Окремі файли, наприклад із Telegram, — «Додати файли».') : t('Вибери папку з уроками марафону: відео відкриється поруч із вправою.')),
       h('div', { class: 'lr-mod-go' }, h('button', { type: 'button', class: 'own', onclick: () => startCourse() }, t('Вибрати папку')),
@@ -767,6 +770,196 @@ function courseHome() {
   ];
 }
 
+// ---------- «Сьогодні»: заняття з чотирьох етапів ----------
+
+const KIND = { warm: 'Розминка', main: 'Головне', lick: 'Лик', solo: 'Соло', repeat: 'Повторення', free: 'Своє' };
+let session = null; // план заняття, що йде: екран вправи показує етап і час
+let paused = false;
+let heard = 0; // секунди, ще не записані в день
+let beat = 0;
+const inSession = () => Boolean(session) && ui.tab === 'courses' && ui.ex && !course;
+
+/** Сьогоднішнє заняття цього курсу; учорашнє недогране не тягнеться. */
+function plan() {
+  const day = dayOf();
+  // Опівночі заняття не обривається: новий день — коли його вже закрили
+  if (ui.today?.day !== day && !session) ui.today = { day };
+  ui.today[ui.course] ??= { size: ui.daySize ?? 20, swap: [0, 0, 0, 0], at: 0, spent: 0, stages: null, over: false };
+  return ui.today[ui.course];
+}
+
+/** Вправи, куди веде кнопка плану: { key, to, name }. */
+function targetsOf(to) {
+  const { part, box, group, topic: k, id } = to;
+  const list = part === 'solo' ? boxItems(BOXES.find((b) => b.n === box), group, ui.key) : SETS[part]?.[k] ?? [];
+  const keys = part === 'solo' ? `${box}-${group}` : `${part}-${k}`;
+  return list.filter((x) => !id || x.id === id).map((x) => ({ key: `${keys}/${x.id}`, name: x.name, to: part === 'solo' ? { part, box, group, id: x.id } : { part, topic: k, id: x.id } }));
+}
+
+function composeToday(p) {
+  const [, steps] = COURSES[ui.course];
+  const known2 = new Set();
+  const modules = steps.map((m) => [...ownGroups().filter((g) => g.module === m.n).map((g) => ({ part: 'mine', topic: g.id })), ...m.go.map(([, to]) => to)]
+    .flatMap((to) => (to.part === 'mine' && !mine() ? [] : targetsOf(to))).filter((x) => !known2.has(x.key) && known2.add(x.key)));
+  const lastTo = ui.last?.[ui.course]?.to;
+  const lastKey = lastTo && (lastTo.part !== 'mine' || mine()) ? targetsOf(lastTo)[0]?.key : '';
+  const at = modules.findIndex((list) => list.some((x) => x.key === lastKey));
+  // «Теорія» марафону без номера — довідка, з неї не починають
+  const from = at >= 0 ? at : steps.findIndex((m) => Number(m.n));
+  const licksTo = (i) => {
+    const seen = steps.slice(0, i + 1).flatMap((m) => m.go.map(([, to]) => to));
+    const boxes = [...new Set([1, ...seen.filter((to) => to.part === 'solo').map((to) => to.box)])];
+    const solos = ui.course === 'metal' ? seen.filter((to) => to.part === 'improv').flatMap(targetsOf) : [];
+    return [...solos, ...boxes.flatMap((box) => ['licks', 'wheels'].flatMap((group) => targetsOf({ part: 'solo', box, group })))];
+  };
+  return compose({ modules, from, licksTo, warm: WARM[ui.course].flatMap(targetsOf), free: FREE[ui.course].flatMap(targetsOf), done: isDone, last: lastPlayed, swap: p.swap, size: p.size });
+}
+
+/** Зіграні секунди — у щоденник. */
+function flushTime() {
+  if (!session || heard < 1) return;
+  const sec = heard;
+  heard = 0;
+  logPlay(ui.today.day, session.stages[session.at].key, sec).catch((err) => console.warn(err.message));
+  keep();
+}
+
+/** М'який дзвін: час етапу вийшов. Гру не обриває. */
+function chime() {
+  if (rec) return;
+  const ctx = audio();
+  [[880, 0], [1318.5, 0.18]].forEach(([freq, at]) => {
+    const tone = new OscillatorNode(ctx, { frequency: freq });
+    const loud = new GainNode(ctx, { gain: 0 });
+    const from = ctx.currentTime + 0.05 + at;
+    loud.gain.setValueAtTime(0, from);
+    loud.gain.linearRampToValueAtTime(0.16, from + 0.01);
+    loud.gain.exponentialRampToValueAtTime(0.0005, from + 1.3);
+    tone.connect(loud).connect(ctx.destination);
+    tone.start(from);
+    tone.stop(from + 1.4);
+  });
+}
+
+function showTime() {
+  const x = plan().stages[plan().at];
+  root.querySelectorAll('.td-time').forEach((el) => { el.textContent = clockText(x.left); });
+  const bar = root.querySelector('.td-bar');
+  bar?.classList.toggle('over', x.left <= 0);
+  bar?.style.setProperty('--gone', String(Math.min(1, 1 - x.left / (x.min * 60))));
+}
+
+let tickAt = 0;
+function tick() {
+  const now = performance.now();
+  const sec = Math.min(2, (now - tickAt) / 1000);
+  tickAt = now;
+  if (!session) { clearInterval(beat); return; }
+  if (!inSession() || paused || document.hidden || !root.isConnected) return;
+  const p = plan();
+  const x = p.stages[p.at];
+  // Відійшов і забув: понад подвійний час етапу не рахується
+  if (x.left <= -x.min * 60) return;
+  const before = x.left;
+  x.left -= sec;
+  p.spent += sec;
+  heard += sec;
+  if (before > 0 && x.left <= 0) { chime(); keep(); }
+  if (heard > 30) flushTime();
+  showTime();
+}
+
+let awake = null;
+/** Екран не гасне, поки йде заняття: руки на гітарі. */
+function stayAwake(on) {
+  if (!on) { awake?.release(); awake = null; return; }
+  navigator.wakeLock?.request('screen').then((w) => { if (session) { awake?.release(); awake = w; } else w.release(); }).catch(() => {});
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden) flushTime(); else if (session) stayAwake(true); });
+
+function startSession() {
+  const p = plan();
+  if (!p.stages) p.stages = composeToday(p);
+  // Файл із власними прикладами могли прибрати
+  if (!p.stages.every((x) => (x.to.part !== 'mine' || mine()) && targetsOf(x.to).length)) Object.assign(p, { stages: composeToday(p), at: 0 });
+  audio(); // дзвін дозволено лише після дотику
+  session = p;
+  paused = false;
+  heard = 0;
+  tickAt = performance.now();
+  clearInterval(beat);
+  beat = setInterval(tick, 1000);
+  stayAwake(true);
+  track.stop();
+  goTo(p.stages[p.at].to);
+}
+
+/** Інший етап. Звук стихає: спершу подивитися, що грати. За останнім — кінець. */
+function goStage(i) {
+  const p = plan();
+  if (i < 0) return;
+  flushTime();
+  heard = 0;
+  drop();
+  stop();
+  track.stop();
+  if (full) setFull(false);
+  if (i >= p.stages.length) {
+    p.over = true;
+    session = null;
+    stayAwake(false);
+    set({ ex: false });
+    window.scrollTo(0, 0);
+    return;
+  }
+  p.at = i;
+  goTo(p.stages[i].to);
+}
+
+/** Під назвою вправи: час, пауза, наступний етап. */
+function stageBar(stage, goNext) {
+  const p = plan();
+  const hold = h('button', { type: 'button', class: 'td-hold', 'aria-pressed': String(paused), 'aria-label': t('Пауза заняття'), onclick: () => {
+    paused = !paused;
+    hold.setAttribute('aria-pressed', String(paused));
+    hold.firstChild.textContent = paused ? '▶' : '❚❚';
+  } }, h('i', { 'aria-hidden': 'true' }, paused ? '▶' : '❚❚'), h('b', { class: 'td-time' }, clockText(stage.left)));
+  return h('div', { class: `td-bar${stage.left <= 0 ? ' over' : ''}`, style: `--gone:${Math.min(1, 1 - stage.left / (stage.min * 60))}` },
+    hold,
+    h('div', { class: 'td-line', role: 'img', 'aria-label': t('Етап {a} з {b}', { a: p.at + 1, b: p.stages.length }) }, p.stages.map((x, i) => h('span', { class: i < p.at ? 'was' : i === p.at ? 'now' : '', style: `flex-grow:${x.min}` }))),
+    h('button', { type: 'button', class: 'td-next', onclick: goNext }, p.at + 1 < p.stages.length ? t('Далі') : t('Готово')));
+}
+
+/** Картка на головній курсу: з чого складається заняття і скільки зіграно за тиждень. */
+function todayCard() {
+  const p = plan();
+  const list = p.stages ?? composeToday(p);
+  const begun = Boolean(p.stages) && !p.over;
+  const week = weekDays();
+  const played = week.map(daySeconds);
+  const total = Math.round(played.reduce((a, b) => a + b, 0) / 60);
+  const change = (to) => { Object.assign(p, to); keep(); repaint(); };
+  const again = () => change({ stages: null, at: 0, spent: 0, over: false });
+  return h('section', { class: 'lr-mod td' },
+    h('h3', {}, p.over ? t('Готово: {n} хв', { n: Math.max(1, Math.round(p.spent / 60)) }) : t('Сьогодні'),
+      h('span', { class: 'td-week', role: 'img', 'aria-label': t('Цього тижня: {n} хв', { n: total }) }, ['П', 'В', 'С', 'Ч', 'П', 'С', 'Н'].map((d, i) => h('i', { class: `${played[i] >= 60 ? 'on' : ''}${week[i] === dayOf() ? ' now' : ''}` }, t(d))), total ? h('small', {}, t('{n} хв', { n: total })) : null)),
+    h('ol', { class: 'td-list' }, list.map((x, i) => {
+      const was = begun && i < p.at;
+      const mark = h('button', { type: 'button', class: `td-mark${isDone(x.key) ? ' on' : ''}`, 'aria-pressed': String(isDone(x.key)), onclick: async () => {
+        try { await toggleDone(x.key); } catch { toast(t('Не збереглося')); return; }
+        repaint();
+      } }, t('✓ Вийшло'));
+      return h('li', { class: was ? 'was' : begun && i === p.at ? 'now' : '' }, h('span', {}, t('{n} хв', { n: x.min })),
+        h('div', {}, h('small', {}, t(KIND[x.kind])), h('b', {}, t(x.name))),
+        p.over ? mark : begun ? null : h('button', { type: 'button', class: 'td-swap', 'aria-label': t('Інша вправа: {name}', { name: t(KIND[x.kind]) }), onclick: () => change({ swap: p.swap.map((n, k) => (k === i ? n + 1 : n)) }) }, '↻'));
+    })),
+    h('div', { class: 'td-go' },
+      p.over ? h('button', { type: 'button', class: 'btn', onclick: again }, t('Ще одне заняття'))
+        : h('button', { type: 'button', class: 'btn primary', onclick: startSession }, begun ? t('▶ Продовжити · {a} з {b}', { a: p.at + 1, b: list.length }) : t('▶ Почати')),
+      begun ? h('button', { type: 'button', class: 'btn', onclick: again }, t('Спочатку')) : null,
+      p.stages ? null : segmented(Object.keys(SIZES).map((n) => [n, t('{n} хв', { n })]), String(p.size), (n) => { ui.daySize = Number(n); change({ size: Number(n) }); }, 'td-size')));
+}
+
 /** Що відкрито з плану — щоб повернутися сюди наступного разу. */
 function remember(item) {
   const to = solo() ? { part: 'solo', box: ui.box, group: ui.group, key: ui.key, id: item.id } : { part: ui.part, topic: topic(), id: item.id };
@@ -781,6 +974,7 @@ function paint() {
   useNewSound(ui.sound !== 'old');
   cancelAnimationFrame(frame);
   if (ui.part === 'mine' && (!mine() || (ui.tab === 'drills' && !course))) { ui.part = 'solo'; ui.ex = false; }
+  if (session && (home() || ui.tab === 'drills' || course)) { flushTime(); session = null; stayAwake(false); }
   root.classList.toggle('lr-home', home());
   if (home()) {
     root.replaceChildren(...[...courseHome(), guide(t('З чого почати і що далі'), ROUTE), guide(t('Як читати таб і кнопки'), READING)].filter(Boolean));
@@ -1002,8 +1196,11 @@ function paint() {
   const written = ownSteps(item.id);
   const own = ui.part === 'mine' ? autoSteps(cols, noteNames('Am'), item.loose) : written && { steps: written.steps.map(moved), slip: moved(written.slip) };
   const b = curBox();
-  const next = nextStep(list, item);
-  const prev = prevStep(list, item);
+  const stage = inSession() ? plan().stages[plan().at] : null;
+  const near = (i) => { const x = plan().stages[i]; return x && [`${t(KIND[x.kind])}: ${t(x.name)}`]; };
+  const next = stage ? near(plan().at + 1) ?? [t('Завершити заняття')] : nextStep(list, item);
+  const prev = stage ? near(plan().at - 1) : prevStep(list, item);
+  const goNext = () => { if (stage) goStage(plan().at + 1); else stepOn(item, next); };
   const planned = ui.tab === 'courses';
   const back = { tab: ui.tab, ex: ui.ex };
   // Поруч із відео урок не відкрити: там лише пояснення
@@ -1018,10 +1215,10 @@ function paint() {
       lines.map((x) => h('p', {}, termed(t(x), toLesson, seen))),
       lesson && !course ? whyButton(lesson, back) : null);
   }
-  if (planned && !course) remember(item);
+  if (planned && !course && (!stage || stage.kind === 'main')) remember(item);
   const where = solo() ? `${t('Бокс {n}', { n: b.n })} · ${t(BOX_GROUPS.find(([k]) => k === ui.group)[1])}` : t(TOPICS[ui.part].find(([k]) => k === topic())?.[1] ?? '');
   const rare = [['improv', 'tech', 'mine'].includes(ui.part) ? null : ['fingers', 'Пальці'], ['low', 'На тон нижче']].filter(Boolean);
-  const goPrev = () => { if (list[0] === item) trail.pop(); set(prev[1]); window.scrollTo(0, 0); };
+  const goPrev = () => { if (stage) { goStage(plan().at - 1); return; } if (list[0] === item) trail.pop(); set(prev[1]); window.scrollTo(0, 0); };
   // Телефон: замість вкладок і списків — один рядок. Дотик до назви розгортає вибір
   const small = !wide.matches && !course;
   const shown0 = planned ? peek : ui.pick ?? true;
@@ -1033,8 +1230,9 @@ function paint() {
     planned ? h('button', { type: 'button', class: 'lr-turn', 'aria-label': t('До плану: {name}', { name: t(COURSES[ui.course][0]) }), onclick: () => { track.stop(); set({ ex: false }); window.scrollTo(0, 0); } }, '←') : null,
     h('button', { type: 'button', class: 'lr-now', 'aria-expanded': String(shown0), onclick: () => { if (planned) { peek = !peek; repaint(); } else set({ pick: !shown0 }); window.scrollTo(0, 0); } },
       h('b', {}, t(item.name)), h('small', {}, `${where} · ${t('{a} з {b}', { a: list.indexOf(item) + 1, b: list.length })} ${shown0 ? '▴' : '▾'}`)),
-    arrow(prev, '‹', 'Назад: {name}', goPrev), arrow(next, '›', 'Далі: {name}', () => stepOn(item, next))) : null;
-  root.replaceChildren(...[tabs(), bar, planned ? h('div', { class: 'lr-pick' },
+    arrow(prev, '‹', 'Назад: {name}', goPrev), arrow(next, '›', 'Далі: {name}', goNext)) : null;
+  if (bar && stage) bar.querySelector('.lr-now small').textContent = `${t(KIND[stage.kind])} · ${t('{a} з {b}', { a: plan().at + 1, b: plan().stages.length })} ${shown0 ? '▴' : '▾'}`;
+  root.replaceChildren(...[tabs(), bar, stage ? stageBar(stage, goNext) : null, planned ? h('div', { class: 'lr-pick' },
     h('div', { class: 'cr-head' }, h('button', { type: 'button', class: 'btn mini', onclick: () => { track.stop(); set({ ex: false }); window.scrollTo(0, 0); } }, `← ${t(COURSES[ui.course][0])}`), h('h2', {}, where === t(COURSES[ui.course][0]) ? t(item.name) : where)),
     itemRow) : h('div', { class: 'lr-pick' },
     segmented([['solo', t('Соло')], ['tech', t('Прийоми')], ['rhythm', t('Ритм')], ['improv', t('Імпровізація')]], ui.part, (part) => set({ part }), 'lr-parts'),
@@ -1091,7 +1289,7 @@ function paint() {
       } }, t('✓ Вийшло')),
       h('div', { class: 'lr-steps' },
         prev ? h('button', { type: 'button', class: 'btn lr-prev', 'aria-label': t('Назад: {name}', { name: t(prev[0]) }), onclick: goPrev }, '← ', h('span', {}, t(prev[0]))) : null,
-        next ? h('button', { type: 'button', class: 'btn lr-next', 'aria-label': t('Далі: {name}', { name: next[0] }), onclick: () => stepOn(item, next) }, h('span', {}, t('Далі: {name}', { name: next[0] })), ' →') : null)),
+        next ? h('button', { type: 'button', class: 'btn lr-next', 'aria-label': t('Далі: {name}', { name: next[0] }), onclick: goNext }, stage ? h('b', { class: 'td-time' }, clockText(stage.left)) : null, h('span', {}, t('Далі: {name}', { name: next[0] })), ' →') : null)),
     ui.part === 'improv' ? h('div', { class: 'lr-rules' }, h('h3', {}, t('Коли граєш своє')), h('ul', { class: 'lr-list' }, RULES[topic()].map((r) => h('li', {}, t(r))))) : null,
     planned ? null : guide(t('З чого почати і що далі'), ROUTE),
     guide(t('Як читати таб і кнопки'), READING),
