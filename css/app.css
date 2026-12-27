@@ -1946,8 +1946,10 @@ span.lr-spot { padding-left: 8px; }
 .lr-mod-go { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 .lr-mod a { display: inline-block; margin-right: 14px; padding: 8px 0 0; color: var(--accent-2); font-size: 13px; }
 .lr-hear { margin-top: 10px; padding: 8px 12px 2px; border: 1px solid var(--line); border-radius: 12px; }
-.lr-mod .lr-hear a { display: grid; gap: 2px; margin: 0; padding: 6px 0 8px; color: var(--text); text-decoration: none; }
-.lr-hear a + a { border-top: 1px solid var(--line); }
+.lr-song { display: flex; align-items: center; gap: 10px; }
+.lr-mod .lr-hear a { flex: 1; min-width: 0; display: grid; gap: 2px; margin: 0; padding: 6px 0 8px; color: var(--text); text-decoration: none; }
+.lr-song + .lr-song { border-top: 1px solid var(--line); }
+.lr-mod .lr-hear .lr-ug { flex: none; place-content: center; min-height: 44px; padding: 0 12px; border: 1px solid var(--line); border-radius: 10px; font-size: 13px; white-space: nowrap; }
 .lr-hear small, .lr-hear span { color: var(--muted); font-size: 13px; }
 .lr-hear b { font-size: 14px; line-height: 1.35; }
 .lr-top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }

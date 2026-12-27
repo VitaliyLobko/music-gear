@@ -783,8 +783,9 @@ function fold(id, open, head, body, cls = '') {
 }
 
 /** Пісні до модуля: кожна відкриває сам ролик на YouTube. */
-const songLink = ([artist, song, id, note]) => h('a', { href: `https://www.youtube.com/watch?v=${id}`, target: '_blank', rel: 'noopener' },
-  h('b', {}, `▶ ${artist} — «${song}»`), h('span', {}, t(note)));
+const songLink = ([artist, song, id, note, tab]) => h('div', { class: 'lr-song' },
+  h('a', { href: `https://www.youtube.com/watch?v=${id}`, target: '_blank', rel: 'noopener' }, h('b', {}, `▶ ${artist} — «${song}»`), h('span', {}, t(note))),
+  tab ? h('a', { class: 'lr-ug', href: `https://tabs.ultimate-guitar.com/tab/${tab}`, target: '_blank', rel: 'noopener', 'aria-label': t('Офіційний таб: {name}', { name: song }) }, t('Таб ↗')) : null);
 const hearCard = ([first, ...rest]) => h('div', { class: 'lr-hear' }, h('small', {}, t('Послухай')), songLink(first),
   rest.length ? h('details', { class: 'lr-more' }, h('summary', {}, t('Ще {n}', { n: rest.length })), rest.map(songLink)) : null);
 
