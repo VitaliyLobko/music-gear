@@ -1647,6 +1647,8 @@ body:has(.pb-full) { overflow: hidden; }
 .lr-now b, .lr-now small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lr-now b { font-size: 15px; line-height: 1.25; }
 .lr-now small { color: var(--muted); font-size: 12px; }
+/* Список відкрито: назва вже видна на вибраній кнопці */
+.lr-ph:not(.lr-closed, .lr-inside) > .lr-bar { display: none; }
 .lr-closed > :is(.lr-tabs, .lr-pick), .lr-inside > .lr-tabs, .lr-ph .cr-head { display: none; }
 .lr-help { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
 .lr-help > details { flex: 1 1 auto; margin: 0; }
@@ -1741,6 +1743,9 @@ body.lr-live { padding-bottom: 0; }
 .lr-live .lr-play { position: fixed; inset: auto 0 0; z-index: 17; margin: 0; padding: 10px 14px calc(10px + env(safe-area-inset-bottom)); border-top: 1px solid var(--piping); background: var(--bg); }
 .lr-live .lr-play .btn.primary { min-height: 64px; font-size: 20px; }
 .lr-live .lr-bpm button { height: 62px; }
+.lr-rotate { display: none; }
+.lr-live .lr-play:has(.lr-rotate) { grid-template-columns: minmax(0, 1fr) auto auto; }
+.lr-live .lr-rotate { display: grid; justify-items: center; align-content: center; gap: 2px; width: 62px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--text); font-size: 12px; cursor: pointer; }
 .lr-sound { margin: 10px 0 0; }
 .lr-full .lr-sound { display: none; }
 .lr-toggle { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 2px; border: 0; background: none; color: var(--muted); font-size: 14px; font-weight: 700; cursor: pointer; }

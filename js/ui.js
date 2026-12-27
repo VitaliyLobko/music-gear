@@ -96,6 +96,8 @@ let entries = 0;
 let waiting = false;
 let queued = false;
 let nextHash = null;
+// Записи шарів — той самий екран: відступ в історії не має смикати прокрутку
+history.scrollRestoration = 'manual';
 
 function settle() {
   queued = false;
@@ -129,15 +131,16 @@ window.addEventListener('popstate', () => {
   layers.pop()?.();
 });
 
-/** Запис в історії для шару: onBack — що зробити на «Назад». Повертає функцію — викликати, коли шар закрили самі. */
+/** Запис в історії для шару: onBack — що зробити на «Назад». Повертає функцію — викликати, коли шар закрили самі;
+ *  forget — адреса вже змінилася поверх шару (QR, NFC): запис лишається в минулому, відступати не можна. */
 export function backLayer(onBack) {
   layers.push(onBack);
   schedule();
-  return () => {
+  return (forget = false) => {
     const i = layers.lastIndexOf(onBack);
     if (i < 0) return;
     layers.splice(i, 1);
-    schedule();
+    if (forget) entries = Math.max(0, entries - 1); else schedule();
   };
 }
 

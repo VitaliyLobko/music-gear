@@ -1,5 +1,5 @@
 // Вкладка «Навчання»: соло за боксами, ритм та імпровізація. Приклад видно на грифі й у табі та чути.
-import { h, chips, scrollRow, selectOptions, selectPicker, toast } from './ui.js';
+import { h, backLayer, chips, scrollRow, selectOptions, selectPicker, toast } from './ui.js';
 import { t } from './i18n.js';
 import { BOXES, BOX_GROUPS, STRINGS, RHYTHM, IMPROV, TECH, HOW, ROUTE, RULES, boxItems, boxNotes, boxShift, handOf, KEYS, noteNames, parse, shiftNote, tonicOf } from './lesson-data.js';
 import { audio, bandVolume, clock, play, stop, playing, position, ping, midi, swings, tuneDown, tunedDown, useNewSound } from './guitar-sound.js';
@@ -51,7 +51,7 @@ const READING = [
     '«Моя черга» — після прикладу стільки ж тиші: повтори сам, і так по колу.',
     '«Темп ×½» — удвічі повільніше. «ціль» під темпом — до якої швидкості дійти, коли виходить чисто.',
     '«На тон нижче» — для гітари, у якої всі струни опущено на тон: D G C F A D. Приклад, супровід і розбір запису звучать нижче, а лади й назви нот на грифі лишаються звичні. Під мінус гриф стає на два лади вище.',
-    'На телефоні «Слухати» сама повертає екран боком: таб і гриф більші. «Стоп» повертає назад. Зручніше вертикально — натисни ✕ під час гри, а назад — кнопка «Екран».',
+    '«Боком» біля «Стоп» — повернути екран під час гри: таб і гриф більші. ✕ — грати далі вертикально, «Стоп» — зупинити й повернути назад.',
     '«Вийшло на 80?» — натисни, коли зіграв чисто на цьому темпі. Потім додай 5 і знову дійди до «Вийшло». Смужка під темпом показує, скільки лишилося до цілі.',
     '«Твій темп» — історія за днями. Повна точка — вийшло, порожня — лише грав. День рахується, коли вправа звучала понад 20 секунд.',
     '«Ще…» — рідкісні кнопки: «Пальці» й «На тон нижче».',
@@ -112,6 +112,8 @@ async function startCourse(how = openCourse, key = '') {
 }
 
 export function learnScreen() {
+  shown = true;
+  soonBack();
   if (!root) {
     root = h('div', { class: 'lr' });
     wrap = h('div', { class: 'cr-wrap' }, root);
@@ -122,7 +124,47 @@ export function learnScreen() {
 }
 
 /** Пішли з вкладки — тиша і звичайний вигляд. */
-export function leave() { flushTime(); drop(); stop(); track.stop(); course?.pause(); if (full) setFull(false); }
+export function leave() { shown = false; stack.splice(0).forEach((step) => step.undo(true)); flushTime(); drop(); stop(); track.stop(); course?.pause(); if (full) setFull(false); }
+
+// ---------- кнопка «Назад» телефона ----------
+
+let shown = false;
+let stack = []; // кроки, що вже мають запис в історії
+/** Куди вести «Назад», від найнижчого кроку: план ← вправа ← урок теорії чи гра. */
+function backSteps() {
+  if (!shown) return [];
+  const toPlan = ['ex', () => { track.stop(); set({ ex: false }); window.scrollTo(0, 0); }];
+  const toList = ['pick', () => { set({ pick: true }); window.scrollTo(0, 0); }];
+  const at = ui.tab === 'theory' ? ui.from : ui;
+  const steps = [];
+  if (course) steps.push(['course', closeCourse]);
+  else if (at?.tab === 'courses' && at.ex) steps.push(toPlan);
+  else if (at?.tab === 'drills' && ui.pick === false && !wide.matches) steps.push(toList);
+  if (ui.tab === 'theory' && ui.from && !course) steps.push(['lesson', () => { set({ ...ui.from, from: null }); window.scrollTo(0, 0); }]);
+  if ((playing() || turning) && !course && (full || turning || document.body.classList.contains('lr-live'))) steps.push(['play', () => { drop(); stop(); }]);
+  return steps;
+}
+function syncBack() {
+  const want = backSteps();
+  let i = 0;
+  while (i < stack.length && i < want.length && stack[i].name === want[i][0]) i++;
+  while (stack.length > i) stack.pop().undo();
+  for (; i < want.length; i++) {
+    const [name, act] = want[i];
+    const step = { name };
+    step.undo = backLayer(() => { stack = stack.slice(0, stack.indexOf(step)); act(); soonBack(); });
+    stack.push(step);
+  }
+}
+/** Після поточного коду: перемальовування посеред гри на мить усе зупиняє. */
+const soonBack = () => queueMicrotask(syncBack);
+/** Перед переходом в інший розділ; true — в історії були наші записи. */
+export function dropBack() {
+  const had = stack.length > 0;
+  shown = false;
+  syncBack();
+  return had;
+}
 
 // ---------- на весь екран: альбомна орієнтація ----------
 
@@ -139,6 +181,7 @@ function drop() { if (rec) rec.dropped = true; }
 /** Режим гри на телефоні: поки звучить, на екрані лише таб, гриф, режими й велика «Стоп». */
 let wasAt = 0;
 function live(on) {
+  soonBack();
   const { classList } = document.body;
   if (on === classList.contains('lr-live')) return;
   if (on) wasAt = window.scrollY;
@@ -155,32 +198,29 @@ function repaint() {
   if (on) replay();
 }
 
-/** Натиснути «Слухати» від імені застосунку: без повороту екрана. */
-let asIs = false;
-function replay() {
-  asIs = true;
-  try { root.querySelector('.lr-play .btn')?.click(); } finally { asIs = false; }
-}
+const replay = () => root.querySelector('.lr-play .btn')?.click();
 
-// Гра горизонтально: «Слухати» повертає екран, «Стоп» повертає все назад
+// Гра горизонтально: кнопка біля «Стоп» повертає екран, «Стоп» — усе назад
 let byPlay = false;
 let backTo = 0; // прокрутка до повороту
 let turning = false;
 const upright = () => !wide.matches && !sideways.matches && !full && !course;
-const canTurn = () => !ui.upright && !full && !course && !wide.matches && matchMedia('(pointer: coarse)').matches
+const canTurn = () => matchMedia('(pointer: coarse)').matches
   && !!document.documentElement.requestFullscreen && !!screen.orientation?.lock;
 
 async function playTurned() {
+  if (turning) return;
   turning = true;
   try {
     audio(); // звук дозволено лише від дотику, а поворот триває довше
+    stop(); // приклад почнеться спочатку, коли екран уже повернувся
     await setFull(true);
     byPlay = full;
     if (full && !sideways.matches) await new Promise((done) => { setTimeout(done, 600); sideways.addEventListener('change', done, { once: true }); });
     if (!full) return; // поки повертали, людина вийшла
     if (!sideways.matches) await setFull(false); // телефон не дав повернути — граємо вертикально
     replay();
-  } finally { turning = false; }
+  } finally { turning = false; soonBack(); }
 }
 
 async function setFull(on) {
@@ -312,6 +352,7 @@ const MODE = {
   rec: '<circle cx="12" cy="12" r="6" fill="currentColor"/>',
   track: '<path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/>',
   full: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
+  rotate: '<rect x="8" y="3" width="8" height="13" rx="2"/><path d="M4 13c0 4 3 7 8 7h6m-3-3 3 3-3 3"/>',
   more: '<path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3.4"/>',
 };
 /** Значок над коротким підписом. */
@@ -992,6 +1033,7 @@ function remember(item) {
 // ---------- екран ----------
 
 function paint() {
+  soonBack();
   tuneDown(ui.low ? -2 : 0);
   useNewSound(ui.sound !== 'old');
   cancelAnimationFrame(frame);
@@ -1079,9 +1121,7 @@ function paint() {
     ? h('button', { type: 'button', onclick: () => { if (!playing()) show(cols.findIndex((x) => x.t >= k * 4 - 1e-6)); } }, c) : h('span', {}, c)));
 
   function toggle() {
-    if (turning && !asIs) return;
     if (playing()) { stop(); if (byPlay) setFull(false); return; }
-    if (!asIs && canTurn()) { playTurned(); return; }
     run();
   }
 
@@ -1094,6 +1134,7 @@ function paint() {
     play({ cols, bpm: now, tone, ups: upBeats(item, cols), drop: item.drop, ring: item.ring, feel, chords: solo() ? VAMP[ui[backKey()]] : item.chords, shift: solo() ? (KEYS.indexOf(ui.key) + 6) % 12 - 6 : 0,
       pad: ui.part !== 'rhythm', vol: ui.backVol, click: ui[clickKey()], gap: ui.gap, ...extra }, (finished) => { notePlayed(here(item), Math.round(now), (performance.now() - since) / 1000 - 240 / now); showChart(); live(false); cancelAnimationFrame(frame); light(-1); btn.textContent = t('▶ Слухати'); done?.(finished); });
     btn.textContent = t('■ Стоп');
+    soonBack();
     if (upright()) { live(true); follow(); return; }
     // Гриф сховався під нижнє меню — під'їхати, щоб таб і гриф було видно разом
     const hidden = full ? 0 : neck.getBoundingClientRect().bottom - (document.querySelector('.tabs')?.getBoundingClientRect().top ?? innerHeight);
@@ -1124,6 +1165,7 @@ function paint() {
       const end = sound.currentTime;
       const got = await mine.mic.stop();
       if (rec === mine) rec = null;
+      soonBack();
       if (mine.dropped) return;
       const { start, spb, warp, length } = mine.clock;
       const until = Math.min(length * spb, end - start);
@@ -1300,7 +1342,8 @@ function paint() {
         h('div', { class: 'lr-bpm' },
           h('button', { type: 'button', 'aria-label': t('Повільніше'), onclick: () => changeBpm(-5) }, '−'),
           h('div', {}, bpmText, h('small', {}, item.goal ? t('ціль {n}', { n: item.goal }) : 'bpm')),
-          h('button', { type: 'button', 'aria-label': t('Швидше'), onclick: () => changeBpm(5) }, '+'), way)),
+          h('button', { type: 'button', 'aria-label': t('Швидше'), onclick: () => changeBpm(5) }, '+'), way),
+        canTurn() ? h('button', { type: 'button', class: 'lr-rotate', 'aria-label': t('Повернути екран'), onclick: playTurned }, mode('rotate', t('Боком'))) : null),
       neck,
       h('div', { class: 'lr-opts' },
         h('div', { class: 'lr-row lr-modes' }, option('slow', mode('half', t('Темп ×½'))), option('gap', mode('turn', t('Моя черга'))), option(clickKey(), mode('click', t('Клік'))),
@@ -1308,7 +1351,7 @@ function paint() {
         h('div', { class: 'lr-row' }, h('button', { type: 'button', 'data-rec': '', 'aria-pressed': String(recOpen), onclick: () => { if (full) { recOpen = true; record(); return; } recOpen = !recOpen; stop(); paint(); if (recOpen) showTake(); } }, mode('rec', t('Записати'))),
         // На весь екран картка схована: там ця кнопка вмикає й зупиняє вибраний мінус
         h('button', { type: 'button', 'data-track': '', 'aria-pressed': String(trackOpen), onclick: () => { if (full && track.loaded()) { track.toggle(); return; } if (full) { setFull(false); trackOpen = true; } else trackOpen = !trackOpen; if (!trackOpen) track.stop(); paint(); if (trackOpen) { track.openTracks(); root.querySelector('.tr')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } } }, mode('track', t('Мінус'))),
-        h('button', { type: 'button', class: 'lr-full-on', onclick: () => { ui.upright = false; keep(); setFull(true); } }, mode('full', t('Екран'))),
+        h('button', { type: 'button', class: 'lr-full-on', onclick: () => setFull(true) }, mode('full', t('Екран'))),
           h('button', { type: 'button', 'aria-expanded': String(more), onclick: () => { more = !more; repaint(); } }, mode('more', more ? t('Менше') : t('Ще…')))),
         // Увімкнене видно завжди: інакше незрозуміло, чому гітара звучить нижче
         h('div', { class: 'lr-row' }, rare.filter(([k]) => more || ui[k]).map(([k, name]) => option(k, t(name))))),
@@ -1316,10 +1359,7 @@ function paint() {
         soundSwitch()),
       trackOpen ? track.trackCard(forTrack, quietAll) : null,
       recOpen ? recCard() : null,
-      h('button', { type: 'button', class: 'btn lr-full-off', 'aria-label': t('Звичайний вигляд'), onclick: () => {
-        if (byPlay && playing()) { ui.upright = true; keep(); toast(t('Тепер граємо вертикально. Повернути горизонтально — кнопка «Екран»')); }
-        setFull(false);
-      } }, '✕'),
+      h('button', { type: 'button', class: 'btn lr-full-off', 'aria-label': t('Звичайний вигляд'), onclick: () => setFull(false) }, '✕'),
       bars.length ? h('div', { class: 'lr-form' }, bars) : null,
       swings(feel, cols) ? h('p', { class: 'lr-swing' }, h('b', {}, t('Свінг.')), ' ', t('Під блюз рівні восьмі звучать «довга — коротка».')) : item.feel === 'funk' ? h('p', { class: 'lr-swing' }, h('b', {}, t('Фанк.')), ' ', t('Восьмі рівні, без свінгу: рахуй «1 і 2 і» однаково.')) : null,
       h('p', { class: 'lr-note' }, noteText(t(item.note), neck, item.drop).flatMap((x) => (typeof x === 'string' ? termed(x, toLesson, noteSeen) : x))),

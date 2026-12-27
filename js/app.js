@@ -2902,6 +2902,13 @@ window.addEventListener('scroll', () => {
 }, { passive: true });
 $('sync-chip').addEventListener('click', onSyncChip);
 window.addEventListener('hashchange', route);
+// «Навчання» тримає в історії свої кроки: перед переходом їх прибирають, інакше «Назад» вів би через них
+document.addEventListener('click', (e) => {
+  const link = e.target.closest?.('a[href^="#"]');
+  if (!link || e.defaultPrevented || tab !== 'learn' || link.hash === location.hash || !learnMod?.dropBack()) return;
+  e.preventDefault();
+  goTab(link.hash);
+});
 
 /** Права кнопка миші на рядку списку: ті самі дії, що в картці, без її відкриття. */
 function rowMenu(el) {
