@@ -544,6 +544,8 @@ export function courseScreen(hooks) {
 
     const speed = chips(['0.5', '0.75', '1', '1.25', '1.5', '1.75', '2'].map((x) => [x, x]), '1', (v) => { player.playbackRate = Number(v); });
     speed.classList.add('segmented');
+    const gauge = h('span', { title: t('Швидкість відео') });
+    gauge.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 14 4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/></svg>'; // Lucide, як у app.js
 
     // Вправи до уроку
     const drills = about.play ?? [];
@@ -614,7 +616,7 @@ export function courseScreen(hooks) {
       h('div', { class: 'cr-head' }, h('button', { type: 'button', class: 'btn mini', onclick: () => list() }, t('← Уроки')), h('h2', {}, l.title), about.kind ? h('small', { class: about.kind }, t(KINDS[about.kind])) : null),
       jobBox,
       player,
-      h('div', { class: 'cr-tools' }, h('button', { type: 'button', class: 'btn mini', onclick: () => jump(-5) }, t('−5 с')), h('div', { class: 'cr-speed', role: 'group', 'aria-label': t('Швидкість відео') }, h('span', {}, t('Швидкість')), speed), h('button', { type: 'button', class: 'btn mini', onclick: flag }, t('⚑ Закладка'))),
+      h('div', { class: 'cr-tools' }, h('button', { type: 'button', class: 'btn mini', onclick: () => jump(-5) }, t('−5 с')), h('div', { class: 'cr-speed', role: 'group', 'aria-label': t('Швидкість відео') }, gauge, speed), h('button', { type: 'button', class: 'btn mini', onclick: flag }, t('⚑ Закладка'))),
       h('div', { class: 'cr-loop' }, btnA, btnB, btnL, btnS),
       markBox,
       about.points?.length ? h('div', { class: 'cr-box' }, h('h3', {}, t('Коротко')), h('ul', { class: 'lr-list' }, about.points.map((p) => h('li', {}, p.at == null ? p.text : h('button', { type: 'button', class: 'cr-at', onclick: () => { loop = null; paintCut(); player.currentTime = p.at; player.play(); } }, h('b', {}, clock(p.at)), ' ', p.text))))) : null,
