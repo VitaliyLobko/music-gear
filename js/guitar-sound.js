@@ -92,8 +92,8 @@ function curve(k) {
 }
 
 /** Тракт гітари: зріз низу → перегруз → кабінет → трохи дилею для соло. */
-export function rig(ctx, tone, out) {
-  if (fresh) return amp(ctx, tone, out);
+export function rig(ctx, tone, out, dry = false) {
+  if (fresh) return amp(ctx, tone, out, dry);
   const biquad = (type, frequency, Q = 0.7, gain = 0) => new BiquadFilterNode(ctx, { type, frequency, Q, gain });
   const input = new GainNode(ctx, { gain: 1 });
   const shape = new WaveShaperNode(ctx, { curve: curve(DRIVE[tone]), oversample: '4x' });

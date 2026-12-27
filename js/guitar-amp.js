@@ -137,9 +137,9 @@ function room(sr) {
   return buffer;
 }
 
-export function amp(ctx, tone, out) {
+export function amp(ctx, tone, out, dry = false) {
   // Мінус рахується наперед і цілком: без кімнати він готовий значно швидше, а під барабанами її й не чути
-  const live = !(ctx instanceof OfflineAudioContext) || ctx.length < ctx.sampleRate * 15;
+  const live = !dry;
   const a = AMP[tone];
   const biquad = (type, frequency, Q = 0.7, gain = 0) => new BiquadFilterNode(ctx, { type, frequency, Q, gain });
   const shaper = (k, lean, oversample) => new WaveShaperNode(ctx, { curve: tube(k, lean), oversample });

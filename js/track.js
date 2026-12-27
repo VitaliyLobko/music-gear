@@ -10,7 +10,7 @@ import { metalTracks } from './metal-tracks.js';
 import { openMic, share } from './recorder.js';
 
 const KEY = 'music-gear:track';
-const saved = { id: '', vol: 0.8, rate: 1, lag: 0 };
+const saved = { id: '', vol: 0.8, rate: 1, lag: 0, shut: [] };
 try { Object.assign(saved, JSON.parse(localStorage.getItem(KEY)) ?? {}); } catch { /* з початку */ }
 const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch { /* не збереглося — не біда */ } };
 const clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
@@ -212,9 +212,11 @@ export async function choose({ want = null, module = '', onPick }) {
   /** Родина: рядок на стиль, кнопка на мінус. Без упізнаного стилю — звичайні рядки з назвою файла. */
   function family(k, list) {
     const by = list.reduce((m, x) => m.set(title(x), [...(m.get(title(x)) ?? []), x]), new Map());
-    return h('section', { class: 'tr-fam' }, h('h3', {}, t(FAMILIES.find(([x]) => x === k)[1]), k === 'other' ? null : h('small', {}, t('тональність і темп'))),
+    const box = h('details', { class: 'tr-fam', open: !saved.shut.includes(k) }, h('summary', {}, t(FAMILIES.find(([x]) => x === k)[1]), h('small', {}, String(list.length))),
       k === 'other' ? list.map((x) => row(x)) : [...by].sort(([a], [b]) => a.localeCompare(b, 'uk')).map(([name, l]) => h('div', { class: 'tr-style' }, h('span', {}, name.replace(/^Метал · ./, (m) => m.at(-1).toUpperCase())),
         h('div', {}, l.sort((a, b) => (a.bpm ?? 999) - (b.bpm ?? 999)).map((x) => pickBtn(x, l.some((y) => y !== x && facts(y) === facts(x))))))));
+    box.addEventListener('toggle', () => { saved.shut = [...saved.shut.filter((x) => x !== k), ...(box.open ? [] : [k])]; keep(); });
+    return box;
   }
   async function draw() {
     const list = await all();

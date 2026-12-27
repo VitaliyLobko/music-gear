@@ -2111,13 +2111,18 @@ span.lr-spot { padding-left: 8px; }
 .tr-row small { grid-column: 1 / -1; color: var(--muted); font-size: 12.5px; }
 .tr-row small:empty { display: none; }
 .tr-row.on { background: var(--accent-soft); }
-.tr-fam { margin-top: 12px; padding: 10px 12px 4px; border: 1px solid var(--line); border-radius: 14px; }
-.tr-list .tr-fam h3 { display: flex; align-items: baseline; justify-content: space-between; margin: 0 0 4px; }
-.tr-fam h3 small { color: var(--muted); font-size: 12px; font-weight: 500; text-transform: none; letter-spacing: 0; }
+.tr-fam { margin-top: 8px; border: 1px solid var(--line); border-radius: 14px; }
+.tr-fam[open] { padding: 0 12px 4px; }
+.tr-fam > summary { display: flex; align-items: center; gap: 8px; min-height: 46px; padding: 0 12px; font-size: 15px; font-weight: 700; list-style: none; cursor: pointer; }
+.tr-fam[open] > summary { padding: 0; }
+.tr-fam > summary::-webkit-details-marker { display: none; }
+.tr-fam > summary small { margin-left: auto; color: var(--muted); font-size: 13px; font-weight: 500; }
+.tr-fam > summary::after { content: '▾'; color: var(--muted); }
+.tr-fam[open] > summary::after { content: '▴'; }
 .tr-style { display: grid; grid-template-columns: 82px minmax(0, 1fr); gap: 8px; align-items: center; padding: 6px 0; border-top: 1px solid var(--line); }
 .tr-style > span { font-size: 14px; font-weight: 600; line-height: 1.2; }
 .tr-style > div { display: flex; flex-wrap: wrap; gap: 6px; }
-@media (min-width: 700px) { .tr-fam:has(.tr-style) { display: grid; grid-template-columns: 1fr 1fr; column-gap: 20px; } .tr-list .tr-fam h3 { grid-column: 1 / -1; } }
+@media (min-width: 700px) { .tr-fam:has(.tr-style)::details-content { display: grid; grid-template-columns: 1fr 1fr; column-gap: 20px; } }
 .tr-pick { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 5px; min-height: 44px; align-content: center; padding: 4px 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-2); color: var(--muted); font: 500 13px system-ui, sans-serif; font-variant-numeric: tabular-nums; cursor: pointer; }
 .tr-pick b { color: var(--accent-2); font-size: 15px; }
 .tr-pick small { flex-basis: 100%; font-size: 11px; text-align: left; }

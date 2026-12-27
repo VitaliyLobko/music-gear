@@ -47,42 +47,53 @@ function crash(ctx, out, t) {
 export async function render(song, shift) {
   const spb = 60 / song.bpm;
   const len = Math.round(BARS * 4 * spb * RATE);
-  // Ліва гітара, права й ритм-секція рахуються одночасно, кожна у своєму потоці: інакше на телефоні довго чекати
-  const parts = [0, 1, 2].map(() => new OfflineAudioContext(2, len + RATE, RATE));
   const at = (b) => b * spb;
-  const cols = parse([...song.a, ...song.a, ...song.b, ...song.a].join(' '), 0.25);
-  // Стрій тут уже в тональності мінуса: загальне «на тон нижче» вдруге не застосовуємо
-  const was = tunedDown();
-  tuneDown(0);
-  const list = voices(cols);
-  tuneDown(was);
-  // Дві ритм-гітари по боках: трохи різні час і висота, інакше це була б одна
-  for (const [i, pan, late, off] of [[0, -0.75, 0, -0.04], [1, 0.75, 0.011, 0.05]]) {
-    const side = new StereoPannerNode(parts[i], { pan });
-    side.connect(new GainNode(parts[i], { gain: 0.6 })).connect(parts[i].destination);
-    const input = rig(parts[i], 'metal', side);
-    for (const v of list) playVoice(parts[i], input, { ...v, segs: v.segs.map((s) => ({ ...s, from: s.from + shift + off, to: s.to + shift + off })) }, at(v.t) + late + 0.002, at, 0, i);
-  }
-  const ctx = parts[2];
-  const out = new DynamicsCompressorNode(ctx, { threshold: -12, ratio: 4 });
-  out.connect(ctx.destination);
-  for (const c of cols) if (c.notes.length) tone(ctx, out, Math.min(...c.notes.map((n) => midi(n))) + shift - 12, at(c.t), Math.max(0.08, at(c.dur) * 0.9), 'sawtooth', 0.26, 500);
-  for (let bar = 0; bar < BARS; bar++) {
-    const part = bar >= 8 && bar < 12 ? 1 : 0;
-    if (bar % 4 === 0) crash(ctx, out, at(bar * 4));
-    for (let i = 0; i < 16; i++) {
-      const t = at(bar * 4 + i / 4);
-      if (song.k[part][i] === 'x') DRUM.kick(ctx, out, t);
-      if (song.s[part][i] === 'x' || (bar % 8 === 7 && i > 11)) DRUM.snare(ctx, out, t);
-      if (i % 2 === 0) DRUM.hat(ctx, out, t, i % 4 ? 0.05 : 0.1);
+  // Рахуємо частинами по 4 такти, усі разом: довгий шматок браузер рахує непропорційно довше, а риф a звучить тричі
+  const piece = () => new OfflineAudioContext(2, Math.ceil(len / 4) + RATE, RATE);
+  const jobs = []; // { ctx, places: у яких чвертях кола звучить }
+  const form = [0, 0, 1, 0];
+  [song.a, song.b].forEach((riff, part) => {
+    const cols = parse(riff.join(' '), 0.25);
+    const places = [0, 1, 2, 3].filter((k) => form[k] === part);
+    // Стрій тут уже в тональності мінуса: загальне «на тон нижче» вдруге не застосовуємо
+    const was = tunedDown();
+    tuneDown(0);
+    const list = voices(cols);
+    tuneDown(was);
+    // Дві ритм-гітари по боках: трохи різні час і висота, інакше це була б одна
+    for (const [i, pan, late, off] of [[0, -0.75, 0, -0.04], [1, 0.75, 0.011, 0.05]]) {
+      const ctx = piece();
+      const side = new StereoPannerNode(ctx, { pan });
+      side.connect(new GainNode(ctx, { gain: 0.6 })).connect(ctx.destination);
+      const input = rig(ctx, 'metal', side, true);
+      for (const v of list) playVoice(ctx, input, { ...v, segs: v.segs.map((s) => ({ ...s, from: s.from + shift + off, to: s.to + shift + off })) }, at(v.t) + late + 0.002, at, 0, i);
+      jobs.push({ ctx, places });
     }
-  }
-  const got = await Promise.all(parts.map((p) => p.startRendering()));
+    // Бас і барабани — кожна чверть своя: у другій і четвертій наприкінці збивка
+    for (const k of places) {
+      const ctx = piece();
+      const out = new DynamicsCompressorNode(ctx, { threshold: -12, ratio: 4 });
+      out.connect(ctx.destination);
+      for (const c of cols) if (c.notes.length) tone(ctx, out, Math.min(...c.notes.map((n) => midi(n))) + shift - 12, at(c.t), Math.max(0.08, at(c.dur) * 0.9), 'sawtooth', 0.26, 500);
+      crash(ctx, out, 0);
+      for (let i = 0; i < 64; i++) {
+        const t = at(i / 4);
+        if (song.k[part][i % 16] === 'x') DRUM.kick(ctx, out, t);
+        if (song.s[part][i % 16] === 'x' || (k % 2 && i > 59)) DRUM.snare(ctx, out, t);
+        if (i % 2 === 0) DRUM.hat(ctx, out, t, i % 4 ? 0.05 : 0.1);
+      }
+      jobs.push({ ctx, places: [k] });
+    }
+  });
+  const got = await Promise.all(jobs.map(({ ctx }) => ctx.startRendering()));
   const loop = new AudioBuffer({ length: len, numberOfChannels: 2, sampleRate: RATE });
   let peak = 0;
   for (const c of [0, 1]) {
     const to = loop.getChannelData(c);
-    for (const g of got) { const from = g.getChannelData(c); for (let i = 0; i < from.length; i++) to[i % len] += from[i]; }
+    got.forEach((g, j) => {
+      const from = g.getChannelData(c);
+      for (const k of jobs[j].places) { const start = Math.round(k * len / 4); for (let i = 0; i < from.length; i++) to[(start + i) % len] += from[i]; }
+    });
     for (const v of to) peak = Math.max(peak, Math.abs(v));
   }
   for (const c of [0, 1]) { const y = loop.getChannelData(c); for (let i = 0; i < len; i++) y[i] *= 0.85 / peak; }
