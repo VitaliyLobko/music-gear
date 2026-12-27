@@ -1057,11 +1057,11 @@ function todayCard() {
         try { await markTempo(x.key, dayOf(), tempoNow(findTarget(x.key) ?? x)); } catch { toast(t('Не збереглося')); return; }
         repaint();
       } }, t('✓ Вийшло'));
-      return h('li', { class: was ? 'was' : begun && i === p.at ? 'now' : '' }, h('span', {}, t('{n} хв', { n: x.min })),
+      return h('li', { class: was ? 'was' : begun && i === p.at ? 'now' : '' }, h('i', { class: 'td-ico' }, mode(x.kind)), h('span', {}, t('{n} хв', { n: x.min })),
         h('div', {}, h('small', {}, t(KIND[x.kind])), h('b', {}, t(x.name))),
         p.over ? mark : begun ? null : h('button', { type: 'button', class: 'td-swap', 'aria-label': t('Інша вправа: {name}', { name: t(KIND[x.kind]) }), onclick: () => change({ swap: p.swap.map((n, k) => (k === i ? n + 1 : n)) }) }, '↻'));
     })),
-    song ? h('div', { class: 'td-song' }, h('div', {}, h('small', {}, t('Пісня')), h('b', {}, song.title)), tabLink(song, songHooks.onLeave)) : null,
+    song ? h('div', { class: 'td-song' }, h('i', { class: 'td-ico' }, mode('track')), h('div', {}, h('small', {}, t('Пісня')), h('b', {}, song.title)), tabLink(song, songHooks.onLeave)) : null,
     h('div', { class: 'td-go' },
       p.over ? h('button', { type: 'button', class: 'btn', onclick: again }, t('Ще одне заняття'))
         : h('button', { type: 'button', class: 'btn primary', onclick: startSession }, begun ? t('▶ Продовжити · {a} з {b}', { a: p.at + 1, b: list.length }) : t('▶ Почати')),

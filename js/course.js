@@ -14,6 +14,8 @@ const SOUND = /\.(mp3|m4a|ogg|wav)$/i;
 const PIC = /\.(png|jpe?g|webp|gif)$/i;
 const JUNK = /\.temp\.|\.part/i;
 const seen = (l) => isDone(`video/${l.id}`); // урок пройдено
+/** Позначка уроку в списку — значок; слово видно під курсором і в самому уроці. */
+const badge = (kind, label) => h('i', { class: `cr-kind ${kind}`, role: 'img', 'aria-label': label, title: label }, mode(kind === 'again' ? 'later' : kind));
 const KINDS = { play: 'Грати', watch: 'Подивитись', skip: 'Можна пропустити' };
 
 // ---------- доступ до папки ----------
@@ -360,7 +362,7 @@ export function courseScreen(hooks) {
 
   function mineRow(x, l) {
     return h('section', { class: 'cr-mine' },
-      h('button', { type: 'button', class: 'cr-row', disabled: !l, onclick: () => show(l) }, h('span', {}, l?.title ?? (x.title || x.lesson), l ? null : h('em', {}, t('Цього уроку немає на пристрої'))), x.again ? h('small', { class: 'again' }, t('Повернутися')) : null),
+      h('button', { type: 'button', class: 'cr-row', disabled: !l, onclick: () => show(l) }, h('span', {}, l?.title ?? (x.title || x.lesson), l ? null : h('em', {}, t('Цього уроку немає на пристрої'))), x.again ? badge('again', t('Повернутися')) : null),
       x.note ? h('p', {}, x.note) : null,
       x.marks.map((m) => h('button', { type: 'button', class: 'cr-jump', disabled: !l, onclick: () => show(l, m) }, h('b', {}, m.b == null ? '⚑ ' : '⟲ ', when(m)), h('span', {}, m.text))));
   }
@@ -413,7 +415,7 @@ export function courseScreen(hooks) {
             const kind = info(l).kind;
             const x = mineOf.get(l.id);
             return [head, h('button', { type: 'button', class: `cr-row${kind === 'skip' ? ' dim' : ''}`, onclick: () => show(l) }, h('span', {}, seen(l) ? h('b', { class: 'cr-seen', 'aria-label': t('Пройдено') }, '✓ ') : null, l.title, traces(x)),
-              x?.again ? h('small', { class: 'again' }, t('Повернутися')) : kind ? h('small', { class: kind }, t(KINDS[kind])) : null)].filter(Boolean);
+              x?.again ? badge('again', t('Повернутися')) : kind ? badge(kind, t(KINDS[kind])) : null)].filter(Boolean);
           }));
         if (!narrow) box.addEventListener('toggle', () => { if (box.open) view.open.add(name); else view.open.delete(name); });
         return box;
@@ -642,7 +644,7 @@ export function courseScreen(hooks) {
 
     const step = (d, label) => { const to = lessons[at + d]; return h('button', { type: 'button', class: `btn${d > 0 ? ' primary' : ''}`, disabled: !to, onclick: () => show(to) }, label); };
     el.replaceChildren(...[
-      h('div', { class: 'cr-head' }, h('button', { type: 'button', class: 'btn mini', onclick: () => list() }, t('← Уроки')), h('h2', {}, l.title), about.kind ? h('small', { class: about.kind }, t(KINDS[about.kind])) : null),
+      h('div', { class: 'cr-head' }, h('button', { type: 'button', class: 'btn mini', onclick: () => list() }, t('← Уроки')), h('h2', {}, l.title), about.kind ? h('small', { class: about.kind }, mode(about.kind, t(KINDS[about.kind]))) : null),
       jobBox,
       player,
       speedBox(speed, t('Швидкість відео')),
