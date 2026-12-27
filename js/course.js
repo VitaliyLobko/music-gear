@@ -565,7 +565,14 @@ export function courseScreen(hooks) {
     paintCut();
     keys = { m: flag, a: () => edge('a'), b: () => edge('b'), l: () => { if (!btnL.disabled) btnL.click(); } };
 
-    const speed = chips(['0.5', '0.75', '1', '1.25', '1.5', '1.75', '2'].map((x) => [x, x]), '1', (v) => { player.playbackRate = Number(v); });
+    // Швидкість — як у минулому уроці; default — бо завантаження файла скидає playbackRate до неї
+    const SPEEDS = ['0.5', '0.75', '1', '1.25', '1.5', '1.75', '2'];
+    const setSpeed = (v) => { player.defaultPlaybackRate = player.playbackRate = Number(v); };
+    let last = null;
+    try { last = localStorage.getItem('music-gear:speed-video'); } catch { /* звичайна */ }
+    const rate = SPEEDS.includes(last) ? last : '1';
+    setSpeed(rate);
+    const speed = chips(SPEEDS.map((x) => [x, x]), rate, (v) => { setSpeed(v); try { localStorage.setItem('music-gear:speed-video', v); } catch { /* не збереглася — не біда */ } });
     speed.classList.add('segmented');
 
     // Вправи до уроку
