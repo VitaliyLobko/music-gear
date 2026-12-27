@@ -1,5 +1,5 @@
 // Метал-мінуси, які застосунок грає сам: рифи нижче — наші, звук — той самий синтез, що й у прикладах. Файлів і мережі не треба.
-import { midi, playVoice, rig, tuneDown, tunedDown, voices, DRUM, tone } from './guitar-sound.js';
+import { midi, newSound, playVoice, rig, tuneDown, tunedDown, voices, DRUM, tone } from './guitar-sound.js';
 import { parse } from './lesson-data.js';
 
 const RATE = 44100;
@@ -61,7 +61,7 @@ export async function render(song, shift) {
     const side = new StereoPannerNode(parts[i], { pan });
     side.connect(new GainNode(parts[i], { gain: 0.6 })).connect(parts[i].destination);
     const input = rig(parts[i], 'metal', side);
-    for (const v of list) playVoice(parts[i], input, { ...v, segs: v.segs.map((s) => ({ ...s, from: s.from + shift + off, to: s.to + shift + off })) }, at(v.t) + late + 0.002, at);
+    for (const v of list) playVoice(parts[i], input, { ...v, segs: v.segs.map((s) => ({ ...s, from: s.from + shift + off, to: s.to + shift + off })) }, at(v.t) + late + 0.002, at, 0, i);
   }
   const ctx = parts[2];
   const out = new DynamicsCompressorNode(ctx, { threshold: -12, ratio: 4 });
@@ -109,7 +109,8 @@ export const metalTracks = () => SONGS.flatMap((song) => song.keys.map((k) => {
   const id = `metal:${song.id}:${shift}`;
   return { id, built: true, style: song.style, beat: 'metal', key: { root: (shift + 28) % 12, minor: true }, bpm: song.bpm, from: '', modules: [], size: 0,
     file: async () => {
-      if (ready.id !== id) ready = { id, file: wav(await render(song, shift), song.style) };
+      const now = `${id}:${newSound()}`;
+      if (ready.id !== now) ready = { id: now, file: wav(await render(song, shift), song.style) };
       return ready.file;
     } };
 }));

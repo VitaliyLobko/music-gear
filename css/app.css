@@ -1633,6 +1633,8 @@ body:has(.pb-full) { overflow: hidden; }
 .lr-how .lr-list { margin-top: 0; }
 .lr-why { display: block; min-height: 36px; margin: 0 0 4px; padding: 4px 0; border: 0; background: none; color: var(--accent-2); font-size: 14px; font-weight: 600; text-align: left; cursor: pointer; }
 .lr-mod .lr-why { margin: 4px 0 -4px; font-size: 13px; }
+.lr-sound { margin: 10px 0 0; }
+.lr-full .lr-sound { display: none; }
 .lr-how li { line-height: 1.6; }
 .lr-slip { margin: 6px 0 0; padding-left: 10px; border-left: 3px solid var(--shoot); line-height: 1.6; }
 .lr-how .lr-more .lr-list { margin-bottom: 6px; color: var(--muted); }

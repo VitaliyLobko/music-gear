@@ -22,6 +22,7 @@ const ASSETS = [
   './js/theory-data.js',
   './js/theory-why.js',
   './js/how-data.js',
+  './js/guitar-amp.js',
   './js/mine.js',
   './js/course.js',
   './js/backing.js',

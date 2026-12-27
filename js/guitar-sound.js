@@ -1,5 +1,6 @@
 // Звук уроків: струна за Карплусом — Стронгом, перегруз і «кабінет», ударні й бас. Без аудіофайлів, працює офлайн.
 import { TUNING, lengthOf } from './lesson-data.js';
+import { amp, strike } from './guitar-amp.js';
 
 const DRIVE = { clean: 1.6, crunch: 5, lead: 13, metal: 20 };
 const LEVEL = { clean: 0.62, crunch: 0.42, lead: 0.3, metal: 0.34 };
@@ -9,6 +10,11 @@ const KS_SECONDS = 4;
 let low = 0;
 export const tuneDown = (v) => { low = v; };
 export const tunedDown = () => low;
+
+// Два звуки на вибір: новий — guitar-amp.js, старий — тут
+let fresh = true;
+export const useNewSound = (on) => { fresh = on; };
+export const newSound = () => fresh;
 
 export const midi = (n, drop = false) => TUNING[n.s] + n.f - (drop && n.s === 'E' ? 2 : 0);
 
@@ -20,10 +26,10 @@ export function voices(cols, drop = false) {
   const out = [];
   const live = {};
   for (const c of cols) {
-    for (const n of c.notes) {
+    for (const [k, n] of c.notes.entries()) {
       const seg = { t: c.t, dur: c.dur, from: (n.pre ? bent(n, drop) : midi(n, drop)) + low, to: bent(n, drop) + low, tech: n.tech, grace: n.grace == null ? 0 : n.grace - n.f, vib: n.vib, bend: Boolean(n.bend) && !n.pre };
       if (n.tech && live[n.s]) { live[n.s].segs.push(seg); continue; }
-      live[n.s] = { t: c.t, pm: n.pm, dead: n.dead, segs: [seg], many: c.notes.length };
+      live[n.s] = { t: c.t, pm: n.pm, dead: n.dead, segs: [seg], many: c.notes.length, k };
       out.push(live[n.s]);
     }
   }
@@ -87,6 +93,7 @@ function curve(k) {
 
 /** Тракт гітари: зріз низу → перегруз → кабінет → трохи дилею для соло. */
 export function rig(ctx, tone, out) {
+  if (fresh) return amp(ctx, tone, out);
   const biquad = (type, frequency, Q = 0.7, gain = 0) => new BiquadFilterNode(ctx, { type, frequency, Q, gain });
   const input = new GainNode(ctx, { gain: 1 });
   const shape = new WaveShaperNode(ctx, { curve: curve(DRIVE[tone]), oversample: '4x' });
@@ -105,7 +112,8 @@ export function rig(ctx, tone, out) {
   return input;
 }
 
-export function playVoice(ctx, input, v, when, at, ring = 0) {
+export function playVoice(ctx, input, v, when, at, ring = 0, hand = 0) {
+  if (fresh) { strike(ctx, input, v, when, at, ring, pitchAt, hand); return; }
   const last = v.segs[v.segs.length - 1];
   const len = Math.max(0.05, at(last.t + last.dur) - at(v.t), ring);
   const base = Math.round(v.segs[0].from);
@@ -233,6 +241,7 @@ export function audio() {
 export const clock = () => now && { start: now.start, spb: now.spb, warp: now.warp, length: now.length };
 
 /**
+ * ups — долі, на яких медіатор іде вгору (Set).
  * opts: { cols, bpm, tone, drop, ring, feel: null|'blues'|'funk'|'metal', chords, shift, pad, vol, click, gap }.
  * vol — гучність супроводу (1 — звичайна).
  * mute — без самого прикладу, quiet — без супроводу й кліка, once — один прохід, lead — доль відліку (4),
@@ -250,11 +259,17 @@ export function play(opts, onStop) {
   const spb = 60 / opts.bpm;
   const warp = swings(opts.feel, opts.cols) ? swung : (b) => b;
   const at = (b) => warp(b) * spb;
-  const input = rig(ctx, opts.tone, master);
+  // У новому звуці важкий ритм грають дві гітари, по боках: так його й записують
+  const wide = fresh && opts.tone === 'metal';
+  const guitars = (wide ? [-0.6, 0.6] : [0]).map((pan, hand) => {
+    let out = master;
+    if (wide) { out = new StereoPannerNode(ctx, { pan }); out.connect(new GainNode(ctx, { gain: 0.72 })).connect(master); }
+    return { late: hand * 0.011, input: rig(ctx, opts.tone, out) };
+  });
   const length = lengthOf(opts.cols);
   const cycle = length * (opts.gap ? 2 : 1);
   const lead = opts.lead ?? 4;
-  const events = opts.mute ? [] : voices(opts.cols, opts.drop).map((v) => ({ b: warp(v.t), play: (t) => playVoice(ctx, input, v, t, at, opts.ring ? spb * 0.95 : 0) }));
+  const events = opts.mute ? [] : voices(opts.cols, opts.drop).map((v) => ({ b: warp(v.t), play: (t) => guitars.forEach((g, hand) => playVoice(ctx, g.input, { ...v, up: opts.ups?.has(v.t) }, t + g.late, at, opts.ring ? spb * 0.95 : 0, hand)) }));
   if (opts.click && !opts.quiet) for (let b = 0; b < cycle; b++) events.push({ b, play: (t) => DRUM.click(ctx, master, t, b % 4 === 0) });
   const start = ctx.currentTime + 0.12 + lead * spb;
   const me = { lead, start, spb, length, cycle, warp, onStop, timer: 0, wake: null };

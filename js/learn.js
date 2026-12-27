@@ -2,7 +2,7 @@
 import { h, chips, scrollRow, selectOptions, selectPicker, toast } from './ui.js';
 import { t } from './i18n.js';
 import { BOXES, BOX_GROUPS, STRINGS, RHYTHM, IMPROV, TECH, HOW, ROUTE, RULES, boxItems, boxNotes, boxShift, handOf, KEYS, noteNames, parse, shiftNote, tonicOf } from './lesson-data.js';
-import { audio, bandVolume, clock, play, stop, playing, position, ping, midi, swings, tuneDown, tunedDown } from './guitar-sound.js';
+import { audio, bandVolume, clock, play, stop, playing, position, ping, midi, swings, tuneDown, tunedDown, useNewSound } from './guitar-sound.js';
 import { canJudge, judge } from './listen.js';
 import { openMic, share } from './recorder.js';
 import * as track from './track.js';
@@ -370,6 +370,12 @@ function fretboard(item, cols) {
 /** Колонка, куди приїжджає слайд переходу: до неї — перший бокс, з неї — другий. */
 const jump = (item, cols) => (item.way ? cols.findIndex((c) => c.notes[0]?.tech === 's') : -1);
 
+/** Долі прикладу, на яких медіатор іде вгору. */
+function upBeats(item, cols) {
+  let n = 0;
+  return new Set(item.st ? cols.filter((c) => c.notes.some((x) => !x.tech) && strokeUp(item.st, c.t, n++)).map((c) => c.t) : []);
+}
+
 /** Напрямок удару: alt — через один, down — лише вниз, g8/g16 — за місцем у долі (на долю завжди вниз). */
 function strokeUp(st, t, n) {
   if (st === 'down') return false;
@@ -699,6 +705,7 @@ function remember(item) {
 
 function paint() {
   tuneDown(ui.low ? -2 : 0);
+  useNewSound(ui.sound !== 'old');
   cancelAnimationFrame(frame);
   if (ui.part === 'mine' && (!mine() || (ui.tab === 'drills' && !course))) { ui.part = 'solo'; ui.ex = false; }
   root.classList.toggle('lr-home', home());
@@ -766,7 +773,7 @@ function paint() {
     track.stop();
     byTrack = false;
     const now = (ui.bpm[bpmKey] ?? item.bpm) * (ui.slow ? 0.5 : 1);
-    play({ cols, bpm: now, tone, drop: item.drop, ring: item.ring, feel, chords: solo() ? VAMP[ui[backKey()]] : item.chords, shift: solo() ? (KEYS.indexOf(ui.key) + 6) % 12 - 6 : 0,
+    play({ cols, bpm: now, tone, ups: upBeats(item, cols), drop: item.drop, ring: item.ring, feel, chords: solo() ? VAMP[ui[backKey()]] : item.chords, shift: solo() ? (KEYS.indexOf(ui.key) + 6) % 12 - 6 : 0,
       pad: ui.part !== 'rhythm', vol: ui.backVol, click: ui[clickKey()], gap: ui.gap, ...extra }, (finished) => { cancelAnimationFrame(frame); light(-1); btn.textContent = t('▶ Слухати'); done?.(finished); });
     btn.textContent = t('■ Стоп');
     // Гриф сховався під нижнє меню — під'їхати, щоб таб і гриф було видно разом
@@ -970,6 +977,8 @@ function paint() {
         // Увімкнене видно завжди: інакше незрозуміло, чому гітара звучить нижче
         rare.filter(([k]) => more || ui[k]).map(([k, name]) => option(k, t(name))),
         h('button', { type: 'button', 'aria-expanded': String(more), onclick: () => { more = !more; repaint(); } }, more ? t('Менше') : t('Ще…'))),
+      h('div', { class: 'lr-head lr-sound' }, h('span', { class: 'muted small' }, t('Звук гітари')),
+        segmented([['new', t('Новий')], ['old', t('Старий')]], ui.sound ?? 'new', (sound) => set({ sound }))),
       trackOpen ? track.trackCard(forTrack, quietAll) : null,
       recOpen ? recCard() : null,
       h('button', { type: 'button', class: 'btn lr-full-off', 'aria-label': t('Звичайний вигляд'), onclick: () => setFull(false) }, '✕'),
