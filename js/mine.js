@@ -17,7 +17,9 @@ function lesson(x) {
   const notes = parse(seq, d).flatMap((c) => { num(c.dur, 0.01, 64); return c.notes; });
   if (!notes.length || notes.some((n) => !'eBGDAE'.includes(n.s) || n.f > 24 || n.bend > 28)) throw new Error('notes');
   if (x.url != null && !/^https:\/\/[^\s"<>]{1,200}$/.test(x.url)) throw new Error('url');
-  return { url: x.url, id: id(x.id), name: str(x.name, 60), seq, d, bpm: num(x.bpm, 40, 220), note: str(x.note, 600), loose: x.loose === true,
+  if (x.feel != null && !['blues', 'funk', 'metal'].includes(x.feel)) throw new Error('feel');
+  if (x.key != null && !/^[A-G][#b♭]?$/.test(x.key)) throw new Error('key');
+  return { url: x.url, feel: x.feel, key: x.key, id: id(x.id), name: str(x.name, 60), seq, d, bpm: num(x.bpm, 40, 220), note: str(x.note, 600), loose: x.loose === true,
     chords: list(x.chords, 64).map((c) => { if (!CHORD.test(c)) throw new Error('chord'); return c; }),
     ...(x.goal == null ? {} : { goal: num(x.goal, 40, 220) }), ...(x.sub == null ? {} : { sub: str(x.sub, 40) }) };
 }

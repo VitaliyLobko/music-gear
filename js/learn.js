@@ -6,7 +6,7 @@ import { audio, bandVolume, clock, play, stop, playing, position, ping, midi, sw
 import { canJudge, judge } from './listen.js';
 import { openMic, share } from './recorder.js';
 import * as track from './track.js';
-import { readExample } from './backing.js';
+import { readKey, readExample } from './backing.js';
 import { mark, question, report } from './take-report.js';
 import { askDraft } from './ask.js';
 import { MARATHON, MARATHON_MORE, METAL } from './marathon.js';
@@ -335,7 +335,7 @@ function fretboard(item, cols) {
   const step = (W - left - 8) / (hi - first + 1);
   const x = (f) => (f === 0 ? 20 : left + (f - first + 0.5) * step);
   const y = (s) => 11 + STRINGS.indexOf(s) * 16;
-  const tonic = !solo() ? (item.chords[0][0] === 'D' ? 2 : item.chords[0][0] === 'E' ? 4 : 9) : tonicOf(ui.key);
+  const tonic = item.key ? readKey(item.key).root : !solo() ? (item.chords[0][0] === 'D' ? 2 : item.chords[0][0] === 'E' ? 4 : 9) : tonicOf(ui.key);
   const names = noteNames(solo() ? ui.key : 'Am');
   let body = '';
   for (let f = first; f <= hi; f++) if ([3, 5, 7, 9, 15, 17, 19, 21].includes(f)) body += `<circle class="lr-inlay" cx="${x(f)}" cy="${y('G') + 8}" r="4"/>`; else if (f === 12) body += `<circle class="lr-inlay" cx="${x(f)}" cy="${y('B') + 8}" r="4"/><circle class="lr-inlay" cx="${x(f)}" cy="${y('D') + 8}" r="4"/>`;
@@ -806,11 +806,11 @@ function paint() {
 
   /** Що на екрані — для порад і підказки, чи збігаються лади з мінусом. */
   function forTrack() {
-    const root0 = solo() ? tonicOf(ui.key) : null;
+    const root0 = item.key ? readKey(item.key).root : solo() ? tonicOf(ui.key) : null;
     const about = readExample({ ...item, free: ui.part === 'improv' && topic() === 'tasks' }, ui.part, root0);
     const metal = heavy() || (ui.tab === 'courses' && ui.course === 'metal') || (solo() && ui[backKey()] === 'metal');
     const calm = !metal && drill() || (ui.part === 'improv' && topic() === 'tasks');
-    const beat = calm ? 'calm' : ui.part === 'rhythm' && about.quick && topic() !== 'metal' ? 'funk' : metal ? 'straight' : 'shuffle';
+    const beat = calm ? 'calm' : item.feel === 'funk' ? 'funk' : ui.part === 'rhythm' && about.quick && topic() !== 'metal' ? 'funk' : metal ? 'straight' : 'shuffle';
     return { id: solo() ? bpmKey : `${ui.part}-${item.id}`, key: ui.key, low: tunedDown(), want: { ...about, root: (about.root + tunedDown() + 12) % 12, feel: beat, bpm, fixed: !solo(), pin: pin(solo() ? bpmKey : `${ui.part}-${item.id}`) },
       move: solo() ? (key) => set({ key }) : null, box: (key) => { ui.tab = 'drills'; goTo({ part: 'solo', key }); } };
   }
@@ -902,7 +902,7 @@ function paint() {
       recOpen ? recCard() : null,
       h('button', { type: 'button', class: 'btn lr-full-off', 'aria-label': t('Звичайний вигляд'), onclick: () => setFull(false) }, '✕'),
       bars.length ? h('div', { class: 'lr-form' }, bars) : null,
-      swings(feel, cols) ? h('p', { class: 'lr-swing' }, h('b', {}, t('Свінг.')), ' ', t('Під блюз рівні восьмі звучать «довга — коротка».')) : null,
+      swings(feel, cols) ? h('p', { class: 'lr-swing' }, h('b', {}, t('Свінг.')), ' ', t('Під блюз рівні восьмі звучать «довга — коротка».')) : item.feel === 'funk' ? h('p', { class: 'lr-swing' }, h('b', {}, t('Фанк.')), ' ', t('Восьмі рівні, без свінгу: рахуй «1 і 2 і» однаково.')) : null,
       h('p', { class: 'lr-note' }, noteText(t(item.note), neck, item.drop)),
       h('p', { class: 'lr-origin' }, ui.part === 'mine' ? [item.loose ? t('З вашого файла · ритм доданий нами, звірте на слух') : t('З вашого файла'), item.url ? [' · ', h('a', { href: item.url, target: '_blank', rel: 'noopener' }, t('Відео ↗'))] : null] : origin(item.src)),
       howTo(item.steps ?? HOW[howKey()] ?? HOW.mine),

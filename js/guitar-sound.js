@@ -192,15 +192,18 @@ function backingBar(ctx, out, feel, chord, shift, pad) {
   const list = [];
   const add = (b, play) => list.push({ b, play });
   const blues = feel === 'blues';
+  const funk = feel === 'funk';
   for (let b = 0; b < 4; b++) {
     add(b, (t) => (b % 2 ? DRUM.snare : DRUM.kick)(ctx, out, t));
     const parts = blues ? [0, 1 / 3, 2 / 3] : [0, 0.5];
     parts.forEach((p, i) => add(b + p, (t) => DRUM.hat(ctx, out, t, i ? 0.05 : 0.09)));
     if (blues) add(b, (t, spb) => tone(ctx, out, bass + [0, 0, 7, 0][b], t, spb * 0.9, 'triangle', 0.3, 600));
-    else [0, 0.5].forEach((p) => add(b + p, (t, spb) => tone(ctx, out, bass, t, spb * 0.45, 'sawtooth', 0.17, 420)));
+    else if (!funk) [0, 0.5].forEach((p) => add(b + p, (t, spb) => tone(ctx, out, bass, t, spb * 0.45, 'sawtooth', 0.17, 420)));
   }
   if (!blues) add(2.5, (t) => DRUM.kick(ctx, out, t));
-  if (blues && pad) for (const k of KIND[chord.slice(1)] ?? KIND[5]) add(0, (t, spb) => tone(ctx, out, root + 12 + k, t, spb * 3.9, 'triangle', 0.05, 1500));
+  // Фанк: рівні восьмі, бас не на кожну долю
+  if (funk) for (const [b, k, len] of [[0, 0, 0.9], [1.5, 0, 0.4], [2, 7, 0.45], [3.5, 10, 0.4]]) add(b, (t, spb) => tone(ctx, out, bass + k, t, spb * len, 'triangle', 0.3, 600));
+  if ((blues || funk) && pad) for (const k of KIND[chord.slice(1)] ?? KIND[5]) add(0, (t, spb) => tone(ctx, out, root + 12 + k, t, spb * 3.9, 'triangle', 0.05, 1500));
   return list;
 }
 
@@ -230,7 +233,7 @@ export function audio() {
 export const clock = () => now && { start: now.start, spb: now.spb, warp: now.warp, length: now.length };
 
 /**
- * opts: { cols, bpm, tone, drop, ring, feel: null|'blues'|'metal', chords, shift, pad, vol, click, gap }.
+ * opts: { cols, bpm, tone, drop, ring, feel: null|'blues'|'funk'|'metal', chords, shift, pad, vol, click, gap }.
  * vol — гучність супроводу (1 — звичайна).
  * mute — без самого прикладу, quiet — без супроводу й кліка, once — один прохід, lead — доль відліку (4),
  * take: { buffer, offset, gain } — власний запис разом із прикладом. onStop(finished) — чи дограло до кінця.
