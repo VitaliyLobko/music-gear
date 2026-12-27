@@ -2023,6 +2023,8 @@ span.lr-spot { padding-left: 8px; }
 .cr-tools, .cr-loop { display: grid; gap: 6px; margin-top: 8px; }
 .cr-tools { grid-template-columns: auto 1fr auto; }
 .cr-tools > .chips.segmented { margin: 0; }
+/* На телефоні п'ять швидкостей — окремим рядком */
+@media (max-width: 560px) { .cr-tools { grid-template-columns: 1fr 1fr; } .cr-tools > .chips.segmented { grid-column: 1 / -1; grid-row: 1; } .cr-tools > button.btn { min-height: 44px; } }
 .cr-tools > .btn { min-height: 0; width: auto; padding-inline: 12px; }
 .cr-loop { grid-template-columns: 1fr 1fr 1fr 1.25fr; }
 :is(.cr-loop, .cr-drills) button { min-height: 44px; padding: 4px 6px; border: 1px solid var(--line); border-radius: 12px; background: none; color: var(--text); font: 600 13px/1.2 system-ui, sans-serif; font-variant-numeric: tabular-nums; cursor: pointer; }
