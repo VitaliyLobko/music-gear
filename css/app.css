@@ -2023,9 +2023,11 @@ span.lr-spot { padding-left: 8px; }
 .cr-video { display: block; width: 100%; max-height: 56dvh; border-radius: 14px; background: #000; }
 .cr-tools, .cr-loop { display: grid; gap: 6px; margin-top: 8px; }
 .cr-tools { grid-template-columns: auto 1fr auto; }
-.cr-tools > .chips.segmented { margin: 0; }
-/* На телефоні сім швидкостей — окремим рядком */
-@media (max-width: 560px) { .cr-tools { grid-template-columns: 1fr 1fr; } .cr-tools > .chips.segmented { grid-column: 1 / -1; grid-row: 1; } .cr-tools > button.btn { min-height: 44px; } .cr-tools > .chips.segmented button { padding-inline: 0; font-size: 14px; } }
+.cr-speed { display: flex; align-items: center; gap: 10px; }
+.cr-speed > span { color: var(--muted); font-size: 13px; }
+.cr-speed > .chips.segmented { flex: 1; margin: 0; }
+/* На телефоні сім швидкостей — окремим рядком, підпис над ними */
+@media (max-width: 560px) { .cr-tools { grid-template-columns: 1fr 1fr; } .cr-speed { grid-column: 1 / -1; grid-row: 1; flex-direction: column; align-items: stretch; gap: 4px; } .cr-tools > button.btn { min-height: 44px; } .cr-speed > .chips.segmented button { padding-inline: 0; font-size: 14px; } }
 .cr-tools > .btn { min-height: 0; width: auto; padding-inline: 12px; }
 .cr-loop { grid-template-columns: 1fr 1fr 1fr 1.25fr; }
 :is(.cr-loop, .cr-drills) button { min-height: 44px; padding: 4px 6px; border: 1px solid var(--line); border-radius: 12px; background: none; color: var(--text); font: 600 13px/1.2 system-ui, sans-serif; font-variant-numeric: tabular-nums; cursor: pointer; }

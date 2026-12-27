@@ -614,7 +614,7 @@ export function courseScreen(hooks) {
       h('div', { class: 'cr-head' }, h('button', { type: 'button', class: 'btn mini', onclick: () => list() }, t('← Уроки')), h('h2', {}, l.title), about.kind ? h('small', { class: about.kind }, t(KINDS[about.kind])) : null),
       jobBox,
       player,
-      h('div', { class: 'cr-tools' }, h('button', { type: 'button', class: 'btn mini', onclick: () => jump(-5) }, t('−5 с')), speed, h('button', { type: 'button', class: 'btn mini', onclick: flag }, t('⚑ Закладка'))),
+      h('div', { class: 'cr-tools' }, h('button', { type: 'button', class: 'btn mini', onclick: () => jump(-5) }, t('−5 с')), h('div', { class: 'cr-speed', role: 'group', 'aria-label': t('Швидкість відео') }, h('span', {}, t('Швидкість')), speed), h('button', { type: 'button', class: 'btn mini', onclick: flag }, t('⚑ Закладка'))),
       h('div', { class: 'cr-loop' }, btnA, btnB, btnL, btnS),
       markBox,
       about.points?.length ? h('div', { class: 'cr-box' }, h('h3', {}, t('Коротко')), h('ul', { class: 'lr-list' }, about.points.map((p) => h('li', {}, p.at == null ? p.text : h('button', { type: 'button', class: 'cr-at', onclick: () => { loop = null; paintCut(); player.currentTime = p.at; player.play(); } }, h('b', {}, clock(p.at)), ' ', p.text))))) : null,
