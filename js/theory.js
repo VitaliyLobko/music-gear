@@ -142,6 +142,8 @@ export function lessonCard(state, hooks) {
   const done = h('button', { type: 'button', class: 'btn lr-done', onclick: async () => { await hooks.toggleDone(lesson.id); mark(); } }, t('✓ Зрозуміло'));
   const mark = () => { const on = hooks.isDone(lesson.id); done.classList.toggle('on', on); done.setAttribute('aria-pressed', String(on)); };
   mark();
+  const quiz = h('details', { class: 'fold th-quiz', open: Boolean(state.quiz) }, h('summary', {}, h('h3', {}, t('Перевір себе'), h('small', {}, String(lesson.quiz.length)))), lesson.quiz.map(quizCard));
+  quiz.addEventListener('toggle', () => { state.quiz = quiz.open; hooks.keep(); });
   const seen = new Set();
   return h('div', { class: 'lr-card th' },
     h('h2', {}, t(lesson.ask)),
@@ -152,8 +154,7 @@ export function lessonCard(state, hooks) {
     lesson.table ? h('table', { class: 'th-table' }, lesson.table.map((row, i) => h('tr', {}, row.map((x) => h(i ? 'td' : 'th', {}, t(x)))))) : null,
     h('h3', {}, t('Спробуй руками')),
     h('div', { class: 'lr-mod-go' }, lesson.go.map(([label, to]) => h('button', { type: 'button', onclick: () => hooks.go(to) }, t(label)))),
-    h('h3', {}, t('Перевір себе')),
-    lesson.quiz.map(quizCard),
+    quiz,
     done,
     next ? h('div', { class: 'lr-steps' }, h('button', { type: 'button', class: 'btn lr-next', onclick: () => hooks.open(next.id) }, h('span', {}, t('Далі: {name}', { name: t(next.name) })), ' →')) : null);
 }

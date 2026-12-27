@@ -271,8 +271,8 @@ export const LESSONS = [
 
 /** Урок, що пояснює вправу: за розділом або саме за нею. */
 const BY_ITEM = Object.fromEntries(Object.entries({
-  colours: 'b2 i7 i8 i9 rm11 i10', links: 'i5 i4 bt', chords: 'br b6 b7 b8 bg rb2 rb4 rm5 rm3 j5 t18 t19', square: 'rb1 rb5 rb7 b9 j7 j8 z5', scale: 'rm6 i6 i11',
-  rhythm: 'rb3 rb6 rb8 rm1 rm2 rm9 rm4 rm10 rm8 z1', intervals: 'rm7 b3 t1 t2 t3 t4 t5 t13', solo: 'b1 b4 b5 bm ba bs i1 i2 i3 z2 z3 z4 z7',
+  colours: 'b2 b10 b11 b12 i7 i8 i9 rm11 i10', links: 'i5 i4 bt', chords: 'br b6 b7 b8 bg rb2 rb4 rm5 rm3 j5 t18 t19', square: 'rb1 rb5 rb7 b9 j7 j8 j11 z5', scale: 'rm6 i6 i11',
+  rhythm: 'rb3 rb6 rb8 rm1 rm2 rm9 rm4 rm10 rm8 z1', intervals: 'rm7 b3 t1 t2 t3 t4 t5 t13', solo: 'b1 b4 b5 bm ba bs i1 i2 i3 j10 j12 j13 j14 j15 z2 z3 z4 z7',
 }).flatMap(([lesson, ids]) => ids.split(' ').map((id) => [id, lesson])));
 export function lessonFor(part, group, topic, id) {
   const key = part === 'solo' ? { form: 'positions', moves: 'links', licks: 'solo', wheels: 'solo' }[group] ?? 'scale' : part === 'mine' ? 'solo' : BY_ITEM[id] ?? (part === 'improv' && topic === 'major' ? 'major' : null);

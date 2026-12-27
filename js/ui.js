@@ -1128,3 +1128,9 @@ export function confirmSheet(title, text, okLabel, onOk) {
   });
 }
 
+export function segmented(options, value, onPick, cls = '') {
+  const el = chips(options, value, onPick);
+  el.classList.add('segmented');
+  if (cls) el.classList.add(cls);
+  return el;
+}

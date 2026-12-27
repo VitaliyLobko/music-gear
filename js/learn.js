@@ -1,5 +1,5 @@
 // Вкладка «Навчання»: соло за боксами, ритм та імпровізація. Приклад видно на грифі й у табі та чути.
-import { h, backLayer, chips, scrollRow, selectOptions, selectPicker, toast } from './ui.js';
+import { h, backLayer, chips, scrollRow, selectOptions, selectPicker, toast, segmented } from './ui.js';
 import { t } from './i18n.js';
 import { BOXES, BOX_GROUPS, STRINGS, RHYTHM, IMPROV, TECH, HOW, ROUTE, RULES, boxItems, boxNotes, boxShift, handOf, KEYS, noteNames, parse, shiftNote, tonicOf } from './lesson-data.js';
 import { audio, bandVolume, clock, play, stop, playing, position, ping, midi, swings, tuneDown, tunedDown, useNewSound } from './guitar-sound.js';
@@ -12,6 +12,7 @@ import { askDraft } from './ask.js';
 import { MARATHON, MARATHON_MORE, METAL } from './marathon.js';
 import { lessonCard, lessonNear, lessonRow, svg, termed } from './theory.js';
 import { whyOf } from './theory-why.js';
+import { earCard } from './ear.js';
 import { autoSteps, ownSteps } from './how-data.js';
 import { LESSONS, lessonFor } from './theory-data.js';
 import { addMine, dropMine, mine, mineFiles } from './mine.js';
@@ -325,13 +326,6 @@ function stepOn(item, next) {
   if (slot() !== old) trail.push({ ...from, to: here(now.find((x) => x.id === ui.item[slot()]) ?? now[0]) });
   set({});
   window.scrollTo(0, 0);
-}
-
-function segmented(options, value, onPick, cls = '') {
-  const el = chips(options, value, onPick);
-  el.classList.add('segmented');
-  if (cls) el.classList.add(cls);
-  return el;
 }
 
 /** Тумблер, як на панелі підсилювача: дотик будь-де перекидає важіль. */
@@ -708,11 +702,11 @@ function ownFiles() {
       toast(t('Додано прикладів: {n}', { n: got.groups.reduce((n, g) => n + g.items.length, 0) }));
     } catch (err) { console.warn(err.message); toast(t('Це не файл із прикладами або він пошкоджений. Нічого не змінено')); }
   } });
-  return h('section', { class: 'lr-mod lr-files' }, h('h3', {}, t('Мої файли')),
+  return fold('files', false, t('Мої файли'), [
     mineFiles().map((f) => h('div', { class: 'lr-file' }, h('span', {}, f.title),
       h('button', { type: 'button', class: 'btn mini quiet', 'aria-label': t('Прибрати: {x}', { x: f.title }), onclick: async () => { await dropMine(f); paint(); toast(t('Файл прибрано'), { action: t('Повернути'), onAction: async () => { await addMine(JSON.stringify(f)); paint(); } }); } }, t('Прибрати')))),
     h('p', {}, t('Табулатури з твоїх матеріалів. З увімкненим Google Диском файл сам з\'явиться на інших твоїх пристроях. На сайт він не потрапляє.')),
-    h('div', { class: 'lr-mod-go' }, h('button', { type: 'button', onclick: () => input.click() }, t('+ Додати файл')), input));
+    h('div', { class: 'lr-mod-go' }, h('button', { type: 'button', onclick: () => input.click() }, t('+ Додати файл')), input)], 'lr-files');
 }
 
 // Файли приїхали з Диска: головну курсу перемалювати, відкриту вправу не чіпати, хіба що її розділ зник
@@ -757,7 +751,11 @@ const theoryHooks = {
 };
 function theoryScreen() {
   const { from } = ui;
-  return [tabs(), h('div', { class: 'lr-pick' },
+  ui.ear ??= {};
+  const ear = earCard(ui.ear, keep);
+  const game = fold('ear', false, t('Слух: що звучить?'), ear.body);
+  game.addEventListener('toggle', () => { if (!game.open) ear.hush(); });
+  return [tabs(), game, h('div', { class: 'lr-pick' },
     from ? h('button', { type: 'button', class: 'btn mini th-back', onclick: () => { set({ ...from, from: null }); window.scrollTo(0, 0); } }, `← ${t('До вправи')}`) : null,
     lessonRow(ui.theory, theoryHooks)), lessonCard(ui.theory, theoryHooks)];
 }
@@ -772,6 +770,17 @@ function keysOf({ part, box, group, topic: k, id }) {
 const passed = (keys) => keys.filter(isDone).length;
 
 const videoKey = (m) => (Number(m.n) ? m.n : 'T');
+
+/** Згортна картка. Пам'ятає лише вибір, що відрізняється від початкового стану: поточний модуль далі відкривається сам. */
+function fold(id, open, head, body, cls = '') {
+  const el = h('details', { class: `lr-mod fold ${cls}`, 'data-fold': id, open: ui.fold?.[id] ?? open }, h('summary', {}, h('h3', {}, head)), body);
+  el.addEventListener('toggle', () => {
+    const { [id]: _, ...rest } = ui.fold ?? {};
+    ui.fold = el.open === open ? rest : { ...rest, [id]: el.open };
+    keep();
+  });
+  return el;
+}
 
 /** Головна курсу: продовжити, відео, модулі з вправами, свої файли. */
 function courseHome() {
@@ -789,6 +798,7 @@ function courseHome() {
   const all = [...new Set(plan.flatMap(keysIn))];
   const last = ui.last?.[ui.course];
   const there = last && (last.to.part !== 'mine' || own.some((g) => g.id === last.to.topic));
+  const now = plan.find((m) => passed(keysIn(m)) < keysIn(m).length);
   const spare = own.filter((g) => !plan.some((m) => m.n === g.module));
   return [
     h('div', { class: 'lr-top' }, tabs(),
@@ -796,21 +806,20 @@ function courseHome() {
       h('small', {}, t('Вийшло {a} з {b}', { a: passed(all), b: all.length }))),
     todayCard(),
     progressCard({ open: Boolean(ui.pgOpen), onToggle: (on) => { ui.pgOpen = on; keep(); }, find: findTarget, go: goTo }),
-    ui.course === 'blues' && !known() ? h('section', { class: 'lr-mod lr-video' }, h('h3', {}, t('Уроки з відео')),
+    ui.course === 'blues' && !known() ? fold('video', true, t('Уроки з відео'), [
       h('p', {}, phone() ? t('Папка з уроками на телефоні чи флешці — «Вибрати папку», там потім «Зберегти все». Окремі файли, наприклад із Telegram, — «Додати файли».') : t('Вибери папку з уроками марафону: відео відкриється поруч із вправою.')),
       h('div', { class: 'lr-mod-go' }, h('button', { type: 'button', class: 'own', onclick: () => startCourse() }, t('Вибрати папку')),
-        phone() ? h('button', { type: 'button', onclick: () => startCourse(addFiles) }, t('Додати файли')) : null)) : null,
-    h('div', { class: 'lr-plan' }, plan.map((m) => h('section', { class: 'lr-mod' },
-      h('h3', {}, h('i', {}, t(m.n)), t(m.name), h('small', {}, `${passed(keysIn(m))}/${keysIn(m).length}`)), h('p', {}, t(m.gist)), m.more ? h('details', { class: 'lr-more' }, h('summary', {}, t('Докладніше')), [t('Нове'), t('Часта помилка'), t('Іди далі, коли')].map((k, i) => h('p', {}, h('b', {}, i < 2 ? `${k}.` : k), ' ', t(m.more[i])))) : null,
+        phone() ? h('button', { type: 'button', onclick: () => startCourse(addFiles) }, t('Додати файли')) : null)], 'lr-video') : null,
+    h('div', { class: 'lr-plan' }, plan.map((m) => fold(`${ui.course}-${m.n}`, m === now, [h('i', {}, t(m.n)), t(m.name), h('small', {}, `${passed(keysIn(m))}/${keysIn(m).length}`)], [h('p', {}, t(m.gist)), m.more ? h('details', { class: 'lr-more' }, h('summary', {}, t('Докладніше')), [t('Нове'), t('Часта помилка'), t('Іди далі, коли')].map((k, i) => h('p', {}, h('b', {}, i < 2 ? `${k}.` : k), ' ', t(m.more[i])))) : null,
       h('div', { class: 'lr-mod-go' }, ui.course === 'blues' && known() && hasVideo(videoKey(m)) ? h('button', { type: 'button', class: 'video', onclick: () => startCourse(openCourse, videoKey(m)) }, t('▶ Відео')) : null,
         own.filter((g) => g.module === m.n).map(ownButton),
         m.go.map(([label, to]) => step(t(label), to))),
       m.why ? whyButton(LESSONS.find((l) => l.id === m.why), null) : null,
-      m.url ? link(t('Урок на сайті марафону'), m.url) : null)),
+      m.url ? link(t('Урок на сайті марафону'), m.url) : null])),
     spare.length ? h('section', { class: 'lr-mod' }, h('h3', {}, t('Ще з твоїх файлів')), h('div', { class: 'lr-mod-go' }, spare.map(ownButton))) : null,
     ui.course === 'blues' && known() ? h('section', { class: 'lr-mod' }, h('h3', {}, t('Усі відео')), h('p', {}, t('Уся папка: пошук, вправи на техніку, твої закладки й нотатки.')),
       h('div', { class: 'lr-mod-go' }, h('button', { type: 'button', class: 'video', onclick: () => startCourse() }, t('▶ Усі відео')))) : null,
-    ui.course === 'blues' ? h('section', { class: 'lr-mod' }, h('h3', {}, t('Ще на сайті марафону')), MARATHON_MORE.map(([name, url]) => link(t(name), url))) : null,
+    ui.course === 'blues' ? fold('site', false, t('Ще на сайті марафону'), MARATHON_MORE.map(([name, url]) => link(t(name), url))) : null,
     ownFiles()),
   ];
 }
@@ -1003,9 +1012,11 @@ function todayCard() {
   const total = Math.round(played.reduce((a, b) => a + b, 0) / 60);
   const change = (to) => { Object.assign(p, to); keep(); repaint(); };
   const again = () => change({ stages: null, at: 0, spent: 0, over: false });
-  return h('section', { class: 'lr-mod td' },
-    h('h3', {}, p.over ? t('Готово: {n} хв', { n: Math.max(1, Math.round(p.spent / 60)) }) : t('Сьогодні'),
-      h('span', { class: 'td-week', role: 'img', 'aria-label': t('Цього тижня: {n} хв', { n: total }) }, ['П', 'В', 'С', 'Ч', 'П', 'С', 'Н'].map((d, i) => h('i', { class: `${played[i] >= 60 ? 'on' : ''}${week[i] === dayOf() ? ' now' : ''}` }, t(d))), total ? h('small', {}, t('{n} хв', { n: total })) : null)),
+  const open = !ui.dayShut;
+  const card = h('details', { class: 'lr-mod fold td', open },
+    h('summary', {}, h('h3', {}, p.over ? t('Готово: {n} хв', { n: Math.max(1, Math.round(p.spent / 60)) }) : t('Сьогодні'),
+      p.over ? null : h('small', { class: 'td-brief' }, begun ? t('{a} з {b}', { a: p.at + 1, b: list.length }) : t('{n} хв', { n: p.size })),
+      h('span', { class: 'td-week', role: 'img', 'aria-label': t('Цього тижня: {n} хв', { n: total }) }, ['П', 'В', 'С', 'Ч', 'П', 'С', 'Н'].map((d, i) => h('i', { class: `${played[i] >= 60 ? 'on' : ''}${week[i] === dayOf() ? ' now' : ''}` }, t(d))), total ? h('small', {}, t('{n} хв', { n: total })) : null))),
     h('ol', { class: 'td-list' }, list.map((x, i) => {
       const was = begun && i < p.at;
       const mark = h('button', { type: 'button', class: `td-mark${isDone(x.key) ? ' on' : ''}`, 'aria-pressed': String(isDone(x.key)), onclick: async () => {
@@ -1021,6 +1032,8 @@ function todayCard() {
         : h('button', { type: 'button', class: 'btn primary', onclick: startSession }, begun ? t('▶ Продовжити · {a} з {b}', { a: p.at + 1, b: list.length }) : t('▶ Почати')),
       begun ? h('button', { type: 'button', class: 'btn', onclick: again }, t('Спочатку')) : null,
       p.stages ? null : segmented(Object.keys(SIZES).map((n) => [n, t('{n} хв', { n })]), String(p.size), (n) => { ui.daySize = Number(n); change({ size: Number(n) }); }, 'td-size')));
+  card.addEventListener('toggle', () => { ui.dayShut = !card.open; keep(); });
+  return card;
 }
 
 /** Що відкрито з плану — щоб повернутися сюди наступного разу. */

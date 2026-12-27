@@ -18,7 +18,7 @@ const ASSETS = [
   './js/learn.js',
   './js/lesson-data.js',
   './js/marathon.js',
-  './js/theory.js',
+  './js/theory.js', './js/ear.js',
   './js/theory-data.js',
   './js/theory-why.js',
   './js/how-data.js',
