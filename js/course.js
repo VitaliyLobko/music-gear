@@ -4,6 +4,7 @@ import { t } from './i18n.js';
 import { addMine, mine } from './mine.js';
 import { MARATHON } from './marathon.js';
 import * as my from './course-notes.js';
+import { isDone, toggleDone } from './progress.js';
 import * as sync from './sync.js';
 import { keyName, readName } from './backing.js';
 import { canStore, remove, room, save, stored, walk } from './course-store.js';
@@ -12,6 +13,7 @@ const VIDEO = /\.(mp4|m4v|webm|mov)$/i;
 const SOUND = /\.(mp3|m4a|ogg|wav)$/i;
 const PIC = /\.(png|jpe?g|webp|gif)$/i;
 const JUNK = /\.temp\.|\.part/i;
+const seen = (l) => isDone(`video/${l.id}`); // урок пройдено
 const KINDS = { play: 'Грати', watch: 'Подивитись', skip: 'Можна пропустити' };
 
 // ---------- доступ до папки ----------
@@ -382,14 +384,14 @@ export function courseScreen(hooks) {
       const groups = fits.reduce((m, l) => m.set(l.module, [...(m.get(l.module) ?? []), l]), new Map());
       body.replaceChildren(...[...groups].map(([name, items]) => {
         let section = null;
-        const box = h('details', { class: 'cr-mod', open: narrow || view.open.has(name) }, h('summary', {}, name || t('Без папки'), h('small', {}, items.some((l) => l.saved) ? '⤓ ' : '', String(items.length))),
+        const box = h('details', { class: 'cr-mod', open: narrow || view.open.has(name) }, h('summary', {}, name || t('Без папки'), h('small', {}, items.some((l) => l.saved) ? '⤓ ' : '', items.some(seen) ? `✓ ${items.filter(seen).length}/${items.length}` : String(items.length))),
           narrow ? null : storeRow(items, name.split(' · ')[0] || t('Уроки')),
           items.flatMap((l) => {
             const head = l.section !== section && l.section ? h('h3', {}, l.section) : null;
             section = l.section;
             const kind = info(l).kind;
             const x = mineOf.get(l.id);
-            return [head, h('button', { type: 'button', class: `cr-row${kind === 'skip' ? ' dim' : ''}`, onclick: () => show(l) }, h('span', {}, l.title, traces(x)),
+            return [head, h('button', { type: 'button', class: `cr-row${kind === 'skip' ? ' dim' : ''}`, onclick: () => show(l) }, h('span', {}, seen(l) ? h('b', { class: 'cr-seen', 'aria-label': t('Пройдено') }, '✓ ') : null, l.title, traces(x)),
               x?.again ? h('small', { class: 'again' }, t('Повернутися')) : kind ? h('small', { class: kind }, t(KINDS[kind])) : null)].filter(Boolean);
           }));
         if (!narrow) box.addEventListener('toggle', () => { if (box.open) view.open.add(name); else view.open.delete(name); });
@@ -475,6 +477,12 @@ export function courseScreen(hooks) {
     const turn = () => { if (loop && !player.paused && (player.currentTime >= loop.b || player.currentTime < loop.a - 0.3)) player.currentTime = loop.a; };
     // Запасний хід: коли екран малюється рідко або вкладка у фоні, кадрів для watch немає
     player.addEventListener('timeupdate', turn);
+    const passed = h('button', { type: 'button', class: 'btn lr-done', onclick: () => pass() }, t('✓ Пройдено'));
+    const paintPassed = () => { passed.classList.toggle('on', seen(l)); passed.setAttribute('aria-pressed', String(seen(l))); };
+    async function pass() { try { await toggleDone(`video/${l.id}`); } catch { toast(t('Не збереглося')); } paintPassed(); }
+    paintPassed();
+    // Додивився до кінця — позначка ставиться сама
+    player.addEventListener('ended', () => { if (!seen(l)) pass().then(() => { if (seen(l)) toast(t('Урок пройдено')); }); });
     function watch() {
       if (player !== video || player.paused) return;
       turn();
@@ -615,6 +623,7 @@ export function courseScreen(hooks) {
       backing,
       h('div', { class: 'cr-box' }, h('div', { class: 'cr-note' }, h('h3', {}, t('Моя нотатка')), back), note),
       own,
+      passed,
       h('div', { class: 'cr-next' }, step(-1, t('← Попередній')), step(1, t('Далі →'))),
     ].filter(Boolean));
     hooks.play(drills[0]?.to ?? null);

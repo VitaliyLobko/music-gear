@@ -2008,6 +2008,7 @@ span.lr-spot { padding-left: 8px; }
 .cr-mod h3 { margin: 10px 14px 2px; color: var(--muted); font-size: 13px; }
 .cr-row { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 46px; padding: 6px 14px; border: 0; border-top: 1px solid var(--line); background: none; color: var(--text); font: inherit; font-size: 14px; text-align: left; cursor: pointer; }
 .cr-row span { flex: 1; }
+.cr-seen { color: var(--buy); }
 .cr-row.dim span { color: var(--muted); }
 .cr-foot { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 .cr-store { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; padding: 6px 14px 10px; }
