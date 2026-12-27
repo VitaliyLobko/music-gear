@@ -196,24 +196,32 @@ async function hear(both) {
 
 // ---------- вибір мінуса ----------
 
-/** Шторка: «Радимо» з причиною, далі стиль, тоді мінус. want — про вправу; module — номер модуля уроку. */
+const FAMILIES = [['blues', 'Блюз'], ['metal', 'Метал'], ['more', 'Рок, фанк, кантрі'], ['other', 'Інші']];
+const familyOf = (x) => (x.beat === 'metal' ? 'metal' : ['slow', 'shuffle', 'straight'].includes(x.beat) || /блюз/i.test(x.style) ? 'blues' : x.beat ? 'more' : 'other');
+
+/** Шторка: «Радимо» з причиною, далі родини стилів, у рядку стилю — його мінуси. want — про вправу; module — номер модуля уроку. */
 export async function choose({ want = null, module = '', onPick }) {
   if (needsFolder()) { try { await reach(); } catch (err) { console.error(err); toast(t('Папка не відкрилася')); } }
   const box = h('div', { class: 'tr-list' });
-  let style = '';
   let off = () => {};
   let close = () => {};
   const row = (x, why = '') => h('button', { type: 'button', class: `tr-row${x.id === now?.id ? ' on' : ''}`, onclick: () => { close(); onPick(x); } },
     h('b', {}, title(x)), h('span', {}, facts(x)), h('small', {}, why || [x.built ? t('грає застосунок') : x.from, x.doubt ? t('тональність звір з гітарою') : ''].filter(Boolean).join(' · ')));
+  const pickBtn = (x, twin) => h('button', { type: 'button', class: `tr-pick${x.id === now?.id ? ' on' : ''}`, 'aria-label': `${title(x)}, ${facts(x)}`, title: x.built ? t('грає застосунок') : x.from || null, onclick: () => { close(); onPick(x); } },
+    h('b', {}, x.key ? keyName(x.key) + (x.doubt ? '?' : '') : t('тональність?')), h('span', {}, x.bpm ? String(x.bpm) : t('темп?')), twin && x.from ? h('small', {}, x.from) : null);
+  /** Родина: рядок на стиль, кнопка на мінус. Без упізнаного стилю — звичайні рядки з назвою файла. */
+  function family(k, list) {
+    const by = list.reduce((m, x) => m.set(title(x), [...(m.get(title(x)) ?? []), x]), new Map());
+    return h('section', { class: 'tr-fam' }, h('h3', {}, t(FAMILIES.find(([x]) => x === k)[1]), k === 'other' ? null : h('small', {}, t('тональність і темп'))),
+      k === 'other' ? list.map((x) => row(x)) : [...by].sort(([a], [b]) => a.localeCompare(b, 'uk')).map(([name, l]) => h('div', { class: 'tr-style' }, h('span', {}, name.replace(/^Метал · ./, (m) => m.at(-1).toUpperCase())),
+        h('div', {}, l.sort((a, b) => (a.bpm ?? 999) - (b.bpm ?? 999)).map((x) => pickBtn(x, l.some((y) => y !== x && facts(y) === facts(x))))))));
+  }
   async function draw() {
     const list = await all();
-    const styles = [...new Set(list.map((x) => x.style || t('Інші')))].sort((a, b) => a.localeCompare(b, 'uk'));
-    if (style && !styles.includes(style)) style = '';
     const tips = want ? advise(list, want) : list.filter((x) => module && x.modules.includes(module)).map((x) => ({ track: x, why: ['з цього модуля'] }));
-    const rows = h('div', {});
-    const fill = () => rows.replaceChildren(...list.filter((x) => !style || (x.style || t('Інші')) === style).map((x) => row(x)));
-    fill();
-    const pick = styles.length > 1 ? chips([['', t('Усі')], ...styles.map((s) => [s, s])], style, (v) => { style = v; fill(); }) : null;
+    // Родина з порад — перша, далі як у списку; порожніх немає
+    const first = tips.length ? familyOf(tips[0].track) : '';
+    const families = FAMILIES.map(([k]) => k).sort((a, b) => (b === first) - (a === first)).map((k) => [k, list.filter((x) => familyOf(x) === k)]).filter(([, l]) => l.length);
     const inApp = list.filter((x) => x.saved);
     const size = (n) => t('{n} МБ', { n: Math.max(1, Math.round(n / 1e6)) });
     const loose = phone() ? list.filter((x) => !x.saved && !x.built) : [];
@@ -221,7 +229,7 @@ export async function choose({ want = null, module = '', onPick }) {
       list.every((x) => x.built) ? h('p', {}, t('Своїх мінусів ще немає, метал застосунок грає сам. Додай mp3: назва «Шафл - A - 105.mp3» підкаже стиль, тональність і темп.')) : null,
       tips.length ? h('h3', {}, t('Радимо')) : null, ...tips.map(({ track, why }) => row(track, why.map((w) => t(w)).join(' · '))),
       want && list.length && !tips.length ? h('p', { class: 'muted small' }, want.fixed ? t('Готових порад немає: ця вправа стоїть у {k}, а перевірених мінусів, що їй пасують, немає.', { k: ROOTS[(want.root + 3) % 12] }) : t('Порад немає: у мінусів невідомі темп або тональність. Їх можна вказати після вибору.')) : null,
-      list.length ? h('h3', {}, t('За стилем')) : null, list.length ? pick : null, rows,
+      ...families.map(([k, l]) => family(k, l)),
       h('div', { class: 'tr-foot' },
         inApp.length ? h('span', {}, t('У застосунку: {n} · {x}', { n: inApp.length, x: size(inApp.reduce((n, x) => n + x.size, 0)) })) : null,
         loose.length ? h('button', { type: 'button', class: 'btn mini', onclick: () => keepTracks() }, t('Зберегти в застосунку')) : null,
