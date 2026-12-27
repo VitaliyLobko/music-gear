@@ -1,7 +1,7 @@
 // Вкладка «Навчання»: соло за боксами, ритм та імпровізація. Приклад видно на грифі й у табі та чути.
 import { h, chips, scrollRow, selectOptions, selectPicker, toast } from './ui.js';
 import { t } from './i18n.js';
-import { BOXES, BOX_GROUPS, STRINGS, RHYTHM, IMPROV, TECH, HOW, ROUTE, RULES, boxItems, boxNotes, boxShift, handOf, KEYS, noteNames, parse, tonicOf } from './lesson-data.js';
+import { BOXES, BOX_GROUPS, STRINGS, RHYTHM, IMPROV, TECH, HOW, ROUTE, RULES, boxItems, boxNotes, boxShift, handOf, KEYS, noteNames, parse, shiftNote, tonicOf } from './lesson-data.js';
 import { audio, bandVolume, clock, play, stop, playing, position, ping, midi, swings, tuneDown, tunedDown } from './guitar-sound.js';
 import { canJudge, judge } from './listen.js';
 import { openMic, share } from './recorder.js';
@@ -10,6 +10,10 @@ import { readKey, readExample } from './backing.js';
 import { mark, question, report } from './take-report.js';
 import { askDraft } from './ask.js';
 import { MARATHON, MARATHON_MORE, METAL } from './marathon.js';
+import { lessonCard, lessonNear, lessonRow, svg, termed } from './theory.js';
+import { whyOf } from './theory-why.js';
+import { autoSteps, ownSteps } from './how-data.js';
+import { LESSONS, lessonFor } from './theory-data.js';
 import { addMine, dropMine, mine, mineFiles } from './mine.js';
 import { isDone, toggleDone } from './progress.js';
 import { pin } from './course-notes.js';
@@ -23,6 +27,7 @@ try { Object.assign(ui, JSON.parse(localStorage.getItem(KEY)) ?? {}); } catch { 
 if (!KEYS.includes(ui.key)) ui.key = 'Am';
 ui.tab ??= mine() ? 'courses' : 'drills';
 ui.course ??= 'blues';
+ui.theory ??= { id: LESSONS[0].id };
 if (ui.part === 'mine') ui.ex ??= true;
 const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(ui)); } catch { /* не збереглося — не біда */ } };
 
@@ -158,6 +163,12 @@ document.addEventListener('keydown', (e) => {
   if (!root?.isConnected || e.ctrlKey || e.altKey || e.metaKey || document.querySelector('.sheet') || e.target.closest?.('input, textarea, select')) return;
   if (course) { course.key(e); return; }
   if (home()) return;
+  if (ui.tab === 'theory') {
+    if (e.key === ' ') { e.preventDefault(); if (!e.repeat) root.querySelector('.th-listen .btn').click(); }
+    const near = { ArrowRight: 1, ArrowLeft: -1 }[e.key] && lessonNear(ui.theory.id, { ArrowRight: 1, ArrowLeft: -1 }[e.key]);
+    if (near) { e.preventDefault(); openLesson(near); }
+    return;
+  }
   // Пробіл керує тим, що востаннє вмикали: мінусом чи прикладом
   if (e.key === ' ') { e.preventDefault(); if (e.repeat) return; if (track.playing() || (trackOpen && byTrack && !playing())) track.toggle(); else root.querySelector('.lr-play .btn').click(); return; }
   const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
@@ -240,12 +251,6 @@ function keyPicker() {
   const el = h('div', { class: 'lr-key' }, select);
   selectPicker(select, t('Тональність'));
   return el;
-}
-
-function svg(w, height, body, label) {
-  const el = h('div');
-  el.innerHTML = `<svg viewBox="0 0 ${w} ${height}" role="img" aria-label="${label}">${body}</svg>`;
-  return el.firstChild;
 }
 
 // ---------- карта грифа: де лежить вибраний бокс ----------
@@ -414,7 +419,7 @@ function tabRows(item, cols) {
     const pm = row.some((i) => cols[i].notes.some((n) => n.pm));
     const over = names ? 13 : 0;
     // Над верхньою струною буває літера прийому: їй потрібне місце
-    const top = (strokes ? 27 : pm ? 22 : row.some((i) => cols[i].notes.some((n) => n.s === 'e' && (n.tech || n.grace != null))) ? 13 : 9) + over;
+    const top = (strokes ? 23 : pm ? 22 : row.some((i) => cols[i].notes.some((n) => n.s === 'e' && (n.tech || n.grace != null))) ? 13 : 9) + over;
     const y = (s) => top + STRINGS.indexOf(s) * 12.5;
     const end = 26 + sizeOf(row) * step + 4;
     const places = [];
@@ -454,7 +459,7 @@ function tabRows(item, cols) {
 
 /** Удар медіатором: вниз — суцільна стрілка, вгору — контурна. */
 function pickMark(up, cx, top, i) {
-  const p = up ? [[0, 0], [5, 7], [2, 7], [2, 14], [-2, 14], [-2, 7], [-5, 7]] : [[0, 14], [5, 7], [2, 7], [2, 0], [-2, 0], [-2, 7], [-5, 7]];
+  const p = up ? [[0, 0], [3.7, 5], [1.4, 5], [1.4, 10], [-1.4, 10], [-1.4, 5], [-3.7, 5]] : [[0, 10], [3.7, 5], [1.4, 5], [1.4, 0], [-1.4, 0], [-1.4, 5], [-3.7, 5]];
   return `<polygon class="lr-pk${up ? ' up' : ''}" data-i="${i}" points="${p.map(([x, y]) => `${cx + x},${top + y}`).join(' ')}"/>`;
 }
 
@@ -553,8 +558,12 @@ function noteText(text, neck, drop) {
 }
 
 /** Кроки до прикладу; згорнув — лишаються згорнутими. */
-function howTo(steps) {
-  const el = h('details', { class: 'lr-how', open: ui.how }, h('summary', {}, t('Що робити')), h('ol', { class: 'lr-list' }, steps.map((s) => h('li', {}, t(s)))));
+/** own — кроки саме до цієї вправи; steps — як її вчити взагалі. */
+function howTo(steps, own, text) {
+  const list = (items) => h('ol', { class: 'lr-list' }, items.map((s) => h('li', {}, text(t(s)))));
+  const el = h('details', { class: 'lr-how', open: ui.how }, h('summary', {}, t('Що робити')), list(own?.steps ?? steps),
+    own?.slip ? h('p', { class: 'lr-slip' }, h('b', {}, t('Часта помилка.')), ' ', text(t(own.slip))) : null,
+    own ? h('details', { class: 'lr-more' }, h('summary', {}, t('Як вчити')), list(steps)) : null);
   el.addEventListener('toggle', () => { ui.how = el.open; keep(); });
   return el;
 }
@@ -601,11 +610,33 @@ const home = () => ui.tab === 'courses' && !ui.ex;
 const ownGroups = () => (mine()?.groups ?? []).filter((g) => g.course === ui.course);
 
 /** Курси — план за модулями, вправи — усе, що є, за розділами. */
-const tabs = () => segmented([...Object.entries(COURSES).map(([k, [name]]) => [k, t(name)]), ['drills', t('Вправи')]], ui.tab === 'drills' ? 'drills' : ui.course, (v) => {
+const tabs = () => segmented([...Object.entries(COURSES).map(([k, [name]]) => [k, t(name)]), ['drills', t('Вправи')], ['theory', t('Теорія')]], ui.tab === 'courses' ? ui.course : ui.tab, (v) => {
   track.stop();
-  set(v === 'drills' ? { tab: v, ex: false, ...(ui.part === 'mine' ? { part: 'solo' } : {}) } : { tab: 'courses', course: v, ex: false });
+  set(v === 'theory' ? { tab: v, from: null } : v === 'drills' ? { tab: v, ex: false, ...(ui.part === 'mine' ? { part: 'solo' } : {}) } : { tab: 'courses', course: v, ex: false });
   window.scrollTo(0, 0);
 }, 'lr-tabs');
+
+/** Урок теорії; from — куди повернутися кнопкою «До вправи». */
+function openLesson(id, from = ui.from) {
+  track.stop();
+  set({ tab: 'theory', from, theory: { ...ui.theory, id } });
+  window.scrollTo(0, 0);
+}
+const theoryHooks = {
+  get width() { return drawWidth(); },
+  keep,
+  open: (id) => openLesson(id),
+  go: (to) => { Object.assign(ui, { tab: 'drills', from: null }); goTo(to); },
+  isDone: (id) => isDone(`theory/${id}`),
+  toggleDone: async (id) => { try { await toggleDone(`theory/${id}`); } catch { toast(t('Не збереглося')); } },
+};
+function theoryScreen() {
+  const { from } = ui;
+  return [tabs(), h('div', { class: 'lr-pick' },
+    from ? h('button', { type: 'button', class: 'btn mini th-back', onclick: () => { set({ ...from, from: null }); window.scrollTo(0, 0); } }, `← ${t('До вправи')}`) : null,
+    lessonRow(ui.theory, theoryHooks)), lessonCard(ui.theory, theoryHooks)];
+}
+const whyButton = (lesson, from) => h('button', { type: 'button', class: 'lr-why', onclick: () => openLesson(lesson.id, from) }, t('Урок: {name}', { name: t(lesson.name) }), ' →');
 
 /** Ключі позначок «вийшло» для всього, куди веде кнопка плану. */
 function keysOf({ part, box, group, topic: k, id }) {
@@ -643,10 +674,11 @@ function courseHome() {
       h('div', { class: 'lr-mod-go' }, h('button', { type: 'button', class: 'own', onclick: () => startCourse() }, t('Вибрати папку')),
         phone() ? h('button', { type: 'button', onclick: () => startCourse(addFiles) }, t('Додати файли')) : null)) : null,
     h('div', { class: 'lr-plan' }, plan.map((m) => h('section', { class: 'lr-mod' },
-      h('h3', {}, h('i', {}, t(m.n)), t(m.name), h('small', {}, `${passed(keysIn(m))}/${keysIn(m).length}`)), h('p', {}, t(m.gist)),
+      h('h3', {}, h('i', {}, t(m.n)), t(m.name), h('small', {}, `${passed(keysIn(m))}/${keysIn(m).length}`)), h('p', {}, t(m.gist)), m.more ? h('details', { class: 'lr-more' }, h('summary', {}, t('Докладніше')), [t('Нове'), t('Часта помилка'), t('Іди далі, коли')].map((k, i) => h('p', {}, h('b', {}, i < 2 ? `${k}.` : k), ' ', t(m.more[i])))) : null,
       h('div', { class: 'lr-mod-go' }, ui.course === 'blues' && known() && hasVideo(videoKey(m)) ? h('button', { type: 'button', class: 'video', onclick: () => startCourse(openCourse, videoKey(m)) }, t('▶ Відео')) : null,
         own.filter((g) => g.module === m.n).map(ownButton),
         m.go.map(([label, to]) => step(t(label), to))),
+      m.why ? whyButton(LESSONS.find((l) => l.id === m.why), null) : null,
       m.url ? link(t('Урок на сайті марафону'), m.url) : null)),
     spare.length ? h('section', { class: 'lr-mod' }, h('h3', {}, t('Ще з ваших файлів')), h('div', { class: 'lr-mod-go' }, spare.map(ownButton))) : null,
     ui.course === 'blues' && known() ? h('section', { class: 'lr-mod' }, h('h3', {}, t('Усі відео')), h('p', {}, t('Уся папка: пошук, вправи на техніку, ваші закладки й нотатки.')),
@@ -674,6 +706,7 @@ function paint() {
     root.replaceChildren(...[...courseHome(), guide(t('З чого почати і що далі'), ROUTE), guide(t('Як читати таб і кнопки'), READING)].filter(Boolean));
     return;
   }
+  if (ui.tab === 'theory' && !course) { root.replaceChildren(...theoryScreen()); return; }
   const list = items();
   const item = list.find((x) => x.id === ui.item[slot()]) ?? list[0];
   const cols = parse(item.seq, item.d);
@@ -881,10 +914,27 @@ function paint() {
   const topics = solo() ? [] : TOPICS[ui.part].map(([k, n]) => [k, t(n)]);
   const topicRow = topics.length > 4 ? chips(topics, topic(), (k) => set(pickTopic(k))) : segmented(topics, topic(), (k) => set(pickTopic(k)));
   if (topics.length > 4) scrollRow(topicRow);
+  const noteSeen = new Set();
+  const moved = (x) => (solo() ? shiftNote(x, item.n ?? 0, ui.key) : shiftNote(x, 0));
+  const written = ownSteps(item.id);
+  const own = ui.part === 'mine' ? autoSteps(cols, noteNames('Am'), item.loose) : written && { steps: written.steps.map(moved), slip: moved(written.slip) };
   const b = curBox();
   const next = nextStep(list, item);
   const prev = prevStep(list, item);
   const planned = ui.tab === 'courses';
+  const back = { tab: ui.tab, ex: ui.ex };
+  // Поруч із відео урок не відкрити: там лише пояснення
+  const toLesson = (id) => { if (course) toast(t('Урок — у вкладці «Теорія»')); else openLesson(id, back); };
+  function whyCard() {
+    const lesson = lessonFor(ui.part, ui.group, topic(), item.id);
+    const root0 = item.key ? readKey(item.key).root : solo() ? tonicOf(ui.key) : 9;
+    const lines = whyOf({ part: ui.part, group: ui.group, item, cols, root: root0, key: solo() ? ui.key : 'Am' }).map(moved);
+    if (!lines.length && (!lesson || course)) return null;
+    const seen = new Set();
+    return h('details', { class: 'lr-how lr-because' }, h('summary', {}, t('Чому це працює')),
+      lines.map((x) => h('p', {}, termed(t(x), toLesson, seen))),
+      lesson && !course ? whyButton(lesson, back) : null);
+  }
   if (planned && !course) remember(item);
   const where = solo() ? `${t('Бокс {n}', { n: b.n })} · ${t(BOX_GROUPS.find(([k]) => k === ui.group)[1])}` : t(TOPICS[ui.part].find(([k]) => k === topic())?.[1] ?? '');
   const rare = [['improv', 'tech', 'mine'].includes(ui.part) ? null : ['fingers', 'Пальці'], ['low', 'На тон нижче']].filter(Boolean);
@@ -900,6 +950,8 @@ function paint() {
     solo() ? segmented(BOX_GROUPS.map(([k, n]) => [k, t(n)]), ui.group, (group) => set({ group }), 'lr-groups') : null,
     itemRow),
     h('div', { class: 'lr-card' },
+      howTo(item.steps ?? HOW[howKey()] ?? HOW.mine, own, (x) => noteText(x, neck, item.drop)),
+      whyCard(),
       item.way ? wayLine(item, cols) : null,
       tab,
       h('div', { class: 'lr-play' }, btn,
@@ -923,9 +975,8 @@ function paint() {
       h('button', { type: 'button', class: 'btn lr-full-off', 'aria-label': t('Звичайний вигляд'), onclick: () => setFull(false) }, '✕'),
       bars.length ? h('div', { class: 'lr-form' }, bars) : null,
       swings(feel, cols) ? h('p', { class: 'lr-swing' }, h('b', {}, t('Свінг.')), ' ', t('Під блюз рівні восьмі звучать «довга — коротка».')) : item.feel === 'funk' ? h('p', { class: 'lr-swing' }, h('b', {}, t('Фанк.')), ' ', t('Восьмі рівні, без свінгу: рахуй «1 і 2 і» однаково.')) : null,
-      h('p', { class: 'lr-note' }, noteText(t(item.note), neck, item.drop)),
+      h('p', { class: 'lr-note' }, noteText(t(item.note), neck, item.drop).flatMap((x) => (typeof x === 'string' ? termed(x, toLesson, noteSeen) : x))),
       h('p', { class: 'lr-origin' }, ui.part === 'mine' ? [item.loose ? t('З вашого файла · ритм доданий нами, звірте на слух') : t('З вашого файла'), item.url ? [' · ', h('a', { href: item.url, target: '_blank', rel: 'noopener' }, t('Відео ↗'))] : null] : origin(item.src)),
-      howTo(item.steps ?? HOW[howKey()] ?? HOW.mine),
       solo() ? h('div', { class: 'lr-head', style: 'margin:10px 0 0' }, h('span', { class: 'muted small' }, t('Супровід')),
         segmented([['none', t('Нічого')], ['blues', t('Блюз')], ['metal', t('Метал')]], ui[backKey()], (back) => set({ [backKey()]: back }))) : null,
       feel ? h('label', { class: 'tr-vol lr-vol' }, t('Гучність супроводу'), bandVol) : null,

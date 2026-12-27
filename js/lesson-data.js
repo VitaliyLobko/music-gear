@@ -266,10 +266,10 @@ export function boxItems(b, group, key) {
     if (x.way) {
       const shapes = wayShapes(x.way, key);
       const n = shapes[0][1] - shapes[0][2];
-      return { ...x, shapes, seq: shiftSeq(x.seq, n), note: shiftNote(x.note, n, key) };
+      return { ...x, shapes, n, seq: shiftSeq(x.seq, n), note: shiftNote(x.note, n, key) };
     }
     const n = x.move ? seqShift(x.seq, b, key) : boxShift(b, key);
-    return { ...x, seq: x.move ? shiftSeq(x.seq, n) : x.seq, note: shiftNote(x.note, n, key) };
+    return { ...x, n, seq: x.move ? shiftSeq(x.seq, n) : x.seq, note: shiftNote(x.note, n, key) };
   };
   if (group === 'form') {
     return [place({ src: [...PAGE.boxes, 'form'], id: 'form', name: 'Вгору-вниз', seq: join([...up, ...[...up].reverse().slice(1)]), d: 0.5, bpm: 60, goal: 100, st: 'alt', note: b.tip,
