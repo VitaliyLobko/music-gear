@@ -9,7 +9,7 @@ import * as track from './track.js';
 import { readKey, readExample } from './backing.js';
 import { mark, question, report } from './take-report.js';
 import { askDraft } from './ask.js';
-import { MARATHON, MARATHON_MORE, METAL } from './marathon.js';
+import { HEAR, MARATHON, MARATHON_MORE, METAL } from './marathon.js';
 import { lessonCard, lessonNear, lessonRow, svg, termed } from './theory.js';
 import { whyOf } from './theory-why.js';
 import { earCard } from './ear.js';
@@ -782,6 +782,10 @@ function fold(id, open, head, body, cls = '') {
   return el;
 }
 
+/** Пісня до модуля: відкриває сам ролик на YouTube. */
+const hearLink = ([artist, song, id, note]) => h('a', { class: 'lr-hear', href: `https://www.youtube.com/watch?v=${id}`, target: '_blank', rel: 'noopener' },
+  h('small', {}, t('Послухай')), h('b', {}, `▶ ${artist} — «${song}»`), h('span', {}, t(note)));
+
 /** Головна курсу: продовжити, відео, модулі з вправами, свої файли. */
 function courseHome() {
   const [, plan] = COURSES[ui.course];
@@ -814,6 +818,7 @@ function courseHome() {
       h('div', { class: 'lr-mod-go' }, ui.course === 'blues' && known() && hasVideo(videoKey(m)) ? h('button', { type: 'button', class: 'video', onclick: () => startCourse(openCourse, videoKey(m)) }, t('▶ Відео')) : null,
         own.filter((g) => g.module === m.n).map(ownButton),
         m.go.map(([label, to]) => step(t(label), to))),
+      (HEAR[ui.course][m.n] ?? []).map(hearLink),
       m.why ? whyButton(LESSONS.find((l) => l.id === m.why), null) : null,
       m.url ? link(t('Урок на сайті марафону'), m.url) : null])),
     spare.length ? h('section', { class: 'lr-mod' }, h('h3', {}, t('Ще з твоїх файлів')), h('div', { class: 'lr-mod-go' }, spare.map(ownButton))) : null,

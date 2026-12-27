@@ -69,3 +69,30 @@ export const METAL = [
     why: 'solo', more: ['Все разом: довга нота, вибух, вихід.', 'Швидко від першої до останньої секунди. Без повільного швидкості не чути.', 'записав чотири такти, які хочеться переслухати.'],
     go: [['Питання — відповідь', go('improv', 'metal', 'i1')], ['Вхід — вибух — вихід', go('improv', 'metal', 'i2')], ['Соло на 4 такти', go('improv', 'metal', 'i3')], ['Соло через бокси', go('improv', 'metal', 'i4')]] },
 ];
+
+/** «Послухай»: пісня до модуля — [виконавець, назва, ролик YouTube, на що звернути увагу]. */
+export const HEAR = {
+  blues: {
+    'Теорія': [['Stevie Ray Vaughan', 'Pride and Joy', 'I3MTGhRC82s', 'Шафл. Рахуй 12 тактів і лови, де починається нове коло.']],
+    1: [['Albert King', 'Born Under a Bad Sign', '790ggx1NM5Q', 'Нот мало, усе тримається на бендах.']],
+    2: [['B.B. King', 'Every Day I Have the Blues', 'sl9tGmg4p88', 'Голос заспівав — гітара відповіла. Наспівай ці відповіді.']],
+    3: [['B.B. King', 'How Blue Can You Get?', '5LSd1KO8a68', 'Короткі фрази між словами й довге вібрато в кінці.']],
+    4: [['Freddie King', 'Hide Away', '4uMbtfOWcaE', 'Квадрат за квадратом без слів. Рахуй такти й лови дев\'ятий.']],
+    5: [['T-Bone Walker', 'Call It Stormy Monday', 'xifoTGRBhg0', 'Повільний блюз. Послухай, скільки тиші між фразами.']],
+    6: [['The Meters', 'Cissy Strut', 'XdfwqlaGeM4', 'Рівний фанк: риф простий, а качають паузи.']],
+    7: [['Cream', 'Sunshine of Your Love', 'f3y8jf01UY8', 'Риф спускається через блюзову ноту. Почуй, де вона.']],
+    8: [['B.B. King', 'Sweet Little Angel', 'RYKYMUFestk', 'Мажорні й мінорні ноти поруч в одному соло.']],
+    9: [['Cream', 'Crossroads', 'Td9zgUc553c', 'Блюз в A. Простеж, як соло росте від квадрата до квадрата.']],
+    10: [['B.B. King', 'The Thrill Is Gone', 'P_Qw4KgqpYI', 'Мінорний блюз: багато повітря між фразами.'], ['Gary Moore', 'Still Got the Blues', 'JmsUkutNnI0', 'Не квадрат, але той самий мінор: довгі співучі ноти.']],
+  },
+  metal: {
+    1: [['Metallica', 'Master of Puppets', '6xjJ2XIbGRk', 'Права рука б\'є вниз майже без перепочинку.']],
+    2: [['Iron Maiden', 'The Trooper', 'X4bgXH3sJ2Q', 'Галоп: одна довга, дві короткі.']],
+    3: [['Rage Against the Machine', 'Killing in the Name', 'bWXazVhlyxQ', 'Drop D: важкий риф із кількох нот.']],
+    4: [['Joe Satriani', 'Surfing with the Alien', 'U5t2kDqvoYY', 'Швидкі ноти ллються, а медіатора майже не чути.']],
+    5: [['Yngwie Malmsteen', 'Arpeggios from Hell', 'FjJeR9k4DQ0', 'Акорди, розсипані по струнах одним рухом: це свіп.']],
+    6: [['Van Halen', 'Eruption', 'M4Czx8EWXb0', 'Тепінг — у другій половині.']],
+    7: [['Metallica', 'Wherever I May Roam', 'dHUHxTiPFUU', 'Темний східний колір: нота за півтон над домом.']],
+    8: [['Metallica', 'Fade to Black', '9HZ_tx8aWuA', 'Соло наприкінці: послухай, як воно розганяється.']],
+  },
+};

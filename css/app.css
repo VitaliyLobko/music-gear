@@ -1945,6 +1945,9 @@ span.lr-spot { padding-left: 8px; }
 .lr-mod h3 i { padding: 1px 8px; border-radius: 9px; background: var(--accent-soft); color: var(--accent-2); font-size: 13px; font-style: normal; }
 .lr-mod-go { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 .lr-mod a { display: inline-block; margin-right: 14px; padding: 8px 0 0; color: var(--accent-2); font-size: 13px; }
+.lr-mod .lr-hear { display: grid; gap: 2px; margin: 10px 0 0; padding: 8px 12px; border: 1px solid var(--line); border-radius: 12px; color: var(--text); text-decoration: none; }
+.lr-hear small, .lr-hear span { color: var(--muted); font-size: 13px; }
+.lr-hear b { font-size: 14px; line-height: 1.35; }
 .lr-top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
 .lr .lr-top .chips.segmented { flex: 1 1 320px; margin: 0; }
 .lr-top small { flex: none; color: var(--muted); font-size: 13px; }
