@@ -246,6 +246,16 @@ function segmented(options, value, onPick, cls = '') {
   return el;
 }
 
+/** Тумблер, як на панелі підсилювача: дотик будь-де перекидає важіль. */
+function soundSwitch() {
+  const fresh = ui.sound !== 'old';
+  return h('button', { type: 'button', class: 'lr-toggle', role: 'switch', 'aria-checked': String(fresh), 'aria-label': t('Живий звук гітари'), onclick: () => {
+    set({ sound: fresh ? 'old' : 'new' });
+    root.querySelector('.lr-toggle')?.focus({ preventScroll: true, focusVisible: false });
+  } },
+    h('span', {}, t('Сухий')), h('i', {}, h('b')), h('span', {}, t('Живий')));
+}
+
 function keyPicker() {
   const select = h('select', { onchange: () => set({ key: select.value }) }, selectOptions(KEYS.map((k) => [k, k]), ui.key));
   const el = h('div', { class: 'lr-key' }, select);
@@ -978,7 +988,7 @@ function paint() {
         rare.filter(([k]) => more || ui[k]).map(([k, name]) => option(k, t(name))),
         h('button', { type: 'button', 'aria-expanded': String(more), onclick: () => { more = !more; repaint(); } }, more ? t('Менше') : t('Ще…'))),
       h('div', { class: 'lr-head lr-sound' }, h('span', { class: 'muted small' }, t('Звук гітари')),
-        segmented([['new', t('Новий')], ['old', t('Старий')]], ui.sound ?? 'new', (sound) => set({ sound }))),
+        soundSwitch()),
       trackOpen ? track.trackCard(forTrack, quietAll) : null,
       recOpen ? recCard() : null,
       h('button', { type: 'button', class: 'btn lr-full-off', 'aria-label': t('Звичайний вигляд'), onclick: () => setFull(false) }, '✕'),

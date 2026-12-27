@@ -1635,6 +1635,14 @@ body:has(.pb-full) { overflow: hidden; }
 .lr-mod .lr-why { margin: 4px 0 -4px; font-size: 13px; }
 .lr-sound { margin: 10px 0 0; }
 .lr-full .lr-sound { display: none; }
+.lr-toggle { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 2px; border: 0; background: none; color: var(--muted); font-size: 14px; font-weight: 700; cursor: pointer; }
+.lr-toggle[aria-checked="false"] span:first-child, .lr-toggle[aria-checked="true"] span:last-child { color: var(--accent-2); }
+/* Гайка на панелі й важіль: кулька на кінці лежить у бік вибраного */
+.lr-toggle i { position: relative; width: 58px; height: 28px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface-2); box-shadow: inset 0 1px 4px rgb(0 0 0 / .45); }
+.lr-toggle i::before { content: ''; position: absolute; top: 3px; left: 18px; width: 20px; height: 20px; border-radius: 50%; background: radial-gradient(circle, #15120e 0 30%, #8d8a84 32% 48%, #d9d6cf 60%, #77736b 100%); }
+.lr-toggle b { position: absolute; top: 9px; left: 28px; width: 23px; height: 8px; border-radius: 4px; background: linear-gradient(#f6f4ee, #a5a19a 55%, #6d6962); box-shadow: 0 2px 3px rgb(0 0 0 / .5); transform-origin: 0 50%; }
+.lr-toggle b::after { content: ''; position: absolute; top: -4px; right: -3px; width: 16px; height: 16px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff, #cfccc5 35%, #7c7870 100%); }
+.lr-toggle[aria-checked="false"] b { transform: scaleX(-1); }
 .lr-how li { line-height: 1.6; }
 .lr-slip { margin: 6px 0 0; padding-left: 10px; border-left: 3px solid var(--shoot); line-height: 1.6; }
 .lr-how .lr-more .lr-list { margin-bottom: 6px; color: var(--muted); }
