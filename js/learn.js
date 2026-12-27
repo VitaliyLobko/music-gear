@@ -31,7 +31,7 @@ const READING = [
     'h — хамер: другу ноту б\'є палець лівої руки. p — pull-off: палець зриває струну. Медіатор обидва рази мовчить. T — тепінг: по ладу б\'є палець правої.',
     '/ і \\ — слайд угору і вниз. Маленька цифра перед нотою — звідки в неї заїхати.',
     '7↗9 — бенд: на 7-му ладу тягни струну, доки не зазвучить як 9-й. ↗¼ — ледь-ледь, ↗¾ — трохи не дотягнути до тону. ⇑ — натягни ще до удару. r — відпусти назад.',
-    '~ — вібрато. PM і крапки — глуши струни ребром долоні. ↓ ↑ — удар медіатором униз і вгору.']],
+    '~ — вібрато. P.M. з пунктиром — глуши струни ребром долоні, доки він тягнеться. Стрілка над нотою — удар медіатором: зафарбована — вниз, контурна — вгору.']],
   ['Ритм', ['Рахуй уголос нижній рядок: «1 і 2 і». Цифра — удар кліка, «і» — рівно посередині між ударами.',
     'Одне ребро під нотами — восьмі, дві на долю. Два ребра — шістнадцяті, чотири на долю: «1 · і ·».',
     '«3» — тріоль: три рівні ноти на долю, «1 · ·». «6» — шість нот на долю.',
@@ -366,10 +366,9 @@ function fretboard(item, cols) {
 const jump = (item, cols) => (item.way ? cols.findIndex((c) => c.notes[0]?.tech === 's') : -1);
 
 /** Напрямок удару: alt — через один, down — лише вниз, g8/g16 — за місцем у долі (на долю завжди вниз). */
-function stroke(st, t, n) {
-  if (st === 'down') return '↓';
-  if (st === 'alt') return n % 2 ? '↑' : '↓';
-  return Math.round((t % 1) * (st === 'g8' ? 2 : 4)) % 2 ? '↑' : '↓';
+function strokeUp(st, t, n) {
+  if (st === 'down') return false;
+  return Boolean((st === 'alt' ? n : Math.round((t % 1) * (st === 'g8' ? 2 : 4))) % 2);
 }
 
 function tabRows(item, cols) {
@@ -415,7 +414,7 @@ function tabRows(item, cols) {
     const pm = row.some((i) => cols[i].notes.some((n) => n.pm));
     const over = names ? 13 : 0;
     // Над верхньою струною буває літера прийому: їй потрібне місце
-    const top = (strokes || pm ? 22 : row.some((i) => cols[i].notes.some((n) => n.s === 'e' && (n.tech || n.grace != null))) ? 13 : 9) + over;
+    const top = (strokes ? 27 : pm ? 22 : row.some((i) => cols[i].notes.some((n) => n.s === 'e' && (n.tech || n.grace != null))) ? 13 : 9) + over;
     const y = (s) => top + STRINGS.indexOf(s) * 12.5;
     const end = 26 + sizeOf(row) * step + 4;
     const places = [];
@@ -430,7 +429,7 @@ function tabRows(item, cols) {
       places.push({ i, c, cx, right: x + w });
       if (i === slide - 1) body += `<rect class="lr-jump" x="${cx - 12}" y="${y(c.notes[0].s) - 9}" width="${step + 24}" height="18" rx="8"/>`;
       const picked = c.notes.some((n) => !n.tech);
-      if (strokes && picked) body += `<text class="lr-svg-t" x="${cx}" y="${11 + over}">${stroke(item.st, c.t, picks)}</text>`;
+      if (strokes && picked) body += pickMark(strokeUp(item.st, c.t, picks), cx, 2 + over, i);
       if (picked) picks++;
       for (const n of c.notes) {
         const text = n.dead ? '×' : `${n.f}`;
@@ -445,13 +444,34 @@ function tabRows(item, cols) {
         body += `<g class="n${slide < 0 ? '' : i < slide ? ' p-a' : ' p-b'}" data-i="${i}"><rect x="${cx - bw / 2}" y="${y(n.s) - 6.5}" width="${bw + cover}" height="13" rx="3"/><text x="${cx}" y="${y(n.s) + 4.5}">${text}</text>${extra}</g>`;
       }
       if (item.you && !c.notes.length && c.dur >= 4) body += `<text class="lr-you" x="${x + w / 2}" y="${y('G') + 10}">${t('ти')}</text>`;
-      if (pm && c.notes.some((n) => n.pm)) body += `<text class="lr-svg-t" x="${cx}" y="${y('E') + 15}">·</text>`;
       x += w;
     }
-    if (pm) body += `<text class="lr-svg-t" x="8" y="${y('E') + 17}">PM</text>`;
-    const base = y('E') + (pm ? 20 : 9);
+    if (pm) body += muteMarks(places, y('E') + 18);
+    const base = y('E') + (pm ? 23 : 9);
     return svg(W, base + 24, body + rhythm(places, base), t('Табулатура'));
   });
+}
+
+/** Удар медіатором: вниз — суцільна стрілка, вгору — контурна. */
+function pickMark(up, cx, top, i) {
+  const p = up ? [[0, 0], [5, 7], [2, 7], [2, 14], [-2, 14], [-2, 7], [-5, 7]] : [[0, 14], [5, 7], [2, 7], [2, 0], [-2, 0], [-2, 7], [-5, 7]];
+  return `<polygon class="lr-pk${up ? ' up' : ''}" data-i="${i}" points="${p.map(([x, y]) => `${cx + x},${top + y}`).join(' ')}"/>`;
+}
+
+/** Глушіння долонею, як у звичайних табах: «P.M.» і пунктир до останньої приглушеної ноти. */
+function muteMarks(places, y) {
+  const runs = [];
+  let open = false;
+  for (const { c, cx } of places) {
+    if (!c.notes.length) continue;
+    const muted = c.notes.some((n) => n.pm);
+    if (muted && open) runs.at(-1).push(cx); else if (muted) runs.push([cx]);
+    open = muted;
+  }
+  return runs.map((r) => {
+    const [from, to] = [r[0] + 17, r.at(-1) + 6];
+    return `<text class="lr-pm" x="${r[0] - 8}" y="${y}">P.M.</text>${r.length > 1 ? `<path class="lr-pm-line" d="M${from} ${y - 3.5}H${to}"/><path class="lr-pm-end" d="M${to} ${y - 8}v9"/>` : ''}`;
+  }).join('');
 }
 
 /** Ритм під рядком: палички й ребра, «3» і «6» над групою, лінія — скільки тримати, а внизу лічба «1 і 2 і». */

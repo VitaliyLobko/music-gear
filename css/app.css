@@ -1617,6 +1617,12 @@ body:has(.pb-full) { overflow: hidden; }
 .lr-tab .n .tech { fill: var(--accent-2); font-size: 11px; }
 .lr-tab .n.hit rect { fill: var(--buy); }
 .lr-tab .n.hit text { fill: #10200e; }
+.lr-pk { fill: var(--accent-2); stroke: var(--accent-2); stroke-width: 1.3; stroke-linejoin: round; }
+.lr-pk.up { fill: var(--surface); }
+.lr-pk.hit { fill: var(--buy); stroke: var(--buy); }
+.lr-pm { fill: var(--accent-2); font: 800 10.5px system-ui, sans-serif; }
+.lr-pm-line, .lr-pm-end { fill: none; stroke: var(--accent-2); stroke-width: 1.5; }
+.lr-pm-line { stroke-dasharray: 4 3; }
 .lr-barline { stroke: var(--muted); stroke-width: 1.5; }
 .lr-note { margin: 8px 0 0; font-size: 14px; }
 .lr .chips.lr-parts { grid-auto-columns: auto; }
