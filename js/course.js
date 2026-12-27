@@ -542,7 +542,7 @@ export function courseScreen(hooks) {
     paintCut();
     keys = { m: flag, a: () => edge('a'), b: () => edge('b'), l: () => { if (!btnL.disabled) btnL.click(); } };
 
-    const speed = chips([['0.5', '×½'], ['0.75', '×¾'], ['1', '×1'], ['1.25', '×1,25'], ['1.5', '×1,5']], '1', (v) => { player.playbackRate = Number(v); });
+    const speed = chips(['0.5', '0.75', '1', '1.25', '1.5', '1.75', '2'].map((x) => [x, x]), '1', (v) => { player.playbackRate = Number(v); });
     speed.classList.add('segmented');
 
     // Вправи до уроку
