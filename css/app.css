@@ -1805,6 +1805,13 @@ body.lr-live { padding-bottom: 0; }
 .th .th-say { margin-top: 10px; padding-left: 10px; border-left: 3px solid var(--accent); }
 .th .lr-dot.dim { opacity: .3; }
 .th-back { margin-bottom: 8px; }
+.th-block { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+.lr .th-block h3 { margin: 0 0 6px; }
+.th-block p { max-width: 62ch; margin: 0; }
+.th-block dl { display: grid; grid-template-columns: fit-content(40%) minmax(0, 1fr); gap: 6px 14px; margin: 0; font-size: 15px; line-height: 1.45; }
+.th-block dt { color: var(--accent-2); font-weight: 700; }
+.th-block dd { margin: 0; }
+.th-block dl + p { margin-top: 8px; }
 .th-table { width: 100%; margin: 4px 0; border-collapse: collapse; font-size: 14px; }
 .th-table :is(td, th) { padding: 7px 6px 7px 0; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
 .th-table th { color: var(--muted); font-size: 13px; }

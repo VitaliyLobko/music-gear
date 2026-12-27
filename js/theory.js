@@ -145,12 +145,16 @@ export function lessonCard(state, hooks) {
   const quiz = h('details', { class: 'fold th-quiz', open: Boolean(state.quiz) }, h('summary', {}, h('h3', {}, t('Перевір себе'), h('small', {}, String(lesson.quiz.length)))), lesson.quiz.map(quizCard));
   quiz.addEventListener('toggle', () => { state.quiz = quiz.open; hooks.keep(); });
   const seen = new Set();
+  /** Блок уроку: заголовок, рядки «назва — пояснення», текст. */
+  const block = ({ name, rows, text }) => h('section', { class: 'th-block' }, h('h3', {}, t(name)),
+    rows ? h('dl', {}, rows.map(([k, v]) => [h('dt', {}, t(k)), h('dd', {}, rich(t(v), hooks.open, seen))])) : null,
+    text ? h('p', {}, rich(t(text), hooks.open, seen)) : null);
   return h('div', { class: 'lr-card th' },
     h('h2', {}, t(lesson.ask)),
     h('p', {}, rich(t(lesson.lead), hooks.open, seen)),
     views, board, touch,
     h('div', { class: 'th-listen' }, btn), say,
-    lesson.more.map((x) => h('p', {}, rich(t(x), hooks.open, seen))),
+    lesson.more.map(block),
     lesson.table ? h('table', { class: 'th-table' }, lesson.table.map((row, i) => h('tr', {}, row.map((x) => h(i ? 'td' : 'th', {}, t(x)))))) : null,
     h('h3', {}, t('Спробуй руками')),
     h('div', { class: 'lr-mod-go' }, lesson.go.map(([label, to]) => h('button', { type: 'button', onclick: () => hooks.go(to) }, t(label)))),
