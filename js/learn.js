@@ -15,7 +15,8 @@ import { whyOf } from './theory-why.js';
 import { autoSteps, ownSteps } from './how-data.js';
 import { LESSONS, lessonFor } from './theory-data.js';
 import { addMine, dropMine, mine, mineFiles } from './mine.js';
-import { daySeconds, isDone, lastPlayed, logPlay, toggleDone } from './progress.js';
+import { bestTempo, daySeconds, isDone, lastPlayed, logPlay, logTempo, markTempo, toggleDone } from './progress.js';
+import { climb, progressCard, tempoChart } from './progress-view.js';
 import { clockText, compose, dayOf, FREE, SIZES, WARM, weekDays } from './today.js';
 import { pin } from './course-notes.js';
 import { addFiles, courseScreen, hasVideo, known, open as openCourse, phone, remembered, showModule, watchFiles } from './course.js';
@@ -51,6 +52,8 @@ const READING = [
     '«Темп ×½» — удвічі повільніше. «ціль» під темпом — до якої швидкості дійти, коли виходить чисто.',
     '«На тон нижче» — для гітари, у якої всі струни опущено на тон: D G C F A D. Приклад, супровід і розбір запису звучать нижче, а лади й назви нот на грифі лишаються звичні. Під мінус гриф стає на два лади вище.',
     'На телефоні «Слухати» сама повертає екран боком: таб і гриф більші. «Стоп» повертає назад. Зручніше вертикально — натисни ✕ під час гри, а назад — кнопка «Екран».',
+    '«Вийшло на 80?» — натисни, коли зіграв чисто на цьому темпі. Потім додай 5 і знову дійди до «Вийшло». Смужка під темпом показує, скільки лишилося до цілі.',
+    '«Твій темп» — історія за днями. Повна точка — вийшло, порожня — лише грав. День рахується, коли вправа звучала понад 20 секунд.',
     '«Ще…» — рідкісні кнопки: «Пальці» й «На тон нижче».',
     '«Пальці» — номери пальців лівої руки: 1 — вказівний, 2 — середній, 3 — безіменний, 4 — мізинець, 0 — відкрита струна. Кілька однакових цифр на одному ладу — баре: притисни їх одним пальцем.']],
 ];
@@ -751,6 +754,7 @@ function courseHome() {
       there ? h('button', { type: 'button', class: 'btn lr-go-on', onclick: () => goTo(last.to) }, t('Продовжити: {name}', { name: last.name })) : null,
       h('small', {}, t('Вийшло {a} з {b}', { a: passed(all), b: all.length }))),
     todayCard(),
+    progressCard({ open: Boolean(ui.pgOpen), onToggle: (on) => { ui.pgOpen = on; keep(); }, find: findTarget, go: goTo }),
     ui.course === 'blues' && !known() ? h('section', { class: 'lr-mod lr-video' }, h('h3', {}, t('Уроки з відео')),
       h('p', {}, phone() ? t('Папка з уроками на телефоні чи флешці — «Вибрати папку», там потім «Зберегти все». Окремі файли, наприклад із Telegram, — «Додати файли».') : t('Вибери папку з уроками марафону: відео відкриється поруч із вправою.')),
       h('div', { class: 'lr-mod-go' }, h('button', { type: 'button', class: 'own', onclick: () => startCourse() }, t('Вибрати папку')),
@@ -793,7 +797,7 @@ function targetsOf(to) {
   const { part, box, group, topic: k, id } = to;
   const list = part === 'solo' ? boxItems(BOXES.find((b) => b.n === box), group, ui.key) : SETS[part]?.[k] ?? [];
   const keys = part === 'solo' ? `${box}-${group}` : `${part}-${k}`;
-  return list.filter((x) => !id || x.id === id).map((x) => ({ key: `${keys}/${x.id}`, name: x.name, to: part === 'solo' ? { part, box, group, id: x.id } : { part, topic: k, id: x.id } }));
+  return list.filter((x) => !id || x.id === id).map((x) => ({ key: `${keys}/${x.id}`, name: x.name, bpm: x.bpm, goal: x.goal, to: part === 'solo' ? { part, box, group, id: x.id } : { part, topic: k, id: x.id } }));
 }
 
 function composeToday(p) {
@@ -813,6 +817,24 @@ function composeToday(p) {
     return [...solos, ...boxes.flatMap((box) => ['licks', 'wheels'].flatMap((group) => targetsOf({ part: 'solo', box, group })))];
   };
   return compose({ modules, from, licksTo, warm: WARM[ui.course].flatMap(targetsOf), free: FREE[ui.course].flatMap(targetsOf), done: isDone, last: lastPlayed, swap: p.swap, size: p.size });
+}
+
+/** Вправа за ключем позначки: «1-licks/1.1», «tech-bend/t1». Файл із власними прикладами могли прибрати. */
+function findTarget(key) {
+  const [at, id] = [key.slice(0, key.indexOf('/')), key.slice(key.indexOf('/') + 1)];
+  const [head, tail] = [at.slice(0, at.indexOf('-')), at.slice(at.indexOf('-') + 1)];
+  if (head === 'mine' && !mine()) return null;
+  return targetsOf(Number(head) ? { part: 'solo', box: Number(head), group: tail, id } : { part: head, topic: tail, id })[0] ?? null;
+}
+const tempoNow = (x) => Math.round(ui.bpm[x.key.replace('/', '-')] ?? x.bpm);
+
+const sounded = new Map(); // «вправа@темп» → секунди за цей запуск застосунку
+/** Темп іде в історію, коли на ньому справді грали, а не лише послухали початок. */
+function notePlayed(key, bpm, sec) {
+  if (sec <= 0) return;
+  const at = `${key}@${bpm}`;
+  sounded.set(at, (sounded.get(at) ?? 0) + sec);
+  if (sounded.get(at) >= 20) logTempo(key, dayOf(), bpm).catch((err) => console.warn(err.message));
 }
 
 /** Зіграні секунди — у щоденник. */
@@ -946,7 +968,7 @@ function todayCard() {
     h('ol', { class: 'td-list' }, list.map((x, i) => {
       const was = begun && i < p.at;
       const mark = h('button', { type: 'button', class: `td-mark${isDone(x.key) ? ' on' : ''}`, 'aria-pressed': String(isDone(x.key)), onclick: async () => {
-        try { await toggleDone(x.key); } catch { toast(t('Не збереглося')); return; }
+        try { await markTempo(x.key, dayOf(), tempoNow(findTarget(x.key) ?? x)); } catch { toast(t('Не збереглося')); return; }
         repaint();
       } }, t('✓ Вийшло'));
       return h('li', { class: was ? 'was' : begun && i === p.at ? 'now' : '' }, h('span', {}, t('{n} хв', { n: x.min })),
@@ -997,8 +1019,34 @@ function paint() {
     ui.bpm = { ...ui.bpm, [bpmKey]: next };
     keep();
     bpmText.textContent = String(Math.round(next * (ui.slow ? 0.5 : 1)));
+    showMark();
     again();
   };
+  // Позначка пам'ятає темп: на вищому можна відмітити ще раз
+  const current = () => Math.round((ui.bpm[bpmKey] ?? item.bpm) * (ui.slow ? 0.5 : 1));
+  const markBtn = h('button', { type: 'button', class: 'btn lr-done', onclick: async () => {
+    const bpm1 = current();
+    let won = false;
+    try { won = await markTempo(here(item), dayOf(), bpm1); } catch { toast(t('Не збереглося')); return; }
+    // Лише позначка: перемальовувати картку не можна — обірвало б звук
+    showMark();
+    showChart();
+    itemRow?.children[list.indexOf(item)]?.classList.toggle('done', isDone(here(item)));
+    if (won && item.goal > bpm1 && !ui.slow) toast(t('Є на {n}! Далі — {m}', { n: bpm1, m: bpm1 + 5 }), { action: t('Поставити {m}', { m: bpm1 + 5 }), onAction: () => { if (markBtn.isConnected) changeBpm(5); } });
+  } });
+  const way = item.goal ? h('i', { class: 'pg-bar lr-way-up', 'aria-hidden': 'true' }) : null;
+  function showMark() {
+    const best = isDone(here(item)) ? bestTempo(here(item)) : 0;
+    const on = isDone(here(item)) && (!best || current() <= best);
+    markBtn.classList.toggle('on', on);
+    markBtn.setAttribute('aria-pressed', String(on));
+    markBtn.textContent = on ? (best ? t('✓ Вийшло на {n}', { n: best }) : t('✓ Вийшло')) : best ? t('Вийшло на {n}. Уже й на {m}?', { n: best, m: current() }) : t('Вийшло на {n}?', { n: current() });
+    way?.style.setProperty('--part', String(climb(best, item.bpm, item.goal)));
+  }
+  showMark();
+  const chartBox = h('div');
+  function showChart() { chartBox.replaceChildren(...[tempoChart(here(item), item, drawWidth())].filter(Boolean)); }
+  showChart();
   const recKey = `${bpmKey}-${solo() ? ui.key : ''}${ui.low ? '-low' : ''}`;
   const option = (name, label) => {
     const el = h('button', { type: 'button', 'aria-pressed': String(ui[name]), onclick: () => {
@@ -1042,8 +1090,9 @@ function paint() {
     track.stop();
     byTrack = false;
     const now = (ui.bpm[bpmKey] ?? item.bpm) * (ui.slow ? 0.5 : 1);
+    const since = performance.now();
     play({ cols, bpm: now, tone, ups: upBeats(item, cols), drop: item.drop, ring: item.ring, feel, chords: solo() ? VAMP[ui[backKey()]] : item.chords, shift: solo() ? (KEYS.indexOf(ui.key) + 6) % 12 - 6 : 0,
-      pad: ui.part !== 'rhythm', vol: ui.backVol, click: ui[clickKey()], gap: ui.gap, ...extra }, (finished) => { live(false); cancelAnimationFrame(frame); light(-1); btn.textContent = t('▶ Слухати'); done?.(finished); });
+      pad: ui.part !== 'rhythm', vol: ui.backVol, click: ui[clickKey()], gap: ui.gap, ...extra }, (finished) => { notePlayed(here(item), Math.round(now), (performance.now() - since) / 1000 - 240 / now); showChart(); live(false); cancelAnimationFrame(frame); light(-1); btn.textContent = t('▶ Слухати'); done?.(finished); });
     btn.textContent = t('■ Стоп');
     if (upright()) { live(true); follow(); return; }
     // Гриф сховався під нижнє меню — під'їхати, щоб таб і гриф було видно разом
@@ -1251,7 +1300,7 @@ function paint() {
         h('div', { class: 'lr-bpm' },
           h('button', { type: 'button', 'aria-label': t('Повільніше'), onclick: () => changeBpm(-5) }, '−'),
           h('div', {}, bpmText, h('small', {}, item.goal ? t('ціль {n}', { n: item.goal }) : 'bpm')),
-          h('button', { type: 'button', 'aria-label': t('Швидше'), onclick: () => changeBpm(5) }, '+'))),
+          h('button', { type: 'button', 'aria-label': t('Швидше'), onclick: () => changeBpm(5) }, '+'), way)),
       neck,
       h('div', { class: 'lr-opts' },
         h('div', { class: 'lr-row lr-modes' }, option('slow', mode('half', t('Темп ×½'))), option('gap', mode('turn', t('Моя черга'))), option(clickKey(), mode('click', t('Клік'))),
@@ -1278,15 +1327,8 @@ function paint() {
       solo() ? h('div', { class: 'lr-head', style: 'margin:10px 0 0' }, h('span', { class: 'muted small' }, t('Супровід')),
         segmented([['none', t('Нічого')], ['blues', t('Блюз')], ['metal', t('Метал')]], ui[backKey()], (back) => set({ [backKey()]: back }))) : null,
       feel ? h('label', { class: 'tr-vol lr-vol' }, t('Гучність супроводу'), bandVol) : null,
-      h('button', { type: 'button', class: `btn lr-done${isDone(here(item)) ? ' on' : ''}`, 'aria-pressed': String(isDone(here(item))), onclick: async (e) => {
-        const el = e.currentTarget;
-        try { await toggleDone(here(item)); } catch { toast(t('Не збереглося')); return; }
-        // Лише позначка: перемальовувати картку не можна — обірвало б звук
-        const on = isDone(here(item));
-        el.classList.toggle('on', on);
-        el.setAttribute('aria-pressed', String(on));
-        itemRow?.children[list.indexOf(item)]?.classList.toggle('done', on);
-      } }, t('✓ Вийшло')),
+      markBtn,
+      chartBox,
       h('div', { class: 'lr-steps' },
         prev ? h('button', { type: 'button', class: 'btn lr-prev', 'aria-label': t('Назад: {name}', { name: t(prev[0]) }), onclick: goPrev }, '← ', h('span', {}, t(prev[0]))) : null,
         next ? h('button', { type: 'button', class: 'btn lr-next', 'aria-label': t('Далі: {name}', { name: next[0] }), onclick: goNext }, stage ? h('b', { class: 'td-time' }, clockText(stage.left)) : null, h('span', {}, t('Далі: {name}', { name: next[0] })), ' →') : null)),
