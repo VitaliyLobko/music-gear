@@ -1056,6 +1056,37 @@ export function starIcon(label) {
   return el;
 }
 
+// Значки кнопок навчання; частина — з Lucide, ліцензія в app.js
+const MODE = {
+  half: '<text x="12" y="18">½</text>',
+  turn: '<path d="M6 8h12l-3.5-3.5M18 16H6l3.5 3.5"/>',
+  click: '<path d="M9 3h6l4 18H5zM12 16l5-9"/>',
+  band: '<ellipse cx="12" cy="8" rx="8" ry="3.4"/><path d="M4 8v8c0 1.9 3.6 3.4 8 3.4s8-1.5 8-3.4V8"/>',
+  rec: '<circle cx="12" cy="12" r="6" fill="currentColor"/>',
+  track: '<path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/>',
+  full: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
+  rotate: '<rect x="8" y="3" width="8" height="13" rx="2"/><path d="M4 13c0 4 3 7 8 7h6m-3-3 3 3-3 3"/>',
+  back5: '<path d="M4 5v5h5"/><path d="M4.6 10a8.300 8.300 0 1 1-.7 4.500"/><text x="12.300" y="17" style="font-size:11px">5</text>',
+  from: '<path d="M14 4H8v16h6"/>',
+  to: '<path d="M10 4h6v16h-6"/>',
+  loop: '<path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/>',
+  save: '<path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/><path d="M12 7v6M9 10h6"/>',
+  flag: '<path d="M5 21V4M5 4.500c5-3 8 3 14 0v9c-6 3-9-3-14 0"/>',
+  later: '<path d="M3 3v5h5"/><path d="M3.050 13A9 9 0 1 0 6 5.300L3 8"/><path d="M12 7v5l4 2"/>',
+  pin: '<path d="M12 17v5M8 3h8l-1 7 3 3v2H6v-2l3-3z"/>',
+  gauge: '<path d="m12 14 4-4"/><path d="M3.340 19a10 10 0 1 1 17.320 0"/>',
+  volume: '<path d="M11 5 6 9H3v6h3l5 4zM15.500 8.500a5 5 0 0 1 0 7M18.500 5.500a9 9 0 0 1 0 13"/>',
+  more: '<path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3.4"/>',
+};
+/** Значок над коротким підписом. */
+export function mode(name, label) {
+  const el = h('span', { class: 'lr-ico', 'aria-hidden': 'true' });
+  el.append(svgClone(`<svg viewBox="0 0 24 24">${MODE[name]}</svg>`));
+  return label ? [el, h('span', {}, label)] : [el];
+}
+/** Ряд швидкостей зі спідометром, в одній рамці. */
+export const speedBox = (speed, label) => h('div', { class: 'cr-speed', role: 'group', 'aria-label': label, title: label }, mode('gauge'), speed);
+
 /** Іконка з набору TOOL_ICON — для своїх кнопок. */
 export function icon(name) {
   const el = h('span', { class: `ico ico-${name}`, 'aria-hidden': 'true' });

@@ -1,5 +1,5 @@
 // Вкладка «Навчання»: соло за боксами, ритм та імпровізація. Приклад видно на грифі й у табі та чути.
-import { h, backLayer, chips, scrollRow, selectOptions, selectPicker, toast, segmented } from './ui.js';
+import { h, backLayer, chips, scrollRow, selectOptions, selectPicker, toast, segmented, mode } from './ui.js';
 import { t } from './i18n.js';
 import { BOXES, BOX_GROUPS, STRINGS, RHYTHM, IMPROV, TECH, HOW, ROUTE, RULES, boxItems, boxNotes, boxShift, handOf, KEYS, noteNames, parse, shiftNote, tonicOf } from './lesson-data.js';
 import { audio, bandVolume, clock, play, stop, playing, position, ping, midi, swings, tuneDown, tunedDown, useNewSound } from './guitar-sound.js';
@@ -337,24 +337,6 @@ function soundSwitch() {
     root.querySelector('.lr-toggle')?.focus({ preventScroll: true, focusVisible: false });
   } },
     h('span', {}, t('Сухий')), h('i', {}, h('b')), h('span', {}, t('Живий')));
-}
-
-const MODE = {
-  half: '<text x="12" y="18">½</text>',
-  turn: '<path d="M6 8h12l-3.5-3.5M18 16H6l3.5 3.5"/>',
-  click: '<path d="M9 3h6l4 18H5zM12 16l5-9"/>',
-  band: '<ellipse cx="12" cy="8" rx="8" ry="3.4"/><path d="M4 8v8c0 1.9 3.6 3.4 8 3.4s8-1.5 8-3.4V8"/>',
-  rec: '<circle cx="12" cy="12" r="6" fill="currentColor"/>',
-  track: '<path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/>',
-  full: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
-  rotate: '<rect x="8" y="3" width="8" height="13" rx="2"/><path d="M4 13c0 4 3 7 8 7h6m-3-3 3 3-3 3"/>',
-  more: '<path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3.4"/>',
-};
-/** Значок над коротким підписом. */
-function mode(name, label) {
-  const el = h('span', { class: 'lr-ico', 'aria-hidden': 'true' });
-  el.innerHTML = `<svg viewBox="0 0 24 24">${MODE[name]}</svg>`;
-  return [el, h('span', {}, label)];
 }
 
 function keyPicker() {

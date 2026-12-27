@@ -1,5 +1,5 @@
 // Курс із власної папки: відео, повтор куска, мінуси, нотатки. Назви уроків — із самої папки, у застосунку їх нема
-import { h, chips, toast, confirmSheet } from './ui.js';
+import { h, chips, toast, confirmSheet, mode, speedBox } from './ui.js';
 import { t } from './i18n.js';
 import { addMine, mine } from './mine.js';
 import { MARATHON } from './marathon.js';
@@ -497,11 +497,11 @@ export function courseScreen(hooks) {
     const markBox = h('div', { class: 'cr-marks' });
     const btnA = h('button', { type: 'button', onclick: () => edge('a') });
     const btnB = h('button', { type: 'button', onclick: () => edge('b') });
-    const btnL = h('button', { type: 'button', onclick: () => { loop = loop ? null : a != null && b != null ? { a, b } : null; if (loop) player.currentTime = a; paintCut(); } });
+    const btnL = h('button', { type: 'button', onclick: () => { loop = loop ? null : a != null && b != null ? { a, b } : null; if (loop) player.currentTime = a; paintCut(); } }, mode('loop', t('Повтор')));
     const btnS = h('button', { type: 'button', onclick: () => {
       if (!my.marks(l.id).some((c) => c.a === a && c.b === b)) my.addMark({ lesson: l.id, title: l.title, a, b });
       paintCut();
-    } }, t('Запам’ятати'));
+    } }, mode('save', t('Зберегти')));
     // Рука тягнеться до кнопки пізніше, ніж пролунало потрібне
     const flag = () => { my.addMark({ lesson: l.id, title: l.title, a: Math.max(0, Math.round((player.currentTime - 2) * 10) / 10) }); paintCut(); toast(t('Закладку поставлено')); };
     const goMark = (c) => { if (c.b == null) loop = null; else { a = c.a; b = c.b; loop = { a, b }; } player.currentTime = c.a; player.play().catch(() => {}); paintCut(); };
@@ -514,9 +514,10 @@ export function courseScreen(hooks) {
       paintCut();
     }
     function paintCut() {
-      btnA.textContent = a == null ? t('Початок') : t('Від {x}', { x: clock(a) });
-      btnB.textContent = b == null ? t('Кінець') : t('До {x}', { x: clock(b) });
-      btnL.textContent = t('Повтор');
+      btnA.replaceChildren(...mode('from', a == null ? t('Початок') : clock(a)));
+      btnA.setAttribute('aria-label', a == null ? t('Початок') : t('Від {x}', { x: clock(a) }));
+      btnB.replaceChildren(...mode('to', b == null ? t('Кінець') : clock(b)));
+      btnB.setAttribute('aria-label', b == null ? t('Кінець') : t('До {x}', { x: clock(b) }));
       btnL.disabled = btnS.disabled = a == null || b == null;
       btnL.setAttribute('aria-pressed', String(Boolean(loop)));
       const all = [...(about.cuts ?? []).map((c) => ({ ...c, text: c.name })), ...my.marks(l.id)];
@@ -544,8 +545,6 @@ export function courseScreen(hooks) {
 
     const speed = chips(['0.5', '0.75', '1', '1.25', '1.5', '1.75', '2'].map((x) => [x, x]), '1', (v) => { player.playbackRate = Number(v); });
     speed.classList.add('segmented');
-    const gauge = h('span', { title: t('Швидкість відео') });
-    gauge.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 14 4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/></svg>'; // Lucide, як у app.js
 
     // Вправи до уроку
     const drills = about.play ?? [];
@@ -587,7 +586,7 @@ export function courseScreen(hooks) {
 
     const note = h('textarea', { rows: 3, placeholder: t('Що вийшло, що ні, на якому ладу'), 'aria-label': t('Моя нотатка'), oninput: () => my.setNote(l.id, l.title, note.value) });
     note.value = my.note(l.id);
-    const back = h('button', { type: 'button', class: 'cr-again', onclick: () => { my.setAgain(l.id, l.title, !my.again(l.id)); paintBack(); } }, t('↻ Повернутися'));
+    const back = h('button', { type: 'button', class: 'cr-again', onclick: () => { my.setAgain(l.id, l.title, !my.again(l.id)); paintBack(); } }, mode('later', t('Повернутися')));
     const paintBack = () => back.setAttribute('aria-pressed', String(my.again(l.id)));
     paintBack();
     // З іншого пристрою прийшло нове: оновити все, крім поля, у якому зараз друкують
@@ -616,8 +615,9 @@ export function courseScreen(hooks) {
       h('div', { class: 'cr-head' }, h('button', { type: 'button', class: 'btn mini', onclick: () => list() }, t('← Уроки')), h('h2', {}, l.title), about.kind ? h('small', { class: about.kind }, t(KINDS[about.kind])) : null),
       jobBox,
       player,
-      h('div', { class: 'cr-tools' }, h('button', { type: 'button', class: 'btn mini', onclick: () => jump(-5) }, t('−5 с')), h('div', { class: 'cr-speed', role: 'group', 'aria-label': t('Швидкість відео') }, gauge, speed), h('button', { type: 'button', class: 'btn mini', onclick: flag }, t('⚑ Закладка'))),
-      h('div', { class: 'cr-loop' }, btnA, btnB, btnL, btnS),
+      speedBox(speed, t('Швидкість відео')),
+      h('div', { class: 'cr-loop cr-six' }, h('button', { type: 'button', 'aria-label': t('На 5 секунд назад'), title: t('На 5 секунд назад'), onclick: () => jump(-5) }, mode('back5')), btnA, btnB, btnL, btnS,
+        h('button', { type: 'button', onclick: flag }, mode('flag', t('Закладка')))),
       markBox,
       about.points?.length ? h('div', { class: 'cr-box' }, h('h3', {}, t('Коротко')), h('ul', { class: 'lr-list' }, about.points.map((p) => h('li', {}, p.at == null ? p.text : h('button', { type: 'button', class: 'cr-at', onclick: () => { loop = null; paintCut(); player.currentTime = p.at; player.play(); } }, h('b', {}, clock(p.at)), ' ', p.text))))) : null,
       sheets,

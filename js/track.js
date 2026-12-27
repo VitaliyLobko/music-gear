@@ -1,5 +1,5 @@
 // «Мінус»: грати під власний трек. Повільніше без зміни висоти, повтор куска, запис себе поверх; гриф їде в тональність мінуса
-import { chips, confirmSheet, h, selectOptions, selectPicker, sheet, toast } from './ui.js';
+import { chips, confirmSheet, h, mode, selectOptions, selectPicker, sheet, speedBox, toast } from './ui.js';
 import { t } from './i18n.js';
 import { mine } from './mine.js';
 import * as my from './course-notes.js';
@@ -326,7 +326,7 @@ function paint() {
   time = h('span', { class: 'tr-time' });
   const vol = h('input', { type: 'range', min: 0, max: 1, step: 0.05, 'aria-label': t('Гучність мінуса'), oninput: () => { saved.vol = Number(vol.value); if (gain) gain.gain.value = saved.vol; keep(); } });
   vol.value = saved.vol;
-  const speed = chips([['0.5', '×½'], ['0.75', '×¾'], ['0.9', '×0,9'], ['1', '×1']], String(saved.rate), (v) => { stopTake(); saved.rate = Number(v); el.defaultPlaybackRate = el.playbackRate = saved.rate; keep(); });
+  const speed = chips(['0.5', '0.75', '0.9', '1'].map((x) => [x, x]), String(saved.rate), (v) => { stopTake(); saved.rate = Number(v); el.defaultPlaybackRate = el.playbackRate = saved.rate; keep(); });
   speed.classList.add('segmented');
   const nudge = (d) => { saved.lag = Math.round((saved.lag + d) * 1000) / 1000; keep(); hear(true); };
   card.replaceChildren(...[
@@ -337,11 +337,11 @@ function paint() {
     h('div', { class: 'tr-line' }, seek, time),
     rec ? h('p', { role: 'status' }, rec.mic ? t('Запис іде. ■ — закінчити.') : t('Відкриваю мікрофон…')) : null,
     rec ? null : fitLine(),
-    rec ? null : speed,
-    rec ? null : h('div', { class: 'cr-loop' }, h('button', { type: 'button', onclick: edge('a') }, cut.a == null ? t('Початок') : t('Від {x}', { x: clock(cut.a) })), h('button', { type: 'button', onclick: edge('b') }, cut.b == null ? t('Кінець') : t('До {x}', { x: clock(cut.b) })),
-      h('button', { type: 'button', disabled: !ready, 'aria-pressed': String(cut.on), onclick: () => { cut.on = !cut.on; if (cut.on) el.currentTime = cut.a; paint(); } }, t('Повтор')),
-      h('button', { type: 'button', 'aria-pressed': String(pinned), title: t('Радити цей мінус до цієї вправи першим'), onclick: () => { my.setPin(it.id, pinned ? '' : now.id); paint(); toast(pinned ? t('Відкріплено') : t('Цей мінус тут радитимемо першим')); } }, t('Закріпити'))),
-    rec ? null : h('label', { class: 'tr-vol' }, t('Гучність'), vol),
+    rec ? null : speedBox(speed, t('Швидкість мінуса')),
+    rec ? null : h('div', { class: 'cr-loop' }, h('button', { type: 'button', onclick: edge('a') }, mode('from', cut.a == null ? t('Початок') : t('Від {x}', { x: clock(cut.a) }))), h('button', { type: 'button', onclick: edge('b') }, mode('to', cut.b == null ? t('Кінець') : t('До {x}', { x: clock(cut.b) }))),
+      h('button', { type: 'button', disabled: !ready, 'aria-pressed': String(cut.on), onclick: () => { cut.on = !cut.on; if (cut.on) el.currentTime = cut.a; paint(); } }, mode('loop', t('Повтор'))),
+      h('button', { type: 'button', 'aria-pressed': String(pinned), title: t('Радити цей мінус до цієї вправи першим'), onclick: () => { my.setPin(it.id, pinned ? '' : now.id); paint(); toast(pinned ? t('Відкріплено') : t('Цей мінус тут радитимемо першим')); } }, mode('pin', t('Закріпити')))),
+    rec ? null : h('label', { class: 'tr-vol', title: t('Гучність мінуса') }, mode('volume'), vol),
     rec ? null : h('button', { type: 'button', class: 'btn tr-rec', onclick: record }, take ? t('● Записати ще раз') : t('● Записати себе під мінус')),
     rec || take ? null : h('p', { class: 'muted small' }, t('Слухай мінус у навушниках: тоді в запис іде лише гітара. До 5 хвилин.')),
     take && !rec ? h('div', { class: 'lr-rec-play' }, h('button', { type: 'button', class: 'btn', onclick: () => hear(false) }, t('▶ Я')), h('button', { type: 'button', class: 'btn', onclick: () => hear(true) }, t('▶ З мінусом')),
