@@ -134,7 +134,7 @@ async function send(ctx, question) {
     pending = null;
     ctx.render();
     const code = err.message;
-    toast(t(code === 'old-bot' ? 'Бот ще не вміє радити — його треба оновити' : ctx.botErrors[code] ?? 'ШІ не відповів — спробуйте ще раз'));
+    toast(t(code === 'old-bot' ? 'Бот ще не вміє радити — його треба оновити' : ctx.botErrors[code] ?? 'ШІ не відповів — спробуй ще раз'));
     if (code === 'unauthorized') ctx.botSheet();
   }
 }
@@ -160,7 +160,7 @@ export function renderAsk(ctx) {
   const asks = [...ctx.state().asks].sort((a, b) => a.created - b.created);
   const focus = focusId ? ctx.findGear(focusId) : null;
   const input = h('textarea', {
-    class: 'ask-input', rows: 2, placeholder: focus ? t('Що спитати про «{name}»?', { name: ctx.gearTitle(focus) }) : t('Спитайте про звук, педалі, підсилювач…'),
+    class: 'ask-input', rows: 2, placeholder: focus ? t('Що спитати про «{name}»?', { name: ctx.gearTitle(focus) }) : t('Спитай про звук, педалі, підсилювач…'),
     'aria-label': t('Питання'), enterkeyhint: 'send',
     oninput: (e) => { draft = e.target.value; },
     // Enter — надіслати, як підказує клавіша на телефоні; новий рядок — Shift+Enter
@@ -173,7 +173,7 @@ export function renderAsk(ctx) {
   const intro = h('div', { class: 'ask-intro' },
     h('div', { class: 'ask-intro-head' }, h('span', { class: 'ask-badge' }, icon('spark')),
       h('div', {}, h('b', {}, t('Порадник по звуку')),
-        h('small', {}, n ? t('Бачить вашу техніку: {items} — без цін і серійників', { items: plural(n, [t('{n} позицію'), t('{n} позиції'), t('{n} позицій')]).replace('{n}', n) }) : t('Додайте техніку — і порадник радитиме під неї')))),
+        h('small', {}, n ? t('Бачить твою техніку: {items} — без цін і серійників', { items: plural(n, [t('{n} позицію'), t('{n} позиції'), t('{n} позицій')]).replace('{n}', n) }) : t('Додай техніку — і порадник радитиме під неї')))),
     asks.length || pending ? null : h('div', { class: 'ask-examples' }, EXAMPLES.map((q) => h('button', { type: 'button', class: 'ask-example', onclick: () => { draft = q; send(ctx, q); } }, t(q)))));
   const thread = h('div', { class: 'ask-thread' },
     asks.flatMap((x) => [bubbleQ(ctx, x), bubbleA(ctx, x)]),

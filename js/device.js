@@ -41,14 +41,14 @@ export function firmwareBox(g, api, box) {
       if (!fw?.latest) return;
       const when = fw.date ? ` · ${fmt.date(fw.date)}` : '';
       if (!g.firmware) latest.textContent = t('Остання від виробника: {v}{when}', { v: fw.latest, when });
-      else if (newerVersion(fw.latest, g.firmware)) { latest.textContent = t('Є новіша: {v}{when} — оновіть через застосунок виробника', { v: fw.latest, when }); latest.classList.add('warn-text'); }
+      else if (newerVersion(fw.latest, g.firmware)) { latest.textContent = t('Є новіша: {v}{when} — онови через застосунок виробника', { v: fw.latest, when }); latest.classList.add('warn-text'); }
       else latest.textContent = t('Остання версія ✓');
     });
   }
   return box(t('Прошивка'), h('div', {},
     g.firmware
       ? h('div', { class: 'fw-now' }, h('b', {}, g.firmware), g.firmwareDate ? h('span', { class: 'muted small' }, t('з {date}', { date: fmt.date(g.firmwareDate) })) : null)
-      : h('p', { class: 'muted small' }, t('Версію ще не записано: подивіться в налаштуваннях приладу чи в його застосунку')),
+      : h('p', { class: 'muted small' }, t('Версію ще не записано: подивись в налаштуваннях приладу чи в його застосунку')),
     latest,
     h('div', { class: 'box-act' }, h('button', { type: 'button', class: 'btn quiet mini', onclick: () => firmwareSheet(g, api) }, g.firmware ? t('Оновив прошивку') : t('Записати версію')))));
 }
@@ -64,7 +64,7 @@ function firmwareSheet(g, api) {
       h('button', { type: 'button', class: 'btn primary', onclick: async () => {
         const v = f.values();
         const ver = String(v.v ?? '').trim();
-        if (!ver) { fieldError(f.inputs.v, t('Заповніть поле «{label}»', { label: t('Версія') })); return; }
+        if (!ver) { fieldError(f.inputs.v, t('Заповни поле «{label}»', { label: t('Версія') })); return; }
         close();
         const text = (g.firmware ? t('Прошивка {from} → {to}', { from: g.firmware, to: ver }) : t('Прошивка {to}', { to: ver })) + (v.note ? ` · ${v.note}` : '');
         await api.save({ gear: { put: [api.logged({ ...g, firmware: ver, firmwareDate: v.date }, text, v.date)] } }, [g.id]);
@@ -93,7 +93,7 @@ export function modelsBox(g, box) {
       list.replaceChildren(...found.slice(0, 80).map((m) => h('div', { class: 'model-row' },
         h('b', {}, m.name), h('span', { class: m.real ? '' : 'muted' }, m.real ?? m.hint ?? t('оригінал не названо')),
         h('small', { class: 'muted' }, (m.group || m.cat) + (m.real && m.official === false ? ` · ${t('неофіційно')}` : '')))),
-      found.length > 80 ? h('p', { class: 'muted small' }, t('Ще {n} — уточніть пошук', { n: found.length - 80 })) : null,
+      found.length > 80 ? h('p', { class: 'muted small' }, t('Ще {n} — уточни пошук', { n: found.length - 80 })) : null,
       found.length ? null : h('p', { class: 'muted small' }, t('Нічого не знайшлося')));
       chipRow.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.value === cat));
     };

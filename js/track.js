@@ -125,7 +125,7 @@ async function record() {
   try { mineRec.mic = await openMic(ctx); } catch (err) {
     if (rec === mineRec) rec = null;
     paint();
-    toast(t({ NotAllowedError: 'Немає доступу до мікрофона — дозвольте його в налаштуваннях сайту', NotFoundError: 'Мікрофон не знайдено' }[err.name] ?? 'Мікрофон не відкрився'));
+    toast(t({ NotAllowedError: 'Немає доступу до мікрофона — дозволь його в налаштуваннях сайту', NotFoundError: 'Мікрофон не знайдено' }[err.name] ?? 'Мікрофон не відкрився'));
     return;
   }
   if (mineRec.dropped) { mineRec.mic.cancel(); return; }
@@ -154,7 +154,7 @@ async function finish() {
   rec = null;
   el.loop = true;
   el.pause();
-  if (mineRec.marks.length < 20 || !got.y.length) toast(t('Запис закороткий — зіграйте хоча б такт'));
+  if (mineRec.marks.length < 20 || !got.y.length) toast(t('Запис закороткий — зіграй хоча б такт'));
   else {
     const peak = got.y.reduce((m, v) => Math.max(m, Math.abs(v)), 0);
     const buffer = new AudioBuffer({ length: got.y.length, numberOfChannels: 1, sampleRate: got.sr });
@@ -204,7 +204,7 @@ export async function choose({ want = null, module = '', onPick }) {
   let off = () => {};
   let close = () => {};
   const row = (x, why = '') => h('button', { type: 'button', class: `tr-row${x.id === now?.id ? ' on' : ''}`, onclick: () => { close(); onPick(x); } },
-    h('b', {}, title(x)), h('span', {}, facts(x)), h('small', {}, why || [x.built ? t('грає застосунок') : x.from, x.doubt ? t('тональність звірте з гітарою') : ''].filter(Boolean).join(' · ')));
+    h('b', {}, title(x)), h('span', {}, facts(x)), h('small', {}, why || [x.built ? t('грає застосунок') : x.from, x.doubt ? t('тональність звір з гітарою') : ''].filter(Boolean).join(' · ')));
   async function draw() {
     const list = await all();
     const styles = [...new Set(list.map((x) => x.style || t('Інші')))].sort((a, b) => a.localeCompare(b, 'uk'));
@@ -218,14 +218,14 @@ export async function choose({ want = null, module = '', onPick }) {
     const size = (n) => t('{n} МБ', { n: Math.max(1, Math.round(n / 1e6)) });
     const loose = phone() ? list.filter((x) => !x.saved && !x.built) : [];
     box.replaceChildren(...[
-      list.every((x) => x.built) ? h('p', {}, t('Своїх мінусів ще немає, метал застосунок грає сам. Додайте mp3: назва «Шафл - A - 105.mp3» підкаже стиль, тональність і темп.')) : null,
+      list.every((x) => x.built) ? h('p', {}, t('Своїх мінусів ще немає, метал застосунок грає сам. Додай mp3: назва «Шафл - A - 105.mp3» підкаже стиль, тональність і темп.')) : null,
       tips.length ? h('h3', {}, t('Радимо')) : null, ...tips.map(({ track, why }) => row(track, why.map((w) => t(w)).join(' · '))),
       want && list.length && !tips.length ? h('p', { class: 'muted small' }, want.fixed ? t('Готових порад немає: ця вправа стоїть у {k}, а перевірених мінусів, що їй пасують, немає.', { k: ROOTS[(want.root + 3) % 12] }) : t('Порад немає: у мінусів невідомі темп або тональність. Їх можна вказати після вибору.')) : null,
       list.length ? h('h3', {}, t('За стилем')) : null, list.length ? pick : null, rows,
       h('div', { class: 'tr-foot' },
         inApp.length ? h('span', {}, t('У застосунку: {n} · {x}', { n: inApp.length, x: size(inApp.reduce((n, x) => n + x.size, 0)) })) : null,
         loose.length ? h('button', { type: 'button', class: 'btn mini', onclick: () => keepTracks() }, t('Зберегти в застосунку')) : null,
-        inApp.length ? h('button', { type: 'button', class: 'btn mini quiet', onclick: () => confirmSheet(t('Прибрати мінуси?'), t('Файли зникнуть із застосунку. Мінуси збережених уроків і ваші файли в папці лишаться.'), t('Прибрати'), () => dropTracks().catch((err) => { console.warn(err); toast(t('Не все вдалося прибрати')); })) }, t('Прибрати')) : null,
+        inApp.length ? h('button', { type: 'button', class: 'btn mini quiet', onclick: () => confirmSheet(t('Прибрати мінуси?'), t('Файли зникнуть із застосунку. Мінуси збережених уроків і твої файли в папці лишаться.'), t('Прибрати'), () => dropTracks().catch((err) => { console.warn(err); toast(t('Не все вдалося прибрати')); })) }, t('Прибрати')) : null,
         h('button', { type: 'button', class: 'btn mini', onclick: () => addFiles() }, t('Додати мінуси'))),
     ].filter(Boolean));
   }
@@ -252,8 +252,8 @@ function editFacts() {
     bpm.value = Math.round(60000 / gaps[Math.floor(gaps.length / 2)] / el.playbackRate);
   } }, t('Відбити'));
   const close = sheet(t('Тональність і темп'), h('div', { class: 'tr-edit' },
-    h('p', {}, t('Увімкніть мінус і знайдіть на товстій струні ноту, на якій він «удома»: зазвичай нею починається й закінчується коло.')),
-    h('label', {}, t('Тоніка')), rootBox, mode, h('label', {}, t('Темп: увімкніть мінус і відбийте чотири удари або впишіть число')), h('div', { class: 'tr-bpm' }, bpm, tap,
+    h('p', {}, t('Увімкни мінус і знайди на товстій струні ноту, на якій він «удома»: зазвичай нею починається й закінчується коло.')),
+    h('label', {}, t('Тоніка')), rootBox, mode, h('label', {}, t('Темп: увімкни мінус і відбий чотири удари або впиши число')), h('div', { class: 'tr-bpm' }, bpm, tap,
       h('button', { type: 'button', class: 'btn', onclick: () => toggle() }, '▶ ❚❚'))), { actions: [h('button', { type: 'button', class: 'btn primary', onclick: () => {
     const n = Math.round(Number(bpm.value));
     if (bpm.value && !(n >= 30 && n <= 260)) { toast(t('Темп — від 30 до 260')); return; }
@@ -293,7 +293,7 @@ function tick() {
 function fitLine() {
   const it = about();
   if (!it) return null;
-  if (!now.key || now.doubt) return h('p', {}, now.key ? t('За звуком не певні, що це {k}. Звірте з гітарою, тоді гриф стане куди треба.', { k: keyName(now.key) }) : t('Тональність невідома: вкажіть її, і гриф стане куди треба.'), ' ', h('button', { type: 'button', class: 'btn mini', onclick: editFacts }, t('Вказати')));
+  if (!now.key || now.doubt) return h('p', {}, now.key ? t('За звуком не певні, що це {k}. Звір з гітарою, тоді гриф стане куди треба.', { k: keyName(now.key) }) : t('Тональність невідома: вкажи її, і гриф стане куди треба.'), ' ', h('button', { type: 'button', class: 'btn mini', onclick: editFacts }, t('Вказати')));
   const name = keyName(now.key);
   if (it.want.fixed ? it.want.root !== now.key.root : it.key !== neckKey(onNeck(now.key.root))) {
     return h('p', { class: 'off' }, it.move ? t('Гриф стоїть у {a}, а мінус — у {b}.', { a: it.low ? t('{a} (звучить {b})', { a: it.key, b: neckKey(it.want.root) }) : it.key, b: name }) : t('Ця вправа — у {a}, мінус — у {b}: ноти не збіжаться.', { a: ROOTS[(it.want.root + 3) % 12], b: name }), ' ',
@@ -301,7 +301,7 @@ function fitLine() {
   }
   if (it.want.major && now.key.minor) return h('p', { class: 'off' }, t('У вправі є мажорна терція, а мінус мінорний: ця нота звучатиме фальшиво.'));
   if (it.want.minorChords && !now.key.minor) return h('p', { class: 'off' }, t('У вправі мінорні акорди, а мінус мажорний: разом вони звучатимуть фальшиво.'));
-  if (it.want.chord) return h('p', {}, t('Ця фраза — на акорд {c}: грайте її, коли мінус приходить на нього.', { c: it.want.chord }));
+  if (it.want.chord) return h('p', {}, t('Ця фраза — на акорд {c}: грай її, коли мінус приходить на нього.', { c: it.want.chord }));
   return h('p', {}, now.key.minor ? t('Підходить мінорна пентатоніка від {k}.', { k: ROOTS[(onNeck(now.key.root) + 3) % 12] }) : t('Підходить мінорна пентатоніка від {k}. Мажорна — ті самі форми на 3 лади нижче.', { k: ROOTS[(onNeck(now.key.root) + 3) % 12] }));
 }
 
@@ -343,7 +343,7 @@ function paint() {
       h('button', { type: 'button', 'aria-pressed': String(pinned), title: t('Радити цей мінус до цієї вправи першим'), onclick: () => { my.setPin(it.id, pinned ? '' : now.id); paint(); toast(pinned ? t('Відкріплено') : t('Цей мінус тут радитимемо першим')); } }, t('Закріпити'))),
     rec ? null : h('label', { class: 'tr-vol' }, t('Гучність'), vol),
     rec ? null : h('button', { type: 'button', class: 'btn tr-rec', onclick: record }, take ? t('● Записати ще раз') : t('● Записати себе під мінус')),
-    rec || take ? null : h('p', { class: 'muted small' }, t('Слухайте мінус у навушниках: тоді в запис іде лише гітара. До 5 хвилин.')),
+    rec || take ? null : h('p', { class: 'muted small' }, t('Слухай мінус у навушниках: тоді в запис іде лише гітара. До 5 хвилин.')),
     take && !rec ? h('div', { class: 'lr-rec-play' }, h('button', { type: 'button', class: 'btn', onclick: () => hear(false) }, t('▶ Я')), h('button', { type: 'button', class: 'btn', onclick: () => hear(true) }, t('▶ З мінусом')),
       h('button', { type: 'button', class: 'btn', onclick: () => share(take.y, take.sr, take.gain, `${take.name}.wav`) }, t('Файл'))) : null,
     take && !rec ? h('div', { class: 'tr-lag' }, h('span', {}, t('Гітара не в долю?')), h('button', { type: 'button', class: 'btn mini', onclick: () => nudge(0.02) }, t('Раніше')), h('button', { type: 'button', class: 'btn mini', onclick: () => nudge(-0.02) }, t('Пізніше'))) : null,

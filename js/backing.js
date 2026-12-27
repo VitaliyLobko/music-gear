@@ -68,7 +68,7 @@ const FIT = {
 export function advise(tracks, want) {
   const out = [];
   for (const x of tracks) {
-    if (x.id === want.pin) { out.push({ track: x, score: 99, why: ['ваш вибір для цієї вправи'] }); continue; }
+    if (x.id === want.pin) { out.push({ track: x, score: 99, why: ['твій вибір для цієї вправи'] }); continue; }
     if (!x.key || !x.bpm || x.doubt) continue;
     const same = x.key.root === want.root;
     if (want.fixed && !same) continue;

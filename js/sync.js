@@ -148,7 +148,7 @@ export async function connect() {
     const c = client();
     if (!c) {
       preload();
-      throw new Error(t('Google ще завантажується — натисніть ще раз за секунду'));
+      throw new Error(t('Google ще завантажується — натисни ще раз за секунду'));
     }
     await new Promise((resolve, reject) => {
       authWaiter = { resolve, reject };
@@ -179,7 +179,7 @@ function refreshOnSave() {
   new Promise((resolve, reject) => {
     authWaiter = { resolve, reject };
     c.requestAccessToken({ prompt: '', hint: conf.email || undefined });
-  }).then(syncNow, () => set('auth', t('Натисніть, щоб увійти в Google')));
+  }).then(syncNow, () => set('auth', t('Натисни, щоб увійти в Google')));
 }
 
 /**
@@ -463,7 +463,7 @@ export async function syncNow() {
       again = false;
       if (failed) set('error', t('Бот не відповів, спробуємо ще раз')); // вхід діє — кликати людину нема чого
       // Вікно входу вже відкрите (оновлення по збереженню) — синхронізація піде, щойно прийде ключ
-      else if (!authWaiter) set('auth', t('Натисніть, щоб увійти в Google'));
+      else if (!authWaiter) set('auth', t('Натисни, щоб увійти в Google'));
       return;
     }
   }
@@ -500,7 +500,7 @@ export async function syncNow() {
   } catch (err) {
     // Google відкинув ключ до строку — один раз узяти новий
     if (err instanceof AuthError && conf.stay && Date.now() - lastRenew > 60_000) again = true;
-    else if (err instanceof AuthError) set('auth', t('Натисніть, щоб увійти в Google'));
+    else if (err instanceof AuthError) set('auth', t('Натисни, щоб увійти в Google'));
     else set(navigator.onLine ? 'error' : 'offline', err.message);
   } finally {
     running = false;

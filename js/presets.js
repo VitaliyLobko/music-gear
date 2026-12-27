@@ -54,8 +54,8 @@ export function presetsBox(g, api, box) {
   const rows = (g.presets ?? []).map((p, i) => presetRow(g, api, p, i));
   return box(t('Налаштування'), h('div', { class: 'presets' },
     rows.length ? rows : h('p', { class: 'muted small' }, isDigital(g)
-      ? t('Запишіть, який пресет приладу для чого: «P01-1 — чистий, рітм»')
-      : t('Запишіть, як стоять ручки для різного звуку — «Рітм», «Соло»')),
+      ? t('Запиши, який пресет приладу для чого: «P01-1 — чистий, рітм»')
+      : t('Запиши, як стоять ручки для різного звуку — «Рітм», «Соло»')),
     h('div', { class: 'box-act' }, h('button', { type: 'button', class: 'btn quiet mini', onclick: () => presetSheet(g, api, null) }, t('+ Налаштування')))));
 }
 
@@ -129,20 +129,20 @@ function presetSheet(g, api, i) {
   };
   const paintDials = () => {
     const list = names();
-    dials.replaceChildren(...(list.length ? list.map(dial) : [h('p', { class: 'muted small' }, t('Впишіть назви ручок — з’являться крутилки'))]));
+    dials.replaceChildren(...(list.length ? list.map(dial) : [h('p', { class: 'muted small' }, t('Впиши назви ручок — з’являться крутилки'))]));
   };
   f.inputs.knobs.addEventListener('change', paintDials);
   f.inputs.knobs.addEventListener('blur', paintDials);
   paintDials();
   const knobsField = f.inputs.knobs.closest('.field');
-  knobsField.after(h('p', { class: 'muted small knob-hint' }, t('Крутіть пальцем угору-вниз; два дотики — на середину')), dials);
+  knobsField.after(h('p', { class: 'muted small knob-hint' }, t('Крути пальцем угору-вниз; два дотики — на середину')), dials);
   // «✨ Під стиль»: ШІ ставить ручки під названий звук з урахуванням гітари й ланцюжка; далі — підкрутити пальцем
   const styleIn = h('input', { type: 'text', class: 'style-in', placeholder: t('Стиль: Metallica-ритм, блюз, пост-панк…'), 'aria-label': t('Стиль чи звук') });
   const why = h('p', { class: 'small style-why' });
   const styleBtn = h('button', { type: 'button', class: 'btn mini with-ico style-btn', onclick: async () => {
     const style = styleIn.value.trim();
     if (!style) { styleIn.focus(); return; }
-    if (!names().length) { fieldError(f.inputs.knobs, t('Спершу впишіть назви ручок')); return; }
+    if (!names().length) { fieldError(f.inputs.knobs, t('Спершу впиши назви ручок')); return; }
     styleBtn.disabled = true;
     styleBtn.textContent = t('Підбираю…');
     try {
@@ -170,7 +170,7 @@ function presetSheet(g, api, i) {
     actions: [h('button', { type: 'button', class: 'btn', onclick: () => close() }, t('Скасувати')),
       h('button', { type: 'button', class: 'btn primary', onclick: async () => {
         const v = f.values();
-        if (!v.name?.trim()) { fieldError(f.inputs.name, t('Заповніть поле «{label}»', { label: t('Назва') })); return; }
+        if (!v.name?.trim()) { fieldError(f.inputs.name, t('Заповни поле «{label}»', { label: t('Назва') })); return; }
         const rec = { id: p?.id ?? api.uid(), name: v.name.trim(), knobs: names().map((n) => [n, values.get(n) ?? 5]),
           ...(v.patch ? { patch: v.patch.trim() } : {}), ...(v.note ? { note: v.note.trim() } : {}) };
         await put(p ? g.presets.map((x, k) => (k === i ? rec : x)) : [...(g.presets ?? []), rec]);

@@ -143,7 +143,7 @@ async function openFolder(fresh) {
       if (err.name !== 'NotFoundError') throw err;
       handle = null;
       await shelf('readwrite', (s) => s.delete('course')).catch(() => {});
-      toast(t('Папку перейменовано чи видалено. Виберіть її ще раз'));
+      toast(t('Папку перейменовано чи видалено. Вибери її ще раз'));
       return false;
     }
     ok = await take(files, dir.name);
@@ -243,11 +243,11 @@ async function keepLessons(list, name, extra = []) {
       mine.bytes = bytes;
       if (Date.now() - drawn > 250) { drawn = Date.now(); onJob(); }
     });
-    toast(safe ? t('Збережено: {name}. Оригінал на телефоні можна видалити', { name }) : t('Збережено: {name}. Оригінал не видаляйте: браузер може прибрати збережене, коли бракуватиме місця. Щоб цього не сталося, встановіть застосунок на головний екран', { name }), { timeout: 9000 });
+    toast(safe ? t('Збережено: {name}. Оригінал на телефоні можна видалити', { name }) : t('Збережено: {name}. Оригінал не видаляй: браузер може прибрати збережене, коли бракуватиме місця. Щоб цього не сталося, встанови застосунок на головний екран', { name }), { timeout: 9000 });
   } catch (err) {
     if (err.name === 'AbortError') toast(t('Зупинено. Уроки, що встигли, лишилися'));
     else if (err.name === 'QuotaExceededError') toast(t('Скінчилося місце. Уроки, що встигли, лишилися'), { timeout: 8000 });
-    else { console.warn(err); toast(t('Копіювання перервалося. Натисніть ще раз — продовжить із того самого уроку'), { timeout: 8000 }); }
+    else { console.warn(err); toast(t('Копіювання перервалося. Натисни ще раз — продовжить із того самого уроку'), { timeout: 8000 }); }
   } finally {
     document.removeEventListener('visibilitychange', awake);
     job = null;
@@ -374,7 +374,7 @@ export function courseScreen(hooks) {
       if (view.tab === 'mine') {
         const found = all.filter((x) => has(lessons.find((l) => l.id === x.lesson), x));
         body.replaceChildren(...(found.length ? found.map((x) => mineRow(x, lessons.find((l) => l.id === x.lesson)))
-          : [h('p', { class: 'cr-none' }, q ? t('Нічого не знайдено') : t('Тут збираються ваші закладки, куски й нотатки з усіх уроків. Закладку ставить кнопка під відео.'))]));
+          : [h('p', { class: 'cr-none' }, q ? t('Нічого не знайдено') : t('Тут збираються твої закладки, куски й нотатки з усіх уроків. Закладку ставить кнопка під відео.'))]));
         return;
       }
       const fits = lessons.filter((l) => has(l, mineOf.get(l.id)) && (view.only === 'all' || (view.only === 'play' ? info(l).kind === 'play' : mineOf.get(l.id)?.again)));
@@ -410,7 +410,7 @@ export function courseScreen(hooks) {
       h('div', { class: 'cr-head' }, h('button', { type: 'button', class: 'btn mini', onclick: hooks.close }, t('← Курси')), h('h2', {}, t('Блюз: уроки з відео'))),
       jobBox,
       last ? h('button', { type: 'button', class: 'btn primary cr-go', onclick: () => show(last) }, t('Продовжити: {name}', { name: last.title }))
-        : place0 ? h('p', { class: 'cr-none' }, t('Ви зупинилися на «{name}», але цього уроку немає на пристрої', { name: place0.title })) : null,
+        : place0 ? h('p', { class: 'cr-none' }, t('Останній урок — «{name}», але його немає на пристрої', { name: place0.title })) : null,
       allRow(), tabs, find, only, body,
       driveRow(),
       h('div', { class: 'cr-foot' }, phone() ? h('button', { type: 'button', class: 'btn mini', onclick: async () => { if (await addFiles()) list(true); } }, t('Додати файли')) : null,
@@ -434,7 +434,7 @@ export function courseScreen(hooks) {
     const { state } = sync.status;
     if (state === 'unconfigured') return null;
     const need = state === 'off' || state === 'auth';
-    return h('div', { class: 'cr-drive' }, h('span', {}, need ? t('Щоб місце, закладки й нотатки були і на телефоні, і на комп’ютері, потрібен Google Диск. Відео туди не потрапляє.') : t('Місце, закладки й нотатки — у копії на Диску, спільні для ваших пристроїв')),
+    return h('div', { class: 'cr-drive' }, h('span', {}, need ? t('Щоб місце, закладки й нотатки були і на телефоні, і на комп’ютері, потрібен Google Диск. Відео туди не потрапляє.') : t('Місце, закладки й нотатки — у копії на Диску, спільні для твоїх пристроїв')),
       need ? h('button', { type: 'button', class: 'btn mini', onclick: () => sync.connect().then(() => { if (!cur) list(true); }, (err) => toast(err.message)) }, state === 'off' ? t('Підключити') : t('Увійти')) : null);
   }
 

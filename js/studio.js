@@ -32,9 +32,9 @@ function keyHeaders() {
 }
 
 const REASONS = {
-  mine: 'Ваші студійні фото на цей місяць закінчились — нові будуть з 1-го числа',
-  day: 'Сьогодні ліміт студійних фото вичерпано — спробуйте завтра',
-  busy: 'Сьогодні студійних фото вже забагато — спробуйте завтра',
+  mine: 'Твої студійні фото на цей місяць закінчились — нові будуть з 1-го числа',
+  day: 'Сьогодні ліміт студійних фото вичерпано — спробуй завтра',
+  busy: 'Сьогодні студійних фото вже забагато — спробуй завтра',
   month: 'Ліміт студійних фото на цей місяць вичерпано',
 };
 
@@ -452,7 +452,7 @@ export async function studioPhoto(blob, { onError, long = false } = {}) {
     type: 'button', class: 'btn primary',
     onclick: () => { saveBtn.disabled = true; close(compose(turned(item, st), W, H, backdrop, st)); },
   }, t('Зберегти'));
-  stage.replaceChildren(view, h('p', { class: 'studio-hint' }, t('Рухайте пальцем, двома — розмір; подвійний дотик — у центр')));
+  stage.replaceChildren(view, h('p', { class: 'studio-hint' }, t('Рухай пальцем, двома — розмір; подвійний дотик — у центр')));
   root.append(
     h('div', { class: 'editor-tools' },
       h('div', { class: 'editor-row studio-swatches', role: 'group', 'aria-label': t('Фон') }, swatches),

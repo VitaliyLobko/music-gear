@@ -1604,7 +1604,12 @@ body:has(.pb-full) { overflow: hidden; }
 .lr-bpm button { height: 46px; border: 0; background: none; font-size: 22px; cursor: pointer; }
 .lr-bpm b { display: block; font-size: 17px; line-height: 1.1; font-variant-numeric: tabular-nums; }
 .lr-bpm small { color: var(--muted); font-size: 12px; }
-.lr-opts { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 6px; }
+.lr-opts { margin-top: 8px; display: grid; gap: 6px; }
+.lr-row { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; }
+.lr-row:empty { display: none; }
+.lr-opts button:has(.lr-ico) { display: grid; justify-items: center; align-content: center; gap: 1px; min-height: 50px; padding: 3px 2px; font-size: 12px; line-height: 1.2; white-space: nowrap; }
+.lr-ico svg { display: block; width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.lr-ico text { fill: currentColor; stroke: none; font: 700 19px system-ui, sans-serif; text-anchor: middle; }
 .lr-opts button { flex: 1 1 auto; min-height: 40px; padding: 4px 10px; border: 1px solid var(--line); border-radius: 12px; background: none; color: var(--muted); font-size: 13px; font-weight: 600; cursor: pointer; }
 .lr-opts button[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-2); }
 /* Довгий таб — вікно на два рядки (на комп'ютері три): «Слухати» й гриф лишаються на екрані, рядок під'їжджає сам */
@@ -1633,6 +1638,33 @@ body:has(.pb-full) { overflow: hidden; }
 .lr-how .lr-list { margin-top: 0; }
 .lr-why { display: block; min-height: 36px; margin: 0 0 4px; padding: 4px 0; border: 0; background: none; color: var(--accent-2); font-size: 14px; font-weight: 600; text-align: left; cursor: pointer; }
 .lr-mod .lr-why { margin: 4px 0 -4px; font-size: 13px; }
+/* Телефон: один рядок замість вкладок і списків */
+.lr-bar { display: flex; align-items: stretch; gap: 6px; margin-bottom: 8px; }
+.lr-bar button { min-height: 48px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--text); cursor: pointer; }
+.lr-turn { flex: none; width: 44px; font-size: 22px; line-height: 1; }
+.lr-turn:disabled { opacity: .3; }
+.lr-now { flex: 1; min-width: 0; padding: 4px 12px; text-align: left; }
+.lr-now b, .lr-now small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lr-now b { font-size: 15px; line-height: 1.25; }
+.lr-now small { color: var(--muted); font-size: 12px; }
+.lr-closed > :is(.lr-tabs, .lr-pick), .lr-inside > .lr-tabs, .lr-ph .cr-head { display: none; }
+.lr-help { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
+.lr-help > details { flex: 1 1 auto; margin: 0; }
+.lr-help > details[open] { flex: 1 0 100%; }
+.lr-help > details > summary { min-height: 34px; padding: 0 10px; border: 1px solid var(--line); border-radius: 10px; font-size: 13px; line-height: 32px; white-space: nowrap; }
+.lr-help > details[open] > summary { margin-bottom: 6px; background: var(--accent-soft); }
+.lr-full .lr-help { display: none; }
+.lr-full .lr-row { display: contents; }
+/* Режим гри: поки звучить — лише музика */
+body.lr-live { padding-bottom: 0; }
+.lr-live :is(.topbar, .tabs, .fab, .update), .lr-live .lr > :not(.lr-card) { display: none !important; }
+.lr-live .lr-card { display: flex; flex-direction: column; justify-content: center; gap: 18px; min-height: calc(100dvh - 28px); margin-top: 0; padding: 8px 10px calc(92px + env(safe-area-inset-bottom)); }
+.lr-live .lr-card > :not(.lr-tab, svg, .lr-play, .lr-opts, .lr-sound, .lr-form, .lr-way), .lr-live .lr-opts > :not(.lr-modes) { display: none; }
+.lr-live .lr-card > * { flex: none; margin-block: 4px; }
+.lr-live .lr-tab { max-height: max(calc(var(--row) * 205cqw), 100dvh - 430px); }
+.lr-live .lr-play { position: fixed; inset: auto 0 0; z-index: 17; margin: 0; padding: 10px 14px calc(10px + env(safe-area-inset-bottom)); border-top: 1px solid var(--piping); background: var(--bg); }
+.lr-live .lr-play .btn.primary { min-height: 64px; font-size: 20px; }
+.lr-live .lr-bpm button { height: 62px; }
 .lr-sound { margin: 10px 0 0; }
 .lr-full .lr-sound { display: none; }
 .lr-toggle { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 2px; border: 0; background: none; color: var(--muted); font-size: 14px; font-weight: 700; cursor: pointer; }
@@ -1720,11 +1752,12 @@ body:has(.lr-full) { overflow: hidden; }
   .lr.lr-full { overflow: hidden; }
   .lr-full .lr-card { container-type: normal; display: grid; height: 100%; gap: 4px 8px; align-items: center;
     grid-template-columns: auto minmax(0, 1fr) auto auto; grid-template-rows: auto minmax(0, 1fr) auto auto; }
-  .lr-full .lr-play { grid-area: 1 / 1; grid-template-columns: 116px auto; margin: 0; }
+  .lr-full .lr-play { grid-area: 1 / 1; grid-template-columns: 150px auto; margin: 0; }
   .lr-full .lr-play .btn.primary, .lr-full .lr-next, .lr-full .lr-full-off { min-height: 44px; padding: 4px 10px; }
   .lr-full .lr-bpm button { height: 42px; }
-  .lr-full .lr-opts { grid-area: 1 / 2; flex-wrap: nowrap; margin: 0; overflow-x: auto; scrollbar-width: none; }
-  .lr-full .lr-opts button { flex: 0 0 auto; min-height: 44px; }
+  .lr-full .lr-opts { grid-area: 1 / 2; display: flex; flex-wrap: nowrap; margin: 0; overflow-x: auto; scrollbar-width: none; }
+  .lr-full .lr-opts button { flex: 0 0 auto; min-width: 62px; min-height: 44px; font-size: 11px; }
+  .lr-full .lr-opts .lr-ico svg { width: 20px; height: 20px; }
   .lr-full .lr-next { grid-area: 1 / 3; width: auto; min-width: 44px; margin: 0; }
   .lr-full .lr-next span { display: none; }
   .lr-full .lr-full-off { grid-area: 1 / 4; }

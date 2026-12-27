@@ -118,7 +118,7 @@ function kv(pairs) {
 
 function invalidField(f) {
   const bad = f.invalid();
-  if (bad) fieldError(f.inputs[bad.name], t('Заповніть поле «{label}»', { label: bad.label }));
+  if (bad) fieldError(f.inputs[bad.name], t('Заповни поле «{label}»', { label: bad.label }));
   return Boolean(bad);
 }
 
@@ -548,13 +548,13 @@ function photoPicker(current, { file: preset = null, query = () => '', onSearch 
     const blob = file ?? (current && !removed ? await db.getBlob(current.id) : null);
     if (blob) { runStudio(blob); return; }
     // Є лише мініатюра (імпорт, копія) — з неї студія вийде мутною: потрібне повне фото
-    if (current && !removed) toast(t('Для студії потрібне повне фото — виберіть його з галереї'));
+    if (current && !removed) toast(t('Для студії потрібне повне фото — вибери його з галереї'));
     toStudio = true;
     input.click();
   };
   const search = () => {
     const q = query();
-    if (!q) { toast(t('Спершу впишіть назву')); return; }
+    if (!q) { toast(t('Спершу впиши назву')); return; }
     onSearch?.();
     window.open(`https://www.google.com/search?tbm=isch&q=${encodeURIComponent(q)}`, '_blank', 'noopener');
   };
@@ -567,7 +567,7 @@ function photoPicker(current, { file: preset = null, query = () => '', onSearch 
       // Порада, як скопіювати, — лише коли вставка не вдалася, а не постійним рядком під кнопками
       toast(t('У буфері немає картинки. У Google: довгий тап на картинці → «Копіювати зображення», тоді «Вставити»'));
     } catch {
-      toast(t('Браузер не дав прочитати буфер — поділіться картинкою в застосунок або збережіть її в галерею'));
+      toast(t('Браузер не дав прочитати буфер — поділись картинкою в застосунок або збережи її в галерею'));
     }
   };
   // Ctrl+V, поки форма відкрита; закрилась — слухач знімає себе сам
@@ -631,10 +631,10 @@ async function takeSharedImage() {
   let target = null;
   try { target = JSON.parse(recall(PHOTO_FOR) || 'null'); } catch { /* зіпсований запис — як немає */ }
   remember(PHOTO_FOR, '');
-  if (!target) { toast(t('Відкрийте річ і натисніть «Знайти фото» — потім поділіться картинкою')); return; }
+  if (!target) { toast(t('Відкрий річ і натисни «Знайти фото» — потім поділись картинкою')); return; }
   const g = findGear(target.gearId);
   gearForm(g, { file, preset: g ? null : target.draft });
-  toast(t('Картинку отримано — збережіть'));
+  toast(t('Картинку отримано — збережи'));
 }
 
 /** Зміни фото речі для db.write: нове — записати, старе — прибрати (з кошиком Диска). */
@@ -768,7 +768,7 @@ function sectionOrder() {
   const acts = () => h('div', { class: 'btn-row' }, btn(t('Скасувати'), () => { secOrder = null; render(); }), btn(t('Готово'), done, 'primary'));
   // Смуга не липне: інакше ховається під шапку; «Готово» ще й під списком — щоб не гортати назад
   return h('div', {},
-    h('div', { class: 'pick-bar order-bar' }, h('span', {}, t('Тягніть розділ за ⋮⋮')), acts()),
+    h('div', { class: 'pick-bar order-bar' }, h('span', {}, t('Тягни розділ за ⋮⋮')), acts()),
     list, acts());
 }
 
@@ -828,7 +828,7 @@ function catNameForm(c, group = null, onDone = null) {
 }
 
 async function dropCat(c, onDone = null) {
-  if (state.gear.some((g) => g.cat === c.id)) { toast(t('Цим видом користуються речі — спершу змініть їм вид')); return; }
+  if (state.gear.some((g) => g.cat === c.id)) { toast(t('Цим видом користуються речі — спершу зміни їм вид')); return; }
   const p = prefs();
   await save({ prefs: { put: [{ ...p, cats: (p.cats ?? []).filter((x) => x.id !== c.id) }] } });
   onDone?.();
@@ -948,7 +948,7 @@ function paintGear() {
     h('div', { class: 'btn-row' },
       btn(t('Скасувати'), () => { picking = null; render(); }),
       btn(t('Перенести'), () => {
-        if (!picking.size) { toast(t('Позначте хоча б одну річ')); return; }
+        if (!picking.size) { toast(t('Познач хоча б одну річ')); return; }
         placePicker(t('Куди перенести'), (placeId) => moveGear([...picking].map(findGear).filter(Boolean), placeId));
       }, 'primary'))) : null;
   // Без пошуку — розділи-картки (згорнуті, стан пам'ятається) і «Списані» наприкінці; пошук і «Вибрати» — плоский список
@@ -1093,7 +1093,7 @@ function renderGear() {
   const all = state.gear.filter(active);
   $('subtitle').textContent = all.length ? [itemsText(all.length), state.places.length ? t('місць: {m}', { m: state.places.length }) : null].filter(Boolean).join(' · ') : '';
   if (!state.gear.length) {
-    return empty(t('Ще немає техніки'), t('Додайте першу річ кнопкою «+»: гітару, педаль, комбік. Можна вставити посилання на товар — ШІ заповнить модель, характеристики й ціну.'),
+    return empty(t('Ще немає техніки'), t('Додай першу річ кнопкою «+»: гітару, педаль, комбік. Можна вставити посилання на товар — ШІ заповнить модель, характеристики й ціну.'),
       [btn(t('Додати річ'), () => gearForm(), 'primary add'), state.places.length ? null : btn(t('+ Місце'), () => placeForm(null, { onSaved: () => goTab('#places') }))].filter(Boolean));
   }
   const search = h('input', {
@@ -1158,7 +1158,7 @@ function gearForm(g = null, { preset = null, file = null, onSaved = null, link =
     { name: 'warranty', label: t('Гарантія до'), type: 'dmy', value: src.warranty, half: true },
     { name: 'link', label: t('Посилання на товар'), value: src.link, placeholder: 'https://' },
     { name: 'note', label: t('Опис і нотатки'), type: 'textarea', rows: 7, value: src.note, placeholder: t('стан, що міняли, як звучить') },
-    { name: 'specs', label: t('Характеристики з сайту'), type: 'textarea', rows: 4, value: src.specs, placeholder: t('Скопіюйте з сайту виробника чи магазину') },
+    { name: 'specs', label: t('Характеристики з сайту'), type: 'textarea', rows: 4, value: src.specs, placeholder: t('Скопіюй з сайту виробника чи магазину') },
   ]);
   const field = (name) => f.inputs[name].closest('.field');
   const grid = (...names) => h('div', { class: 'form' }, names.filter((n) => f.inputs[n]).map(field));
@@ -1207,7 +1207,7 @@ function gearForm(g = null, { preset = null, file = null, onSaved = null, link =
   // Опис — згорнуто з першим рядком у заголовку; заповнене ШІ — розгорнуто для перевірки
   const noteBody = h('div', { class: 'form' }, field('note'), field('specs'), h('div', { class: 'specs-find' }, btn([icon('search'), t('Знайти характеристики')], () => {
     const q = lookup();
-    if (!q) { toast(t('Спершу впишіть назву')); return; }
+    if (!q) { toast(t('Спершу впиши назву')); return; }
     window.open(`https://www.google.com/search?q=${encodeURIComponent(`${q} ${t('характеристики')}`)}`, '_blank', 'noopener');
   }, 'mini')));
   const noteSec = formSection(t('Опис'), noteBody, noteSum, Boolean(filled));
@@ -1220,7 +1220,7 @@ function gearForm(g = null, { preset = null, file = null, onSaved = null, link =
     if (invalidField(f)) return;
     const v = f.values();
     // Назва необов'язкова: без неї в списку стоять бренд і модель; порожньо все — річ нічим не відрізнити
-    if (!v.name && !v.brand && !v.model) { fieldError(f.inputs.brand, t('Впишіть бренд або модель')); return; }
+    if (!v.name && !v.brand && !v.model) { fieldError(f.inputs.brand, t('Впиши бренд або модель')); return; }
     const c = catOf(v.cat);
     const keep = new Set(GROUP_FIELDS[c.group] ?? []);
     // Поле не цього виду: у новій речі — не пишемо, у старій — стираємо (інакше лишилося б з { ...g, ...v })
@@ -1255,7 +1255,7 @@ function gearForm(g = null, { preset = null, file = null, onSaved = null, link =
     },
   });
   const filledNote = filled ? h('p', { class: 'filled-note' }, icon('spark'),
-    h('span', {}, t('Заповнено зі сторінки магазину — перевірте поля перед збереженням.'), filled.note ? ` ${filled.note}` : '')) : null;
+    h('span', {}, t('Заповнено зі сторінки магазину — перевір поля перед збереженням.'), filled.note ? ` ${filled.note}` : '')) : null;
   const linkBox = linkEl ? box([icon('spark'), t('Заповнити з посилання')], linkEl) : null;
   linkBox?.classList.add('link-box');
   f.el.hidden = true; // поля розійшлися по блоках — лишились підказки datalist
@@ -1277,9 +1277,9 @@ function linkIn(s) {
 }
 
 const BOT_ERRORS = {
-  offline: 'Немає зв’язку — спробуйте, коли з’явиться інтернет',
-  network: 'Бот не відповідає — перевірте інтернет і спробуйте ще раз',
-  unauthorized: 'Бот не прийняв ключ — візьміть новий командою /key у боті',
+  offline: 'Немає зв’язку — спробуй, коли з’явиться інтернет',
+  network: 'Бот не відповідає — перевір інтернет і спробуй ще раз',
+  unauthorized: 'Бот не прийняв ключ — візьми новий командою /key у боті',
   'old-bot': 'Бот ще не вміє працювати з музичною технікою — його треба оновити',
   limit: 'На сьогодні ліміт ШІ вичерпано — завтра знову',
 };
@@ -1298,7 +1298,7 @@ function linkFill({ link = '', autoFill = false, reopen }) {
     if (busy) return;
     const url = linkIn(input.value);
     const text = paste.hidden ? '' : paste.value.trim();
-    if (!url && !text) { toast(t('Вставте посилання на товар')); input.focus(); return; }
+    if (!url && !text) { toast(t('Встав посилання на товар')); input.focus(); return; }
     if (!bot.botConfig()) { botSheet(run); return; }
     busy = true;
     go.disabled = true;
@@ -1315,11 +1315,11 @@ function linkFill({ link = '', autoFill = false, reopen }) {
       if (code === 'fetch' || code === 'empty') {
         paste.hidden = false;
         status.textContent = code === 'fetch'
-          ? t('Магазин не віддав сторінку боту. Відкрийте її, скопіюйте назву й характеристики і вставте сюди.')
-          : t('Ця сторінка збирається в браузері — боту нічого не видно. Скопіюйте з неї назву й характеристики і вставте сюди.');
+          ? t('Магазин не віддав сторінку боту. Відкрий її, скопіюй назву й характеристики і встав сюди.')
+          : t('Ця сторінка збирається в браузері — боту нічого не видно. Скопіюй з неї назву й характеристики і встав сюди.');
         paste.focus();
       } else {
-        status.textContent = t(BOT_ERRORS[code] ?? 'ШІ не впорався — спробуйте ще раз');
+        status.textContent = t(BOT_ERRORS[code] ?? 'ШІ не впорався — спробуй ще раз');
         if (code === 'unauthorized') botSheet(run);
       }
     } finally {
@@ -1343,7 +1343,7 @@ function botSheet(onDone = null) {
     { name: 'key', label: t('Ключ'), value: cur?.key ?? '', required: true, placeholder: t('з команди /key у боті') },
   ]);
   const close = sheet(t('ШІ-помічник'), h('div', {},
-    h('p', { class: 'muted small' }, t('Сторінки магазинів читає ваш Telegram-бот Хобі-плану, а заповнює поля ШІ. Адреса й ключ — ті самі, що в Хобі-плані, «Вазі» чи Марнотраті; ключ дає команда /key у боті.')),
+    h('p', { class: 'muted small' }, t('Сторінки магазинів читає твій Telegram-бот Хобі-плану, а заповнює поля ШІ. Адреса й ключ — ті самі, що в Хобі-плані, «Вазі» чи Марнотраті; ключ дає команда /key у боті.')),
     f.el), {
     actions: [btn(t('Скасувати'), () => close()), btn(t('Зберегти'), () => {
       if (invalidField(f)) return;
@@ -1362,7 +1362,7 @@ function aiRow() {
   const on = Boolean(bot.botConfig());
   const value = on ? t('Підключено') : bot.keyProblem() ? t('Ключ не прийнято') : t('Не підключено');
   return setRow('ai', 'spark', t('ШІ-помічник'), value, [
-    h('p', { class: 'muted small' }, t('У новій речі вставте посилання на товар у магазині й натисніть «Заповнити»: бот прочитає сторінку, ШІ заповнить назву, категорію, характеристики, ціну й фото. Перевірте й збережіть. Посиланням можна й поділитися в «Шмот-н-рол» з браузера. Той самий бот відповідає у вкладці «Порадник».')),
+    h('p', { class: 'muted small' }, t('У новій речі встав посилання на товар у магазині й натисни «Заповнити»: бот прочитає сторінку, ШІ заповнить назву, категорію, характеристики, ціну й фото. Перевір й збережи. Посиланням можна й поділитися в «Шмот-н-рол» з браузера. Той самий бот відповідає у вкладці «Порадник».')),
     h('div', { class: 'btn-row' }, btn(on ? t('Змінити адресу чи ключ') : t('Підключити бота'), () => botSheet(), on ? '' : 'primary'))]);
 }
 
@@ -1551,7 +1551,7 @@ const boardApi = () => ({
     const gear = gearForBot(askCtx).filter((x) => ['guitars', 'basses', 'amps', 'cabs'].includes(groupOf(findGear(x.id))));
     return bot.boardSound({ style, pedals, gear, board: boardText(askCtx) });
   },
-  soundError: (code) => t(code === 'old-bot' ? 'Бот ще не вміє підбирати звук на всю дошку — його треба оновити' : BOT_ERRORS[code] ?? 'ШІ не відповів — спробуйте ще раз'),
+  soundError: (code) => t(code === 'old-bot' ? 'Бот ще не вміє підбирати звук на всю дошку — його треба оновити' : BOT_ERRORS[code] ?? 'ШІ не відповів — спробуй ще раз'),
   ask: (b) => askAbout(b, t('Як підключити й скомутувати мій педалборд: порядок, петля ефектів, живлення і які патч-кабелі потрібні?')),
 });
 
@@ -1670,7 +1670,7 @@ const presetApi = () => ({
     if (!bot.botConfig()) { botSheet(); throw new Error('no-bot-ui'); }
     return bot.presetFor({ style, knobs, pedal: { title: gearTitle(g), cat: catOf(g.cat).name, spec: specFull(g) }, chain: chainText(g), gear: gearForBot(askCtx), board: boardText(askCtx) });
   },
-  errorText: (code) => t(code === 'old-bot' ? 'Бот ще не вміє підбирати ручки — його треба оновити' : BOT_ERRORS[code] ?? 'ШІ не відповів — спробуйте ще раз'),
+  errorText: (code) => t(code === 'old-bot' ? 'Бот ще не вміє підбирати ручки — його треба оновити' : BOT_ERRORS[code] ?? 'ШІ не відповів — спробуй ще раз'),
 });
 
 /** Налаштування ручок — у педалей і підсилювачів; тюнер, борд і блок живлення ручок для звуку не мають. */
@@ -1919,7 +1919,7 @@ function renderPlaces() {
   const loose = state.gear.filter((g) => active(g) && !placeOf(g));
   if (!state.places.length) {
     return h('div', {},
-      empty(t('Ще немає місць'), t('Місця — це де лежить техніка: «Кімната → Шафа → Кейс», «Репбаза», «Педалборд». Вкладайте одне в одне скільки завгодно.'),
+      empty(t('Ще немає місць'), t('Місця — це де лежить техніка: «Кімната → Шафа → Кейс», «Репбаза», «Педалборд». Вкладай одне в одне скільки завгодно.'),
         [btn(t('Додати'), () => placeForm(), 'primary add'), importBtn()]));
   }
   const full = state.places.filter((p) => hasKids(p.id) || countIn(p.id)).map((p) => p.id);
@@ -2010,7 +2010,7 @@ function onNfcTag(urls) {
     const m = /#(item|place)=([^&]+)$/.exec(u);
     if (m) { openTagged(m[1], decodeURIComponent(m[2])); return; }
   }
-  toast(urls.length ? t('Мітка не з «Мого сетапу»') : t('Мітка порожня. Запишіть її з картки речі: значок NFC угорі'));
+  toast(urls.length ? t('Мітка не з «Мого сетапу»') : t('Мітка порожня. Запиши її з картки речі: значок NFC угорі'));
 }
 
 /** Значок NFC натискали в цій сесії — після згортання читання відновлюється саме. */
@@ -2022,11 +2022,11 @@ async function nfcStart(fromButton = false) {
     await nfc.listen(onNfcTag);
     nfcWanted = true;
     document.querySelectorAll('.nfc-btn').forEach((b) => b.classList.add('on'));
-    if (fromButton) toast(t('Піднесіть телефон до мітки'));
+    if (fromButton) toast(t('Піднеси телефон до мітки'));
   } catch (err) {
     nfcWanted = false;
     document.querySelectorAll('.nfc-btn').forEach((b) => b.classList.remove('on'));
-    if (fromButton) toast(err.name === 'NotAllowedError' ? t('Дозвольте NFC для цього сайту в налаштуваннях Chrome') : t('NFC недоступний: увімкніть його в налаштуваннях телефона'));
+    if (fromButton) toast(err.name === 'NotAllowedError' ? t('Дозволь NFC для цього сайту в налаштуваннях Chrome') : t('NFC недоступний: увімкни його в налаштуваннях телефона'));
   }
 }
 
@@ -2035,7 +2035,7 @@ function nfcWriteSheet(url, name) {
   const ctrl = new AbortController();
   const close = sheet(t('NFC-мітка'), h('div', { class: 'nfc-write' },
     h('div', { class: 'nfc-wave', 'aria-hidden': 'true' }, icon('nfc')),
-    h('p', {}, t('Прикладіть мітку до задньої кришки телефона й потримайте секунду.')),
+    h('p', {}, t('Приклади мітку до задньої кришки телефона й потримай секунду.')),
     h('p', { class: 'muted small' }, t('На мітку запишеться посилання на «{name}». Далі досить торкнутися її телефоном — відкриється ця картка, навіть коли застосунок закритий. Те, що було на мітці, буде замінено.', { name }))), {
     actions: [btn(t('Скасувати'), () => close())],
     onClose: () => ctrl.abort(),
@@ -2046,7 +2046,7 @@ function nfcWriteSheet(url, name) {
   }).catch((err) => {
     if (err.name === 'AbortError') return;
     close();
-    toast(err.name === 'NotAllowedError' ? t('Дозвольте NFC для цього сайту в налаштуваннях Chrome')
+    toast(err.name === 'NotAllowedError' ? t('Дозволь NFC для цього сайту в налаштуваннях Chrome')
       : err.name === 'NotSupportedError' ? t('Ця мітка не підходить для запису') : t('Не вдалося записати мітку: {e}', { e: err.message }));
   });
 }
@@ -2068,7 +2068,7 @@ function labelsSheet(list) {
     h('p', { class: 'muted small' }, t('Наклейка — на ящик чи тубус. QR камерою телефона відкриває місце: видно все, що всередині.')), pick), {
     actions: [btn(t('Скасувати'), () => close()), btn(t('Друкувати'), async () => {
       const list2 = sorted.filter((p) => picked.has(p.id));
-      if (!list2.length) { toast(t('Позначте хоча б одне місце')); return; }
+      if (!list2.length) { toast(t('Познач хоча б одне місце')); return; }
       close();
       await printLabels(list2);
     }, 'primary')],
@@ -2219,7 +2219,7 @@ function catsRow() {
     { name: 'group', label: t('Розділ'), type: 'select', half: true, options: sections().map((x) => [x.key, x.name]), value: 'other' },
   ]);
   const drop = (c) => {
-    if (state.gear.some((g) => g.cat === c.id)) { toast(t('Цим видом користуються речі — спершу змініть їм вид')); return; }
+    if (state.gear.some((g) => g.cat === c.id)) { toast(t('Цим видом користуються речі — спершу зміни їм вид')); return; }
     save({ prefs: { put: [{ ...prefs(), cats: own.filter((x) => x.id !== c.id) }] } });
   };
   return setRow('cats', 'filter', t('Свої види'), own.length ? fmt.num(own.length) : '', [
@@ -2272,7 +2272,7 @@ function backupReminder() {
   const last = [recall(BACKUP_KEY), recall('music-gear:backup-reminded')].filter(Boolean).sort().pop();
   if (sync.enabled() || own < 10 || (last && addDays(last, BACKUP_EVERY) > today())) return;
   remember('music-gear:backup-reminded', today());
-  toast(t('Дані лише на цьому пристрої — збережіть копію'), { action: t('Зберегти'), onAction: () => exportData(true), reminder: true });
+  toast(t('Дані лише на цьому пристрої — збережи копію'), { action: t('Зберегти'), onAction: () => exportData(true), reminder: true });
 }
 
 function importData(file) {
@@ -2317,7 +2317,7 @@ function importParsed(parsed) {
       btn(t('Об’єднати'), () => { close(); merge(); }),
       btn(t('Замінити все'), () => {
         close();
-        confirmSheet(t('Замінити всі дані?'), t('Поточні дані буде видалено. Спершу зробіть експорт, якщо вони потрібні.'), t('Замінити'), async () => {
+        confirmSheet(t('Замінити всі дані?'), t('Поточні дані буде видалено. Спершу зроби експорт, якщо вони потрібні.'), t('Замінити'), async () => {
           sync.markRestore(await db.replaceAll(changes));
           await refresh();
           toast(t('Дані замінено'));
@@ -2350,12 +2350,12 @@ function syncBody() {
     panel.append(h('p', { class: 'muted small' }, t('Не налаштовано: у js/config.js не вказано Google Client ID.')));
   } else if (!sync.enabled()) {
     panel.append(
-      h('p', { class: 'muted small' }, t('Дані зберігатимуться у файлі music-gear.json на вашому Google Диску й збігатимуться на телефоні та комп’ютері. Застосунок бачить лише свої файли.')),
+      h('p', { class: 'muted small' }, t('Дані зберігатимуться у файлі music-gear.json на твоєму Google Диску й збігатимуться на телефоні та комп’ютері. Застосунок бачить лише свої файли.')),
       h('div', { class: 'btn-row' }, btn(t('Підключити Google Диск'), connectGoogle, 'primary')));
   } else {
     panel.append(
       kv([[t('Акаунт'), s.email ?? '—'], [t('Остання'), syncTime(s.lastSync)], [t('Вхід'), s.stay ? t('Постійний') : null], [t('Статус'), s.message || null]]),
-      ...(s.stay === false ? [h('p', { class: 'muted small' }, t('Увійдіть ще раз — і Google більше не питатиме щогодини, ні тут, ні на інших ваших пристроях.'))] : []),
+      ...(s.stay === false ? [h('p', { class: 'muted small' }, t('Увійди ще раз — і Google більше не питатиме щогодини, ні тут, ні на інших твоїх пристроях.'))] : []),
       h('div', { class: 'btn-row' },
         s.stay === false ? btn(t('Увійти назавжди'), connectGoogle, 'primary') : s.state === 'auth' ? btn(t('Увійти в Google'), connectGoogle, 'primary') : btn(t('Синхронізувати'), () => sync.syncNow(), 'primary'),
         btn(t('Вимкнути'), () => confirmSheet(t('Вимкнути синхронізацію?'), t('Дані залишаться і на пристрої, і на Google Диску, просто перестануть обмінюватися.'), t('Вимкнути'), () => sync.disconnect()))));
@@ -2481,8 +2481,8 @@ async function checkUpdate() {
     toast(t('Немає зв’язку із сервером'));
     return;
   }
-  if (reg.installing || reg.waiting) toast(t('Є нова версія — натисніть «Оновити» вгорі'));
-  else toast(t('У вас найновіша версія'));
+  if (reg.installing || reg.waiting) toast(t('Є нова версія — натисни «Оновити» вгорі'));
+  else toast(t('У тебе найновіша версія'));
 }
 
 // ---------- налаштування ----------
@@ -2547,7 +2547,7 @@ function backupRow() {
   return setRow('backup', 'save', t('Резервна копія'), last ? fmt.date(last) : t('Ще не було'), [
     h('p', { class: 'muted small' }, sync.enabled()
       ? t('Основна копія — на Google Диску. Файл нижче — додатковий знімок про всяк випадок.')
-      : t('Без синхронізації дані зберігаються лише на цьому пристрої. Час від часу зберігайте копію — наприклад, «Поділитися» → Google Диск або Telegram «Збережене».')),
+      : t('Без синхронізації дані зберігаються лише на цьому пристрої. Час від часу зберігай копію — наприклад, «Поділитися» → Google Диск або Telegram «Збережене».')),
     h('p', { class: 'muted small' }, t('У файл копії потрапляють лише мініатюри фото. «Імпорт» приймає й стартовий набір (starter.json).')),
     h('div', { class: 'btn-row' },
       btn(t('Поділитися копією'), () => exportData(true), 'primary'),
@@ -2616,7 +2616,7 @@ function marnotratRow() {
 function wipeRow() {
   return setRow('wipe', 'delete', t('Видалити дані з пристрою'), '',
     h('div', { class: 'btn-row' }, btn(t('Видалити дані з пристрою'), () => confirmSheet(t('Видалити дані з пристрою?'), sync.enabled()
-      ? t('Дані буде видалено з цього пристрою. Копія на Google Диску залишиться й повернеться під час наступної синхронізації — щоб цього не сталося, спершу вимкніть синхронізацію.')
+      ? t('Дані буде видалено з цього пристрою. Копія на Google Диску залишиться й повернеться під час наступної синхронізації — щоб цього не сталося, спершу вимкни синхронізацію.')
       : t('Техніку, місця, бажання, розмови з ШІ й фото буде видалено з цього пристрою. Скасувати не можна.'), t('Видалити'), async () => {
       await db.clearAll();
       await refresh(); toast(t('Дані видалено'));
@@ -2709,12 +2709,12 @@ function aboutPanel() {
   const link = (href, text) => h('a', { href, target: '_blank', rel: 'noopener' }, text);
   return h('section', { class: 'panel about' },
     h('div', { class: 'about-head' },
-      h('button', { type: 'button', class: 'about-avatar', 'aria-label': t('Автор — тапніть, щоб кліпнув'), onclick: avatarHi },
+      h('button', { type: 'button', class: 'about-avatar', 'aria-label': t('Автор — тапни, щоб кліпнув'), onclick: avatarHi },
         h('img', { src: './icons/author.jpg', alt: '', width: 64, height: 64, loading: 'lazy' }),
         Object.assign(h('span', { class: 'av-live' }), { innerHTML: AVATAR_SVG })),
       h('div', {}, h('h3', {}, 'Шмот-н-рол'),
         h('p', { class: 'muted small' }, t('Версія {v} · збірка {b}', { v: self.APP_VERSION, b: self.APP_BUILD ?? '—' })))),
-    h('p', { class: 'muted small about-desc' }, t('Музична техніка: що є, яка модель, скільки коштувала й де лежить. Гітари, педалі, підсилювачі, студія — з фото, серійниками й чеками. ШІ-порадник знає ваш сетап. Працює без інтернету: усе зберігається на пристрої.')),
+    h('p', { class: 'muted small about-desc' }, t('Музична техніка: що є, яка модель, скільки коштувала й де лежить. Гітари, педалі, підсилювачі, студія — з фото, серійниками й чеками. ШІ-порадник знає твій сетап. Працює без інтернету: усе зберігається на пристрої.')),
     h('div', { class: 'btn-row' }, btn(t('Перевірити оновлення'), () => checkUpdate()), btn(t('Що нового'), () => allChanges().then(changesSheet))),
     // Банка Монобанку — звичайне посилання, без сторонніх скриптів: CSP і обіцянка «дані нікуди не йдуть» лишаються
     h('a', { class: 'donate-card', href: 'https://send.monobank.ua/jar/XJKDMyVfW', target: '_blank', rel: 'noopener' },
@@ -2722,20 +2722,20 @@ function aboutPanel() {
         h('span', { class: 'donate-cat' }, h('img', { src: './icons/cat-portrait.png', alt: '', width: 50, height: 50 }),
           Object.assign(h('span', { class: 'donate-cup' }), { innerHTML: CUP_SVG })),
         h('span', { class: 'donate-plate', 'aria-hidden': 'true' }, 'mono')),
-      h('span', { class: 'donate-text' }, h('b', {}, t('На каву автору')), h('small', {}, t('Безкоштовно й без реклами — тримається на вашій підтримці'))),
+      h('span', { class: 'donate-text' }, h('b', {}, t('На каву автору')), h('small', {}, t('Безкоштовно й без реклами — тримається на твоїй підтримці'))),
       h('span', { class: 'donate-go', 'aria-hidden': 'true' }, '→')),
     more(t('Встановлення на телефон'), h('div', { class: 'muted small' },
       h('p', {}, t('Chrome → меню ⋮ → «Додати на головний екран» / «Установити застосунок». Після встановлення працює без інтернету, а в «Поділитися» з’явиться «Шмот-н-рол» — так зручно передавати посилання на товар чи фото.')),
-      h('p', {}, t('iPhone: Safari → «Поділитися» → «На початковий екран». Відкривайте застосунок із цієї іконки, а не з вкладки Safari — інакше Safari може стерти дані сайту, якщо тиждень не заходити.')))),
+      h('p', {}, t('iPhone: Safari → «Поділитися» → «На початковий екран». Відкривай застосунок із цієї іконки, а не з вкладки Safari — інакше Safari може стерти дані сайту, якщо тиждень не заходити.')))),
     more(t('Де мої дані'), h('div', { class: 'muted small' },
       h('p', {}, t('Записи й фото лежать у браузері на цьому пристрої. Сервера застосунок не має, автор не отримує ні даних, ні статистики.')),
-      h('p', {}, t('ШІ-порадник і «Заповнити з посилання» працюють через вашого власного Telegram-бота Хобі-плану: йому йде питання й короткий список техніки (назви й характеристики, без цін і серійників). Google Диск під’єднується за бажанням: копія лягає у ваш Диск, застосунок бачить лише свої файли.')),
+      h('p', {}, t('ШІ-порадник і «Заповнити з посилання» працюють через твого власного Telegram-бота Хобі-плану: йому йде питання й короткий список техніки (назви й характеристики, без цін і серійників). Google Диск під’єднується за бажанням: копія лягає у твій Диск, застосунок бачить лише свої файли.')),
       h('p', {}, t('Резервна копія — ⚙ → «Резервна копія». Вона ж переносить дані на інший пристрій через «Імпорт».')))),
     more(t('З чого почати'), h('ol', { class: 'ex-rules' },
-      h('li', {}, t('«Техніка» → «Місця» → «+»: кімната, шафа, кейс, педалборд — вкладайте одне в одне.')),
-      h('li', {}, t('«Техніка» → «+»: вставте посилання на товар і натисніть «Заповнити» — модель, характеристики, ціна й фото підставляться самі. Перевірте й допишіть серійник.')),
-      h('li', {}, t('Струнам і медіаторам поставте поріг «мало» — що закінчується, з’явиться в «Гроші» → «Докупити».')),
-      h('li', {}, t('«Порадник»: спитайте про звук, порядок педалей, що купити далі — ШІ бачить, що у вас є.')),
+      h('li', {}, t('«Техніка» → «Місця» → «+»: кімната, шафа, кейс, педалборд — вкладай одне в одне.')),
+      h('li', {}, t('«Техніка» → «+»: встав посилання на товар і натисни «Заповнити» — модель, характеристики, ціна й фото підставляться самі. Перевір й допиши серійник.')),
+      h('li', {}, t('Струнам і медіаторам постав поріг «мало» — що закінчується, з’явиться в «Гроші» → «Докупити».')),
+      h('li', {}, t('«Порадник»: спитай про звук, порядок педалей, що купити далі — ШІ бачить, що у тебе є.')),
       h('li', {}, t('«Техніка» → «Місця» → «Друк наклейок»: QR на кейс відкриває його вміст камерою телефона.')),
       nfc.supported() ? h('li', {}, t('NFC-мітка: у картці речі значок NFC записує на мітку посилання. Торкнулися мітки телефоном — відкрилася ця річ.')) : null)),
     h('nav', { class: 'about-links' },
@@ -2965,7 +2965,7 @@ window.addEventListener('unhandledrejection', (e) => {
     ? t('Не збереглося: на пристрої скінчилося місце')
     : t('Помилка: {msg}', { msg: err?.message || String(err) }), { timeout: 9000 });
 });
-window.addEventListener('db-blocked', () => toast(t('Закрийте інші вкладки застосунку — база оновлюється')));
+window.addEventListener('db-blocked', () => toast(t('Закрий інші вкладки застосунку — база оновлюється')));
 registerWorker();
 navigator.storage?.persist?.().catch(() => {});
 try {
@@ -2986,7 +2986,7 @@ setTimeout(backupReminder, 1500);
 sync.onStatus(renderSyncChip);
 // Увійшли в Google в іншому застосунку автора (Shooter's Log, «Вага»…) — Диск тут підключається сам
 const googleFromOtherApp = () => {
-  if (sync.autoConnect()) { toast(t('Google Диск підключено — вхід з іншого вашого застосунку')); sync.syncNow(); }
+  if (sync.autoConnect()) { toast(t('Google Диск підключено — вхід з іншого твого застосунку')); sync.syncNow(); }
 };
 googleFromOtherApp();
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') googleFromOtherApp(); });
