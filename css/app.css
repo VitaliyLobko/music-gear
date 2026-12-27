@@ -1948,8 +1948,25 @@ span.lr-spot { padding-left: 8px; }
 .lr-hear { margin-top: 10px; padding: 8px 12px 2px; border: 1px solid var(--line); border-radius: 12px; }
 .lr-song { display: flex; align-items: center; gap: 10px; }
 .lr-mod .lr-hear a { flex: 1; min-width: 0; display: grid; gap: 2px; margin: 0; padding: 6px 0 8px; color: var(--text); text-decoration: none; }
+.sg-list { margin: 0; padding: 0; list-style: none; }
+.sg-list li { display: flex; align-items: center; gap: 10px; }
+.sg-list li + li { border-top: 1px solid var(--line); }
+.sg-head { margin: 10px 0 0; color: var(--muted); font-size: 13px; font-weight: 600; }
+.sg-main { display: grid; flex: 1; gap: 2px; min-width: 0; min-height: 52px; padding: 8px 0; border: 0; background: none; color: var(--text); text-align: left; cursor: pointer; }
+.sg-main > :is(b, span) { overflow-wrap: anywhere; }
+.sg-main b { font-size: 15px; }
+.sg-main span { color: var(--muted); font-size: 13px; }
+.sg-main .sg-stuck { color: var(--accent-2); }
+.sg-form .pg-tempo { margin-top: 14px; }
+.sg-ask { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; border-color: var(--accent); }
+.sg-ask p { flex: 1 1 100%; margin: 0; color: var(--text); font-weight: 600; }
+.sg-ask .btn { flex: 1; width: auto; }
+.td-song { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; padding-top: 6px; border-top: 1px solid var(--line); }
+.td-song > div { flex: 1; min-width: 0; }
+.td-song :is(b, small) { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.td-song small { color: var(--muted); font-size: 12px; }
 .lr-song + .lr-song { border-top: 1px solid var(--line); }
-.lr-mod .lr-hear .lr-ug { flex: none; place-content: center; min-height: 44px; padding: 0 12px; border: 1px solid var(--line); border-radius: 10px; font-size: 13px; white-space: nowrap; }
+.lr-mod a.lr-ug.lr-ug { display: grid; flex: none; place-content: center; min-height: 44px; margin: 0; padding: 0 12px; color: var(--text); text-decoration: none; border: 1px solid var(--line); border-radius: 10px; font-size: 13px; white-space: nowrap; }
 .lr-hear small, .lr-hear span { color: var(--muted); font-size: 13px; }
 .lr-hear b { font-size: 14px; line-height: 1.35; }
 .lr-top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }

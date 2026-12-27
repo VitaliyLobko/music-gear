@@ -63,7 +63,7 @@ function weeks() {
     read.textContent = say(w);
     [...bars.children].forEach((b) => b.classList.toggle('on', b === e.currentTarget));
   } }, h('i', { style: `height:${w.min ? Math.max(4, Math.round(56 * w.min / most)) : 1}px` }))));
-  return [h('h4', {}, t('Заняття «Сьогодні» за тижнями')), bars, read];
+  return [h('h4', {}, t('Заняття за тижнями')), bars, read];
 }
 
 /** Згорнута картка на головній курсу. find(key) → вправа { name, to, bpm, goal } або null. */

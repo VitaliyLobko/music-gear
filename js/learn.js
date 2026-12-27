@@ -13,6 +13,7 @@ import { HEAR, MARATHON, MARATHON_MORE, METAL } from './marathon.js';
 import { lessonCard, lessonNear, lessonRow, svg, termed } from './theory.js';
 import { whyOf } from './theory-why.js';
 import { earCard } from './ear.js';
+import { songBy, songKey, songNow, songSheet, songsCard, tabLink } from './songs.js';
 import { autoSteps, ownSteps } from './how-data.js';
 import { LESSONS, lessonFor } from './theory-data.js';
 import { addMine, dropMine, mine, mineFiles } from './mine.js';
@@ -789,6 +790,41 @@ const songLink = ([artist, song, id, note, tab]) => h('div', { class: 'lr-song' 
 const hearCard = ([first, ...rest]) => h('div', { class: 'lr-hear' }, h('small', {}, t('Послухай')), songLink(first),
   rest.length ? h('details', { class: 'lr-more' }, h('summary', {}, t('Ще {n}', { n: rest.length })), rest.map(songLink)) : null);
 
+// Час над піснею: пішов у таб — запам'ятали коли, повернувся — питаємо, чи записати
+const LONGEST = 3 * 3600; // довше — просто забув закрити
+const songHooks = {
+  onLeave: (s) => { ui.songAt = { key: s.key }; keep(); },
+  onSaved: () => repaint(),
+};
+function songAway() { if (ui.songAt && !ui.songAt.left) { ui.songAt.left = Date.now(); keep(); } }
+function songBack() {
+  const at = ui.songAt;
+  if (!at?.left || at.sec) return;
+  const sec = Math.round((Date.now() - at.left) / 1000);
+  if (sec < 60 || sec > LONGEST) delete ui.songAt; else at.sec = sec;
+  keep();
+  if (!root?.isConnected || !home()) return;
+  repaint();
+  if (at.sec) window.scrollTo(0, 0); // питання — вгорі сторінки
+}
+document.addEventListener('visibilitychange', () => (document.hidden ? songAway() : songBack()));
+songBack(); // застосунок могли вивантажити, поки людина грала
+
+function songAsk() {
+  const at = ui.songAt;
+  const s = at?.sec && songBy(at.key);
+  if (!s) return null;
+  const min = Math.round(at.sec / 60);
+  const end = () => { delete ui.songAt; keep(); repaint(); };
+  return h('div', { class: 'lr-mod sg-ask', role: 'status' }, h('p', {}, t('Грав «{name}» {n} хв?', { name: s.title, n: min })),
+    h('button', { type: 'button', class: 'btn primary', onclick: async () => {
+      try { await logPlay(dayOf(new Date(at.left)), songKey(s), at.sec); } catch { toast(t('Не збереглося')); return; }
+      end();
+      toast(t('Записано: {n} хв', { n: min }), { action: t('Змінити темп'), onAction: () => songSheet(songBy(s.key) ?? s, songHooks.onSaved) });
+    } }, t('Записати')),
+    h('button', { type: 'button', class: 'btn', onclick: end }, t('Ні')));
+}
+
 /** Головна курсу: продовжити, відео, модулі з вправами, свої файли. */
 function courseHome() {
   const [, plan] = COURSES[ui.course];
@@ -807,11 +843,14 @@ function courseHome() {
   const there = last && (last.to.part !== 'mine' || own.some((g) => g.id === last.to.topic));
   const now = plan.find((m) => passed(keysIn(m)) < keysIn(m).length);
   const spare = own.filter((g) => !plan.some((m) => m.n === g.module));
+  const songs = songsCard(songHooks);
   return [
     h('div', { class: 'lr-top' }, tabs(),
       there ? h('button', { type: 'button', class: 'btn lr-go-on', onclick: () => goTo(last.to) }, t('Продовжити: {name}', { name: last.name })) : null,
       h('small', {}, t('Вийшло {a} з {b}', { a: passed(all), b: all.length }))),
+    songAsk(),
     todayCard(),
+    fold('songs', false, songs.head, songs.body, 'sg'),
     progressCard({ open: Boolean(ui.pgOpen), onToggle: (on) => { ui.pgOpen = on; keep(); }, find: findTarget, go: goTo }),
     ui.course === 'blues' && !known() ? fold('video', true, t('Уроки з відео'), [
       h('p', {}, phone() ? t('Папка з уроками на телефоні чи флешці — «Вибрати папку», там потім «Зберегти все». Окремі файли, наприклад із Telegram, — «Додати файли».') : t('Вибери папку з уроками марафону: відео відкриється поруч із вправою.')),
@@ -1021,6 +1060,7 @@ function todayCard() {
   const change = (to) => { Object.assign(p, to); keep(); repaint(); };
   const again = () => change({ stages: null, at: 0, spent: 0, over: false });
   const open = !ui.dayShut;
+  const song = songNow();
   const card = h('details', { class: 'lr-mod fold td', open },
     h('summary', {}, h('h3', {}, p.over ? t('Готово: {n} хв', { n: Math.max(1, Math.round(p.spent / 60)) }) : t('Сьогодні'),
       p.over ? null : h('small', { class: 'td-brief' }, begun ? t('{a} з {b}', { a: p.at + 1, b: list.length }) : t('{n} хв', { n: p.size })),
@@ -1035,6 +1075,7 @@ function todayCard() {
         h('div', {}, h('small', {}, t(KIND[x.kind])), h('b', {}, t(x.name))),
         p.over ? mark : begun ? null : h('button', { type: 'button', class: 'td-swap', 'aria-label': t('Інша вправа: {name}', { name: t(KIND[x.kind]) }), onclick: () => change({ swap: p.swap.map((n, k) => (k === i ? n + 1 : n)) }) }, '↻'));
     })),
+    song ? h('div', { class: 'td-song' }, h('div', {}, h('small', {}, t('Пісня')), h('b', {}, song.title)), tabLink(song, songHooks.onLeave)) : null,
     h('div', { class: 'td-go' },
       p.over ? h('button', { type: 'button', class: 'btn', onclick: again }, t('Ще одне заняття'))
         : h('button', { type: 'button', class: 'btn primary', onclick: startSession }, begun ? t('▶ Продовжити · {a} з {b}', { a: p.at + 1, b: list.length }) : t('▶ Почати')),
