@@ -276,6 +276,15 @@ async function dropLessons(list) {
 
 const info = (l) => mine()?.lessons?.[l.id] ?? {};
 const clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+/** Гучність плеєра: якою лишили, такою й відкриється наступний урок. Своя на кожному пристрої. */
+function keepVolume(player, name) {
+  const key = `music-gear:volume-${name}`;
+  try {
+    const old = JSON.parse(localStorage.getItem(key));
+    if (old) { player.volume = Math.min(1, Math.max(0, Number(old.v) || 0)); player.muted = Boolean(old.off); }
+  } catch { /* звичайна гучність */ }
+  player.addEventListener('volumechange', () => { try { localStorage.setItem(key, JSON.stringify({ v: player.volume, off: player.muted })); } catch { /* не збереглася — не біда */ } });
+}
 const view = { tab: 'all', only: 'all', q: '', open: null, y: 0 }; // що й де було відкрито у списку
 
 // ---------- екран ----------
@@ -462,6 +471,7 @@ export function courseScreen(hooks) {
 
     video = h('video', { class: 'cr-video', playsinline: true, controls: true, preload: 'metadata' });
     const player = video;
+    keepVolume(player, 'video');
     player.src = url(file);
     player.addEventListener('loadedmetadata', () => { if (start) player.currentTime = start; if (mark) player.play().catch(() => {}); }, { once: true });
     player.addEventListener('error', async () => {
@@ -561,6 +571,7 @@ export function courseScreen(hooks) {
       if (cur !== l) return;
       sound?.pause();
       const mySound = h('audio', { controls: true, loop: repeat });
+      keepVolume(mySound, 'track');
       sound = mySound;
       mySound.src = url(f);
       mySound.addEventListener('play', () => { player.pause(); hooks.quiet(); });
