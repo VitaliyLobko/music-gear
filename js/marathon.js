@@ -70,29 +70,103 @@ export const METAL = [
     go: [['Питання — відповідь', go('improv', 'metal', 'i1')], ['Вхід — вибух — вихід', go('improv', 'metal', 'i2')], ['Соло на 4 такти', go('improv', 'metal', 'i3')], ['Соло через бокси', go('improv', 'metal', 'i4')]] },
 ];
 
-/** «Послухай»: пісня до модуля — [виконавець, назва, ролик YouTube, на що звернути увагу]. */
+/** «Послухай»: пісні до модуля — [виконавець, назва, ролик YouTube, на що звернути увагу]. Перша — на видноті. */
 export const HEAR = {
   blues: {
-    'Теорія': [['Stevie Ray Vaughan', 'Pride and Joy', 'I3MTGhRC82s', 'Шафл. Рахуй 12 тактів і лови, де починається нове коло.']],
-    1: [['Albert King', 'Born Under a Bad Sign', '790ggx1NM5Q', 'Нот мало, усе тримається на бендах.']],
-    2: [['B.B. King', 'Every Day I Have the Blues', 'sl9tGmg4p88', 'Голос заспівав — гітара відповіла. Наспівай ці відповіді.']],
-    3: [['B.B. King', 'How Blue Can You Get?', '5LSd1KO8a68', 'Короткі фрази між словами й довге вібрато в кінці.']],
-    4: [['Freddie King', 'Hide Away', '4uMbtfOWcaE', 'Квадрат за квадратом без слів. Рахуй такти й лови дев\'ятий.']],
-    5: [['T-Bone Walker', 'Call It Stormy Monday', 'xifoTGRBhg0', 'Повільний блюз. Послухай, скільки тиші між фразами.']],
-    6: [['The Meters', 'Cissy Strut', 'XdfwqlaGeM4', 'Рівний фанк: риф простий, а качають паузи.']],
-    7: [['Cream', 'Sunshine of Your Love', 'f3y8jf01UY8', 'Риф спускається через блюзову ноту. Почуй, де вона.']],
-    8: [['B.B. King', 'Sweet Little Angel', 'RYKYMUFestk', 'Мажорні й мінорні ноти поруч в одному соло.']],
-    9: [['Cream', 'Crossroads', 'Td9zgUc553c', 'Блюз в A. Простеж, як соло росте від квадрата до квадрата.']],
-    10: [['B.B. King', 'The Thrill Is Gone', 'P_Qw4KgqpYI', 'Мінорний блюз: багато повітря між фразами.'], ['Gary Moore', 'Still Got the Blues', 'JmsUkutNnI0', 'Не квадрат, але той самий мінор: довгі співучі ноти.']],
+    'Теорія': [
+      ['Stevie Ray Vaughan', 'Pride and Joy', 'I3MTGhRC82s', 'Шафл. Рахуй 12 тактів і лови, де починається нове коло.'],
+      ['Jimmy Reed', 'Bright Lights, Big City', 'mSCLxx8TloA', 'Найпростіший шафл: ті самі три акорди по колу.'],
+      ['Magic Sam', 'Sweet Home Chicago', 'D0uo947VKhs', 'Той самий квадрат, але бадьоріше. Плескай на 2 і 4.'],
+    ],
+    1: [
+      ['Albert King', 'Born Under a Bad Sign', '790ggx1NM5Q', 'Нот мало, усе тримається на бендах.'],
+      ['Fleetwood Mac', 'Need Your Love So Bad', 'CNrRk-cuhn0', 'Пітер Грін: м\'який дотик і рівне вібрато.'],
+      ['Albert King', 'I\'ll Play the Blues for You', 'mEHx5jy50w4', 'Кожен бенд доходить до ноти без поспіху.'],
+    ],
+    2: [
+      ['B.B. King', 'Every Day I Have the Blues', 'sl9tGmg4p88', 'Голос заспівав — гітара відповіла. Наспівай ці відповіді.'],
+      ['Led Zeppelin', 'Stairway to Heaven', 'QkF3oxziUI4', 'Соло в Am починається у твоєму боксі 1 на 5-му ладу.'],
+      ['Jimi Hendrix', 'Red House', '_whI9m0SFys', 'Гітара весь час розмовляє з голосом.'],
+    ],
+    3: [
+      ['B.B. King', 'How Blue Can You Get?', '5LSd1KO8a68', 'Короткі фрази між словами й довге вібрато в кінці.'],
+      ['Freddie King', 'Have You Ever Loved a Woman', '7QJTiZRczWs', 'Повільний блюз: гітара кричить у відповідь на голос.'],
+      ['Albert Collins', 'Frosty', '6yvpqiWHARI', 'Гострі короткі фрази, а між ними пауза.'],
+    ],
+    4: [
+      ['Freddie King', 'Hide Away', '4uMbtfOWcaE', 'Квадрат за квадратом без слів. Рахуй такти й лови дев\'ятий.'],
+      ['Stevie Ray Vaughan', 'Texas Flood', 'OQuY7dHfWrM', 'Повільно, тож такти 9–12 легко впізнати.'],
+      ['Booker T. & the M.G.\'s', 'Green Onions', '0oox9bJaGJ8', 'Один риф їде за акордами квадрата.'],
+    ],
+    5: [
+      ['T-Bone Walker', 'Call It Stormy Monday', 'xifoTGRBhg0', 'Повільний блюз. Послухай, скільки тиші між фразами.'],
+      ['Fleetwood Mac', 'Albatross', 'T69Vzl4Cnl8', 'Не блюзовий квадрат, а мелодія: мало нот, і кожна на місці.'],
+      ['Santana', 'Samba Pa Ti', 'timZoOs9ozo', 'Гітара співає, як голос. Спробуй наспівати тему.'],
+    ],
+    6: [
+      ['The Meters', 'Cissy Strut', 'XdfwqlaGeM4', 'Рівний фанк: риф простий, а качають паузи.'],
+      ['James Brown', 'Sex Machine', '6KjMn-OOVHg', 'Гітара — це майже барабан: той самий рисунок без кінця.'],
+      ['Johnny "Guitar" Watson', 'A Real Mother for Ya', 'u8MviTtXkF0', 'Блюзові фрази поверх рівного фанку.'],
+    ],
+    7: [
+      ['Cream', 'Sunshine of Your Love', 'f3y8jf01UY8', 'Риф спускається через блюзову ноту. Почуй, де вона.'],
+      ['Deep Purple', 'Smoke on the Water', '1L3XxUxEb6U', 'У другій частині рифу є блюзова нота. Вона коротка.'],
+    ],
+    8: [
+      ['B.B. King', 'Sweet Little Angel', 'RYKYMUFestk', 'Мажорні й мінорні ноти поруч в одному соло.'],
+      ['Chuck Berry', 'Johnny B. Goode', 'Y-9Y4CCIWnM', 'Мінорна терція щоразу зісковзує в мажорну.'],
+      ['Allman Brothers Band', 'Blue Sky', 'JSMubgZoL58', 'Світла мажорна пентатоніка майже без мінору.'],
+    ],
+    9: [
+      ['Cream', 'Crossroads', 'Td9zgUc553c', 'Блюз в A. Простеж, як соло росте від квадрата до квадрата.'],
+      ['Allman Brothers Band', 'Stormy Monday', 'Bqa1s4jhkQ8', 'Довгі соло, які починають тихо й поволі ростуть.'],
+    ],
+    10: [
+      ['B.B. King', 'The Thrill Is Gone', 'P_Qw4KgqpYI', 'Мінорний блюз: багато повітря між фразами.'],
+      ['Gary Moore', 'Still Got the Blues', 'JmsUkutNnI0', 'Не квадрат, але той самий мінор: довгі співучі ноти.'],
+      ['Led Zeppelin', 'Since I\'ve Been Loving You', 'vcIem-L398w', 'Від шепоту до крику в одній пісні.'],
+      ['Otis Rush', 'All Your Love', '3-drRnX4sig', 'Мінорний риф, а посередині раптом шафл.'],
+    ],
   },
   metal: {
-    1: [['Metallica', 'Master of Puppets', '6xjJ2XIbGRk', 'Права рука б\'є вниз майже без перепочинку.']],
-    2: [['Iron Maiden', 'The Trooper', 'X4bgXH3sJ2Q', 'Галоп: одна довга, дві короткі.']],
-    3: [['Rage Against the Machine', 'Killing in the Name', 'bWXazVhlyxQ', 'Drop D: важкий риф із кількох нот.']],
-    4: [['Joe Satriani', 'Surfing with the Alien', 'U5t2kDqvoYY', 'Швидкі ноти ллються, а медіатора майже не чути.']],
-    5: [['Yngwie Malmsteen', 'Arpeggios from Hell', 'FjJeR9k4DQ0', 'Акорди, розсипані по струнах одним рухом: це свіп.']],
-    6: [['Van Halen', 'Eruption', 'M4Czx8EWXb0', 'Тепінг — у другій половині.']],
-    7: [['Metallica', 'Wherever I May Roam', 'dHUHxTiPFUU', 'Темний східний колір: нота за півтон над домом.']],
-    8: [['Metallica', 'Fade to Black', '9HZ_tx8aWuA', 'Соло наприкінці: послухай, як воно розганяється.']],
+    1: [
+      ['Metallica', 'Master of Puppets', '6xjJ2XIbGRk', 'Права рука б\'є вниз майже без перепочинку.'],
+      ['Megadeth', 'Symphony of Destruction', 'WdoXZf-FZyA', 'Простий глухий риф: уся вага в правій руці.'],
+      ['Pantera', 'Walk', 'AkFqg5wAuFk', 'Важкість роблять паузи, а не швидкість.'],
+    ],
+    2: [
+      ['Iron Maiden', 'The Trooper', 'X4bgXH3sJ2Q', 'Галоп: одна довга, дві короткі.'],
+      ['Iron Maiden', 'Run to the Hills', '86URGgqONvA', 'Той самий галоп, але швидше.'],
+      ['Black Sabbath', 'Children of the Grave', 'exPPF4yb0js', 'Повільніший біг: добре чути, як він штовхає.'],
+    ],
+    3: [
+      ['Rage Against the Machine', 'Killing in the Name', 'bWXazVhlyxQ', 'Drop D: важкий риф із кількох нот.'],
+      ['Soundgarden', 'Outshined', 'sNh-iw7gsuI', 'Повільний тягучий риф у Drop D.'],
+      ['Black Sabbath', 'Iron Man', 'b3-QqGVt-tM', 'Стандартний стрій, а важко: риф можна наспівати.'],
+    ],
+    4: [
+      ['Joe Satriani', 'Surfing with the Alien', 'U5t2kDqvoYY', 'Швидкі ноти ллються, а медіатора майже не чути.'],
+      ['Steve Vai', 'For the Love of God', '9IrWyZ0KZuk', 'Спершу співуча мелодія, далі довгі хвилі легато.'],
+    ],
+    5: [
+      ['Yngwie Malmsteen', 'Arpeggios from Hell', 'FjJeR9k4DQ0', 'Акорди, розсипані по струнах одним рухом: це свіп.'],
+      ['Jason Becker', 'Altitudes', 'demdlhrZBtA', 'Свіп не заради швидкості: це мелодія з акордів.'],
+      ['Ozzy Osbourne', 'Mr. Crowley', 'DnueGxT8XUk', 'Ренді Роудс: повтори й пасажі, зібрані в мелодію.'],
+    ],
+    6: [
+      ['Van Halen', 'Eruption', 'M4Czx8EWXb0', 'Тепінг — у другій половині.'],
+      ['Metallica', 'One', 'WM8bTdBs-cw', 'Швидке соло ближче до кінця починається з тепінгу.'],
+      ['Ozzy Osbourne', 'Crazy Train', 'tMDFv5m18Pw', 'Соло відкривається тепінгом.'],
+    ],
+    7: [
+      ['Metallica', 'Wherever I May Roam', 'dHUHxTiPFUU', 'Темний східний колір: нота за півтон над домом.'],
+      ['Yngwie Malmsteen', 'Black Star', '2z2M2zjTY-M', 'Гармонічний мінор: класика з перегрузом.'],
+      ['Rainbow', 'Gates of Babylon', 't5YdGCmridY', 'Східний колір у рифі й у соло.'],
+    ],
+    8: [
+      ['Metallica', 'Fade to Black', '9HZ_tx8aWuA', 'Соло наприкінці: послухай, як воно розганяється.'],
+      ['Megadeth', 'Tornado of Souls', 'L8HhOMNrulE', 'Довге соло, що будується крок за кроком.'],
+      ['Pantera', 'Cemetery Gates', 'cSZf8ZYHV7o', 'Від тихого вступу до крику.'],
+    ],
   },
 };

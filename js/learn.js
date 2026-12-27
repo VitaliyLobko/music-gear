@@ -782,9 +782,11 @@ function fold(id, open, head, body, cls = '') {
   return el;
 }
 
-/** Пісня до модуля: відкриває сам ролик на YouTube. */
-const hearLink = ([artist, song, id, note]) => h('a', { class: 'lr-hear', href: `https://www.youtube.com/watch?v=${id}`, target: '_blank', rel: 'noopener' },
-  h('small', {}, t('Послухай')), h('b', {}, `▶ ${artist} — «${song}»`), h('span', {}, t(note)));
+/** Пісні до модуля: кожна відкриває сам ролик на YouTube. */
+const songLink = ([artist, song, id, note]) => h('a', { href: `https://www.youtube.com/watch?v=${id}`, target: '_blank', rel: 'noopener' },
+  h('b', {}, `▶ ${artist} — «${song}»`), h('span', {}, t(note)));
+const hearCard = ([first, ...rest]) => h('div', { class: 'lr-hear' }, h('small', {}, t('Послухай')), songLink(first),
+  rest.length ? h('details', { class: 'lr-more' }, h('summary', {}, t('Ще {n}', { n: rest.length })), rest.map(songLink)) : null);
 
 /** Головна курсу: продовжити, відео, модулі з вправами, свої файли. */
 function courseHome() {
@@ -818,7 +820,7 @@ function courseHome() {
       h('div', { class: 'lr-mod-go' }, ui.course === 'blues' && known() && hasVideo(videoKey(m)) ? h('button', { type: 'button', class: 'video', onclick: () => startCourse(openCourse, videoKey(m)) }, t('▶ Відео')) : null,
         own.filter((g) => g.module === m.n).map(ownButton),
         m.go.map(([label, to]) => step(t(label), to))),
-      (HEAR[ui.course][m.n] ?? []).map(hearLink),
+      HEAR[ui.course][m.n] ? hearCard(HEAR[ui.course][m.n]) : null,
       m.why ? whyButton(LESSONS.find((l) => l.id === m.why), null) : null,
       m.url ? link(t('Урок на сайті марафону'), m.url) : null])),
     spare.length ? h('section', { class: 'lr-mod' }, h('h3', {}, t('Ще з твоїх файлів')), h('div', { class: 'lr-mod-go' }, spare.map(ownButton))) : null,
