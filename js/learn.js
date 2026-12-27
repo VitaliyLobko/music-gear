@@ -20,8 +20,8 @@ import { addMine, dropMine, mine, mineFiles } from './mine.js';
 import { bestTempo, daySeconds, isDone, lastPlayed, logPlay, logTempo, markTempo, toggleDone } from './progress.js';
 import { climb, progressCard, tempoChart } from './progress-view.js';
 import { clockText, compose, dayOf, FREE, SIZES, WARM, weekDays } from './today.js';
-import { pin } from './course-notes.js';
-import { addFiles, courseScreen, hasVideo, known, open as openCourse, phone, remembered, showModule, watchFiles } from './course.js';
+import { onRemote, pin, ready as notesReady } from './course-notes.js';
+import { addFiles, courseScreen, hasVideo, known, open as openCourse, phone, remembered, resume, showModule, watchFiles } from './course.js';
 
 const KEY = 'music-gear:learn';
 const VAMP = { blues: ['Am7', 'Dm7', 'Am7', 'Am7'], metal: ['A5', 'F5', 'G5', 'A5'] };
@@ -120,7 +120,7 @@ export function learnScreen() {
     root = h('div', { class: 'lr' });
     wrap = h('div', { class: 'cr-wrap' }, root);
     paint();
-    remembered.then(() => { if (!course) repaint(); });
+    Promise.all([remembered, notesReady]).then(() => { if (!course) repaint(); });
   }
   return wrap;
 }
@@ -693,6 +693,8 @@ function ownFiles() {
 }
 
 // Файли приїхали з Диска: головну курсу перемалювати, відкриту вправу не чіпати, хіба що її розділ зник
+// Місце у відео прийшло з іншого пристрою
+onRemote(() => { if (root && !course && home()) paint(); });
 window.addEventListener('mine-change', () => {
   if (!root) return;
   if (ui.part === 'mine' && !mine()?.groups.some((g) => g.id === ui.mine)) { stop(); drop(); Object.assign(ui, { part: 'solo', ex: false }); keep(); paint(); } else if (home()) paint();
@@ -826,9 +828,11 @@ function courseHome() {
   const now = plan.find((m) => passed(keysIn(m)) < keysIn(m).length);
   const spare = own.filter((g) => !plan.some((m) => m.n === g.module));
   const songs = songsCard(songHooks);
+  const video = ui.course === 'blues' ? resume() : null;
   return [
     h('div', { class: 'lr-top' }, tabs(),
       there ? h('button', { type: 'button', class: 'btn lr-go-on', onclick: () => goTo(last.to) }, t('Продовжити: {name}', { name: last.name })) : null,
+      video ? h('button', { type: 'button', class: 'btn primary lr-go-video', onclick: () => startCourse(openCourse).then(() => course?.resume()) }, video.title ? t('▶ Відео: {name}', { name: video.title }) : t('▶ Наступне відео')) : null,
       h('small', {}, t('Вийшло {a} з {b}', { a: passed(all), b: all.length }))),
     songAsk(),
     todayCard(),

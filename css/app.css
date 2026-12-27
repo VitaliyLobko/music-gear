@@ -1978,7 +1978,7 @@ span.lr-spot { padding-left: 8px; }
 .lr-done { width: 100%; margin-top: 10px; }
 .lr-done.on { border-color: var(--buy); background: color-mix(in srgb, var(--buy) 24%, transparent); }
 .lr-full .lr-done { display: none; }
-.lr-go-on { flex: 0 1 auto; width: auto; min-height: 40px; padding: 4px 16px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+:is(.lr-go-on, .lr-go-video) { flex: 0 1 auto; width: auto; min-height: 40px; padding: 4px 16px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lr-file { display: flex; align-items: center; gap: 10px; margin-top: 8px; font-size: 14px; }
 .lr-file span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .lr-file .btn { flex: none; width: auto; }

@@ -90,6 +90,18 @@ export function showModule(key) {
   return names.length > 0;
 }
 
+/** Відеоурок, з якого продовжити: той, де зупинилися, а як його пройдено — наступний. null — нема чого. */
+export function resume() {
+  const last = my.at();
+  if (!last || !known()) return null;
+  const i = lessons.findIndex((l) => l.id === last.lesson);
+  const over = seen({ id: last.lesson });
+  // Папку ще не відкрито — назва наступного уроку невідома
+  if (!lessons.length || (i < 0 && !inFolder.length && handle)) return { title: over ? '' : last.title };
+  const l = lessons[over && i >= 0 ? i + 1 : i];
+  return l ? { title: l.title, lesson: l } : null;
+}
+
 /** Змінився набір файлів. Повертає відписку. */
 export const watchFiles = (fn) => { onFiles.add(fn); return () => onFiles.delete(fn); };
 
@@ -658,5 +670,7 @@ export function courseScreen(hooks) {
   }
   const deaf = my.onRemote(() => onNews());
   list();
-  return { el, key, pause: () => { video?.pause(); sound?.pause(); }, close: () => { savePos(); my.sharePlace(); free(); cur = null; deaf(); onJob = () => {}; } };
+  /** Одразу до уроку, на якому зупинилися. */
+  const go = () => { const l = resume()?.lesson; if (l) show(l); };
+  return { el, key, resume: go, pause: () => { video?.pause(); sound?.pause(); }, close: () => { savePos(); my.sharePlace(); free(); cur = null; deaf(); onJob = () => {}; } };
 }
