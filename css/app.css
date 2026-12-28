@@ -1784,7 +1784,8 @@ body.lr-live { padding-bottom: 0; }
 .lr-slip { margin: 6px 0 0; padding-left: 10px; border-left: 3px solid var(--shoot); line-height: 1.6; }
 .lr-how .lr-more .lr-list { margin-bottom: 6px; color: var(--muted); }
 .lr-because p { margin: 0 0 6px; line-height: 1.5; }
-.lr-term { display: inline; margin: 0; padding: 0; border: 0; border-bottom: 1px dotted var(--accent); background: none; color: inherit; font: inherit; line-height: inherit; cursor: pointer; }
+.lr-term { position: relative; display: inline; margin: 0; padding: 0; border: 0; border-bottom: 1px dotted var(--accent); background: none; color: inherit; font: inherit; line-height: inherit; cursor: pointer; }
+.lr-term::after { content: ''; position: absolute; inset: -9px -4px; }
 .lr-more summary { min-height: 34px; color: var(--accent-2); font-size: 13px; font-weight: 600; line-height: 34px; cursor: pointer; }
 .lr-more p b { color: var(--text); }
 .th-hit { fill: var(--accent); opacity: .75; }

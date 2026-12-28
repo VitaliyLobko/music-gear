@@ -51,7 +51,9 @@ function track(x, r, lo, hi) {
     loud[f] = Math.sqrt(e / (W + max));
   }
   const sorted = [...loud].sort((a, b) => a - b);
-  const gate = Math.max(1e-4, sorted[Math.floor(n * 0.98)] * 0.04, sorted[Math.floor(n * 0.05)] * 2);
+  // Шум кімнати — найтихіші кадри. Коли пауз нема, найтихіше — теж гра, тож поріг не вищий за п'яту частину гучного
+  const top98 = sorted[Math.floor(n * 0.98)];
+  const gate = Math.max(1e-4, top98 * 0.04, Math.min(sorted[Math.floor(n * 0.05)] * 2, top98 * 0.2));
   for (let f = 0; f < n; f++) {
     const s = begin(f);
     if (loud[f] < gate || s < 0 || s + W + max + 2 >= x.length) continue;
@@ -179,9 +181,10 @@ export function judge({ y, sr, cols, drop, at, zero, clicks, until = Infinity })
     const span = best.span[k];
     if (!span) return res;
     const [a, b] = span;
-    // Довга нота може згаснути раніше за свою долю — міряємо, поки звучить
+    // Довга нота може згаснути раніше за свою долю — міряємо, поки звучить. Кілька кадрів після тиші — це вже удар наступної
     let len = Math.min(b - a, Math.round(n.dur / HOP) + 8);
-    while (len > 12 && Number.isNaN(tr.pitch[a + len - 1])) len--;
+    while (len > 12 && tr.pitch.slice(a + len - 5, a + len).some(Number.isNaN)) len--;
+    res.long = len * HOP;
     const from = a + (n.bend || n.tech === 'r' ? Math.round(len * 0.5) : n.grace ? Math.min(10, len >> 1) : Math.min(4, len >> 2));
     const till = a + Math.max(3, Math.round(len * (n.bend || len > 40 ? 0.95 : 0.8)));
     const frames = [...tr.pitch.slice(from, till)];
@@ -200,8 +203,9 @@ export function judge({ y, sr, cols, drop, at, zero, clicks, until = Infinity })
   });
 
   const fold = (d) => (Math.abs(Math.abs(d) - 12) < 0.6 ? d - 12 * Math.sign(d) : d);
-  const plain = out.filter((n) => n.state === 'ok' && !n.bend).map((n) => fold(n.heard - n.want)).filter((d) => Math.abs(d) < 0.45);
-  const tune = plain.length >= 3 ? median(plain) : 0;
+  const plain = out.filter((n) => n.state === 'ok' && !n.bend && Math.abs(fold(n.heard - n.want)) < 0.45);
+  // Стрій видно з трьох нот або з однієї довгої: інакше бенд на трохи вищій гітарі здається перетягнутим
+  const tune = plain.length >= 3 || plain.some((n) => n.long >= 1) ? median(plain.map((n) => fold(n.heard - n.want))) : 0;
   for (const n of out) if (n.state === 'ok') {
     const d = fold(n.heard - n.want) - tune;
     if (n.bend) { const e = notes[out.indexOf(n)]; if (n.heard - tune < e.from - 0.6 || d > 1.5) n.state = 'wrong'; else n.cents = Math.round(d * 100); } else if (Math.abs(d) > 0.6) n.state = 'wrong';
